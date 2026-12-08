@@ -125,33 +125,33 @@ export default function SimulatorClient({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="border-b border-slate-800 pb-5">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Admin Pricing Simulator & Sandbox</h1>
-        <p className="text-xs text-slate-400 mt-1">
-          Diagnostic testing sandbox. Run pricing simulations, verify dynamic surge priority resolution, and inspect itemized MMT-style customer quotations.
+      <div className="border-b border-slate-200 pb-5">
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Admin Pricing Simulator & Sandbox</h1>
+        <p className="text-xs text-slate-600 mt-1">
+          Diagnostic testing sandbox. Run pricing simulations, verify dynamic surge priority resolution, and inspect itemized transparent customer quotations.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Simulation Inputs Form */}
-        <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-5 space-y-4 shadow-xl">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-amber-400 border-b border-slate-800 pb-3">
+        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-xl">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-amber-700 border-b border-slate-200 pb-3">
             Simulation Control Inputs
           </h2>
 
           {validationError && (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg">
+            <div className="bg-red-500/10 border border-red-500/30 text-red-600 text-xs p-3 rounded-lg">
               {validationError}
             </div>
           )}
 
           <form onSubmit={handleRunSimulation} className="space-y-4 text-xs">
             <div>
-              <label className="block text-slate-400 font-semibold mb-1">Service Type</label>
+              <label className="block text-slate-600 font-semibold mb-1">Service Type</label>
               <select
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value as 'one_way' | 'round_trip' | 'local_rental' | 'airport_transfer')}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-semibold"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-semibold"
               >
                 <option value="one_way">One-Way Outstation</option>
                 <option value="round_trip">Round-Trip Outstation</option>
@@ -161,11 +161,11 @@ export default function SimulatorClient({
             </div>
 
             <div>
-              <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+              <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -178,11 +178,11 @@ export default function SimulatorClient({
             {/* Dynamic Controls per Service Type */}
             {serviceType === 'one_way' && (
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Select Corridor Route</label>
+                <label className="block text-slate-600 font-semibold mb-1">Select Corridor Route</label>
                 <select
                   value={routeId}
                   onChange={(e) => setRouteId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   {routes.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -195,11 +195,11 @@ export default function SimulatorClient({
 
             {serviceType === 'local_rental' && (
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Select Rental Package</label>
+                <label className="block text-slate-600 font-semibold mb-1">Select Rental Package</label>
                 <select
                   value={packageId}
                   onChange={(e) => setPackageId(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   {localPackages.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -213,11 +213,11 @@ export default function SimulatorClient({
             {serviceType === 'airport_transfer' && (
               <>
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Airport Location</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Airport Location</label>
                   <select
                     value={airportLocId}
                     onChange={(e) => setAirportLocId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   >
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -227,11 +227,11 @@ export default function SimulatorClient({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">City Zone Location</label>
+                  <label className="block text-slate-600 font-semibold mb-1">City Zone Location</label>
                   <select
                     value={cityZoneLocId}
                     onChange={(e) => setCityZoneLocId(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   >
                     {locations.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -245,39 +245,39 @@ export default function SimulatorClient({
 
             {/* General Trip Inputs */}
             <div>
-              <label className="block text-slate-400 font-semibold mb-1">Actual Distance (KM)</label>
+              <label className="block text-slate-600 font-semibold mb-1">Actual Distance (KM)</label>
               <input
                 type="number"
                 required
                 min="0"
                 value={actualDistanceKm}
                 onChange={(e) => setActualDistanceKm(Number(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
               />
             </div>
 
             {serviceType === 'round_trip' && (
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Number of Days</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Number of Days</label>
                   <input
                     type="number"
                     required
                     min="1"
                     value={numberOfDays}
                     onChange={(e) => setNumberOfDays(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Number of Nights</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Number of Nights</label>
                   <input
                     type="number"
                     required
                     min="0"
                     value={numberOfNights}
                     onChange={(e) => setNumberOfNights(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -285,7 +285,7 @@ export default function SimulatorClient({
 
             {serviceType === 'local_rental' && (
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Actual Duration (Hours)</label>
+                <label className="block text-slate-600 font-semibold mb-1">Actual Duration (Hours)</label>
                 <input
                   type="number"
                   required
@@ -293,24 +293,24 @@ export default function SimulatorClient({
                   step="0.5"
                   value={durationHours}
                   onChange={(e) => setDurationHours(Number(e.target.value))}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-slate-400 font-semibold mb-1">Target Pickup Date & Time</label>
+              <label className="block text-slate-600 font-semibold mb-1">Target Pickup Date & Time</label>
               <input
                 type="datetime-local"
                 value={pickupDateTime}
                 onChange={(e) => setPickupDateTime(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg transition-colors cursor-pointer text-xs mt-2"
+              className="w-full py-2.5 bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold rounded-lg transition-colors cursor-pointer text-xs mt-2"
             >
               ▶ Run Pricing Simulation
             </button>
@@ -321,8 +321,8 @@ export default function SimulatorClient({
         <div className="lg:col-span-7 space-y-6">
           {noRuleError && (
             <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6 text-center space-y-2 shadow-xl">
-              <span className="text-amber-400 text-2xl font-bold block">⚠️ No Active Pricing Rule Found</span>
-              <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+              <span className="text-amber-700 text-2xl font-bold block">⚠️ No Active Pricing Rule Found</span>
+              <p className="text-xs text-slate-700 max-w-md mx-auto leading-relaxed">
                 {noRuleError}
               </p>
               <p className="text-[11px] text-slate-500 font-mono">
@@ -332,7 +332,7 @@ export default function SimulatorClient({
           )}
 
           {!simulationResult && !noRuleError && (
-            <div className="bg-slate-950 border border-slate-800 rounded-xl p-12 text-center text-slate-500 text-xs shadow-xl">
+            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-slate-500 text-xs shadow-xl">
               Select simulation parameters on the left and click &quot;Run Pricing Simulation&quot; to inspect full calculation traces and MMT-style quotations.
             </div>
           )}
@@ -340,66 +340,66 @@ export default function SimulatorClient({
           {simulationResult && (
             <div className="space-y-6">
               {/* MMT-Style Quotation Card */}
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-6 space-y-4 shadow-xl">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 shadow-xl">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div>
-                    <span className="text-[10px] uppercase tracking-wider font-mono bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">
+                    <span className="text-[10px] uppercase tracking-wider font-mono bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded border border-amber-500/20">
                       {simulationResult.serviceType.replace('_', ' ')} Quotation
                     </span>
-                    <h3 className="text-lg font-bold text-white mt-1">Customer Fare Breakdown</h3>
+                    <h3 className="text-lg font-bold text-slate-900 mt-1">Customer Fare Breakdown</h3>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 uppercase block font-semibold">Total Payable Fare</span>
-                    <span className="text-2xl font-black text-emerald-400 font-mono">₹{simulationResult.automaticFare.toFixed(2)}</span>
+                    <span className="text-[10px] text-slate-600 uppercase block font-semibold">Total Payable Fare</span>
+                    <span className="text-2xl font-black text-emerald-700 font-mono">₹{simulationResult.automaticFare.toFixed(2)}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   {/* Service Specific Distance Math Line */}
                   {simulationResult.serviceType === 'round_trip' ? (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">
                         Distance Charge ({simulationResult.billableKm} Billable KM [Min: {simulationResult.guaranteedMinKm} KM for {simulationResult.numberOfDays} days])
                       </span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.distanceCharge.toFixed(2)}</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.distanceCharge.toFixed(2)}</span>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">Base / Package Fare (Includes {simulationResult.includedKm} KM)</span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.baseFare.toFixed(2)}</span>
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">Base / Package Fare (Includes {simulationResult.includedKm} KM)</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.baseFare.toFixed(2)}</span>
                     </div>
                   )}
 
                   {simulationResult.extraKmCharge > 0 && (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">Extra Distance Charge ({simulationResult.extraKm} Extra KM)</span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.extraKmCharge.toFixed(2)}</span>
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">Extra Distance Charge ({simulationResult.extraKm} Extra KM)</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.extraKmCharge.toFixed(2)}</span>
                     </div>
                   )}
 
                   {simulationResult.extraHourCharge > 0 && (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">Extra Duration Charge ({simulationResult.extraHours} Extra Hours)</span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.extraHourCharge.toFixed(2)}</span>
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">Extra Duration Charge ({simulationResult.extraHours} Extra Hours)</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.extraHourCharge.toFixed(2)}</span>
                     </div>
                   )}
 
                   {simulationResult.driverAllowance > 0 && (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">Driver Allowance ({simulationResult.numberOfDays} Days)</span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.driverAllowance.toFixed(2)}</span>
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">Driver Allowance ({simulationResult.numberOfDays} Days)</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.driverAllowance.toFixed(2)}</span>
                     </div>
                   )}
 
                   {simulationResult.nightHaltCharge > 0 && (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60">
-                      <span className="text-slate-300">Night Halt Charge ({simulationResult.numberOfNights} Nights)</span>
-                      <span className="font-mono text-white font-semibold">₹{simulationResult.nightHaltCharge.toFixed(2)}</span>
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200">
+                      <span className="text-slate-700">Night Halt Charge ({simulationResult.numberOfNights} Nights)</span>
+                      <span className="font-mono text-slate-900 font-semibold">₹{simulationResult.nightHaltCharge.toFixed(2)}</span>
                     </div>
                   )}
 
                   {simulationResult.dynamicSurgeAmount > 0 && (
-                    <div className="flex items-center justify-between py-1 border-b border-slate-800/60 text-cyan-400">
+                    <div className="flex items-center justify-between py-1 border-b border-slate-200 text-cyan-400">
                       <span>Dynamic Surge Multiplier ({simulationResult.appliedDynamicRuleName})</span>
                       <span className="font-mono font-bold">+₹{simulationResult.dynamicSurgeAmount.toFixed(2)}</span>
                     </div>
@@ -408,18 +408,18 @@ export default function SimulatorClient({
 
                 {/* Included & Excluded Badges */}
                 <div className="grid grid-cols-2 gap-4 pt-3 text-xs">
-                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-emerald-400 block">✓ Included Items</span>
-                    <ul className="space-y-0.5 text-slate-300 text-[11px]">
+                  <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-emerald-700 block">✓ Included Items</span>
+                    <ul className="space-y-0.5 text-slate-700 text-[11px]">
                       {simulationResult.includedCharges.map((inc, i) => (
                         <li key={i}>• {inc}</li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-1">
-                    <span className="text-[10px] uppercase font-bold text-amber-400 block">✗ Excluded (Payable at Actuals)</span>
-                    <ul className="space-y-0.5 text-slate-400 text-[11px]">
+                  <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-amber-700 block">✗ Excluded (Payable at Actuals)</span>
+                    <ul className="space-y-0.5 text-slate-600 text-[11px]">
                       {simulationResult.excludedCharges.map((exc, i) => (
                         <li key={i}>• {exc}</li>
                       ))}
@@ -429,26 +429,26 @@ export default function SimulatorClient({
               </div>
 
               {/* Internal Calculation Trace Log */}
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-5 space-y-3 shadow-xl">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 shadow-xl">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Step-by-Step Calculation Trace Log
                 </h3>
 
                 <div className="space-y-2 font-mono text-[11px]">
                   {simulationResult.traceLogs.map((log, idx) => (
-                    <div key={idx} className="bg-slate-900/80 p-2.5 rounded border border-slate-800/80 flex items-start justify-between gap-4">
+                    <div key={idx} className="bg-slate-50 p-2.5 rounded border border-slate-200 flex items-start justify-between gap-4">
                       <div>
-                        <span className="text-amber-400 font-bold">[{log.step}]</span>
-                        <p className="text-slate-300 mt-0.5">{log.description}</p>
+                        <span className="text-amber-700 font-bold">[{log.step}]</span>
+                        <p className="text-slate-700 mt-0.5">{log.description}</p>
                       </div>
                       {log.amount !== undefined && (
-                        <span className="text-emerald-400 font-bold shrink-0">₹{log.amount.toFixed(2)}</span>
+                        <span className="text-emerald-700 font-bold shrink-0">₹{log.amount.toFixed(2)}</span>
                       )}
                     </div>
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-500">
+                <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] font-mono text-slate-500">
                   <span>Applied Base Rule ID: {simulationResult.appliedRuleId}</span>
                   <span>Calculated At: {new Date(simulationResult.calculatedAt).toLocaleTimeString()}</span>
                 </div>

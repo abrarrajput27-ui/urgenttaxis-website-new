@@ -8,13 +8,15 @@ import {
   MasterFareInput,
 } from '@/lib/pricing/engine';
 import {
-  calculateAdvanceToken,
   findVerifiedMasterRoute,
   getVerifiedRouteCorridorFare,
   validateAndNormalizeVehicleCategory,
 } from '@/lib/pricing';
 import { validateAndComputeAddOns } from '@/lib/pricing/add-ons';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
+import { computeAuthoritativeCentralFare } from '@/lib/pricing/demand-surge';
 import { sendBookingConfirmationEmail } from '@/lib/email/booking-mailer';
+import { cancelPendingRecoveryForVisitor } from '@/lib/visitor-intelligence/server';
 import { randomBytes } from 'crypto';
 
 export async function POST(req: NextRequest) {
@@ -108,7 +110,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Invalid distance' }, { status: 400 });
     }
 
-    const adminClient = supabaseAdmin();
+    let adminClient: any;
+    try {
+      adminClient = supabaseAdmin();
+    } catch (err: any) {
+      console.warn('[BOOKING_API] Supabase admin client initialization failed:', err?.message || err);
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Booking database service is currently unavailable. Please contact our 24/7 dispatch desk or retry in a moment.',
+        },
+        { status: 503 }
+      );
+    }
 
     // 2. Fetch Pricing Rule or compute standard fallback rule
     let rule: any = null;
@@ -190,13 +205,13 @@ export async function POST(req: NextRequest) {
           };
         }
       } else if (serviceType === 'round_trip') {
-        let perKmRate = 12;
+        let perKmRate = 14;
         let minKm = 250;
         let driverAllowance = 400;
-        if (isHatch) { perKmRate = 11; minKm = 250; driverAllowance = 400; }
-        else if (isErtiga || isSuv) { perKmRate = 15; minKm = 250; driverAllowance = 400; }
-        else if (isInnova) { perKmRate = 19; minKm = 250; driverAllowance = 500; }
-        else if (isExec) { perKmRate = 22; minKm = 250; driverAllowance = 500; }
+        if (isHatch) { perKmRate = 12; minKm = 250; driverAllowance = 400; }
+        else if (isErtiga || isSuv) { perKmRate = 16; minKm = 250; driverAllowance = 400; }
+        else if (isInnova) { perKmRate = 20; minKm = 250; driverAllowance = 500; }
+        else if (isExec) { perKmRate = 24; minKm = 250; driverAllowance = 500; }
         else if (isTempo) { perKmRate = 26; minKm = 250; driverAllowance = 600; }
         else if (isUrbania) { perKmRate = 32; minKm = 250; driverAllowance = 700; }
         else if (isBus) { perKmRate = 48; minKm = 250; driverAllowance = 1000; }
@@ -223,30 +238,30 @@ export async function POST(req: NextRequest) {
         let hours = 8;
         let km = 80;
         let name = '8 Hours / 80 KM';
-        let price = isExec ? 2500 : isSuv ? 2000 : isHatch ? 1200 : 1500;
-        const extraHr = isExec ? 300 : isSuv ? 220 : isHatch ? 150 : 180;
-        const extraKm = isExec ? 20 : isSuv ? 15 : isHatch ? 10 : 11;
+        let price = isExec || isInnova ? 3999 : isSuv ? 2999 : isHatch ? 1999 : 2299;
+        const extraHr = isExec || isInnova ? 350 : isSuv ? 250 : isHatch ? 180 : 200;
+        const extraKm = isExec || isInnova ? 22 : isSuv ? 17 : isHatch ? 12 : 13;
 
         if (is4h) {
           hours = 4;
           km = 40;
           name = '4 Hours / 40 KM';
-          price = isExec ? 1650 : isSuv ? 1350 : isHatch ? 850 : 1050;
+          price = isExec || isInnova ? 2499 : isSuv ? 1799 : isHatch ? 1299 : 1499;
         } else if (is6h) {
           hours = 6;
           km = 60;
           name = '6 Hours / 60 KM';
-          price = isExec ? 2100 : isSuv ? 1680 : isHatch ? 1050 : 1299;
+          price = isExec || isInnova ? 3299 : isSuv ? 2399 : isHatch ? 1699 : 1899;
         } else if (is10h) {
           hours = 10;
           km = 100;
           name = '10 Hours / 100 KM';
-          price = isExec ? 3500 : isSuv ? 2740 : isHatch ? 1700 : 2080;
+          price = isExec || isInnova ? 4899 : isSuv ? 3699 : isHatch ? 2499 : 2899;
         } else if (is12h) {
           hours = 12;
           km = 120;
           name = '12 Hours / 120 KM';
-          price = isExec ? 4500 : isSuv ? 3480 : isHatch ? 2200 : 2660;
+          price = isExec || isInnova ? 5799 : isSuv ? 4399 : isHatch ? 2999 : 3399;
         }
 
         rule = {
@@ -327,13 +342,22 @@ export async function POST(req: NextRequest) {
       );
     }
     const baseVehicleFare = calcResult.customerPayable;
-    const finalCustomerPayable = baseVehicleFare + addOnValidation.addOnTotal;
-    const finalTokenAmount = calculateAdvanceToken(finalCustomerPayable, 30);
-    const finalBalanceAmount = finalCustomerPayable - finalTokenAmount;
+    const { activeConfig: centralConfig } = await loadCentralFareState();
+    const centralFare = computeAuthoritativeCentralFare({
+      baseVehicleFare,
+      addOnTotal: addOnValidation.addOnTotal,
+      pickupLocation: pickupAddress || '',
+      dropLocation: dropAddress || '',
+      pickupDateTime: travelDateTime,
+      config: centralConfig,
+    });
+    const finalCustomerPayable = centralFare.customerPayable;
+    const finalTokenAmount = centralFare.tokenAmount;
+    const finalBalanceAmount = centralFare.balanceAmount;
 
     // 5. Handle Customer Record (Upsert using phone)
     let customerId = '';
-    const { data: existingCustomer } = await adminClient.from('customers').select('id').eq('phone', customerPhone).single();
+    const { data: existingCustomer } = await adminClient.from('customers').select('id').eq('phone', customerPhone).maybeSingle();
     if (existingCustomer) {
       customerId = existingCustomer.id;
     } else {
@@ -483,6 +507,9 @@ export async function POST(req: NextRequest) {
         customerPayable: finalCustomerPayable,
         tokenAmount: finalTokenAmount,
         balanceAmount: finalBalanceAmount,
+        configVersion: centralFare.configVersion,
+        demandSurge: centralFare.demandSurge,
+        taxBreakdown: centralFare.taxBreakdown,
         intermediateStops: Array.isArray(stops) ? stops : [],
       } as any,
     };
@@ -522,6 +549,13 @@ export async function POST(req: NextRequest) {
       console.warn('[BOOKING_EMAIL_ERROR] Asynchronous email failure (non-blocking):', emailErr);
     });
 
+    // Non-blocking: cancel any pending abandoned-booking recovery for this customer
+    cancelPendingRecoveryForVisitor({
+      customerId,
+      reason: 'cancelled_converted',
+      detail: `Booking ${bookingReference} completed`,
+    }).catch(() => {});
+
     return NextResponse.json({
       success: true,
       bookingReference,
@@ -532,6 +566,26 @@ export async function POST(req: NextRequest) {
 
   } catch (error: unknown) {
     console.error('Booking API Error:', error);
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const isDbUnavailable =
+      errMsg.includes('fetch failed') ||
+      errMsg.includes('Database') ||
+      errMsg.includes('Supabase') ||
+      errMsg.includes('ECONNREFUSED') ||
+      errMsg.includes('ETIMEDOUT') ||
+      errMsg.includes('network') ||
+      (error instanceof Error && error.name === 'AbortError');
+
+    if (isDbUnavailable) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Booking database service is currently unavailable. Please contact our 24/7 dispatch desk or retry in a moment.',
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ success: false, message: 'Internal Server Error' }, { status: 500 });
   }
 }

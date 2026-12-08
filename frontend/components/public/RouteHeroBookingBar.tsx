@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FaMapMarkerAlt, FaExchangeAlt, FaCalendarAlt, FaSearch, FaClock } from 'react-icons/fa';
 import { resolveOneWayFare } from '@/lib/pricing';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
+import { getLocalTodayStr } from '@/lib/date-utils';
 
 interface RouteHeroBookingBarProps {
   defaultOrigin: string;
@@ -26,7 +27,7 @@ export default function RouteHeroBookingBar({
   const [swapAnim, setSwapAnim] = useState(false);
   
   // Format today's date for HTML date input
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
   const [journeyDate, setJourneyDate] = useState(todayStr);
   const [journeyTime, setJourneyTime] = useState('09:00');
 
@@ -202,7 +203,10 @@ export default function RouteHeroBookingBar({
                 type="date"
                 value={journeyDate}
                 min={todayStr}
-                onChange={(e) => setJourneyDate(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setJourneyDate(val && val < todayStr ? todayStr : val);
+                }}
                 className="w-full bg-transparent font-black text-slate-900 text-sm focus:outline-none p-0 cursor-pointer"
               />
               <span className="text-[11px] text-slate-500 font-medium block">

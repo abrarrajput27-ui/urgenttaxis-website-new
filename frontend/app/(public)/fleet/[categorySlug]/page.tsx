@@ -63,7 +63,7 @@ export async function generateMetadata({ params }: DynamicCategoryPageProps) {
   }
 
   return constructMetadata({
-    title: `${category.name} Cab Booking | Outstation & Airport Taxi`,
+    title: `${category.name} Cab Booking - Outstation & Airport Taxi`,
     description: `Book reliable ${category.name} taxis for outstation trips, airport transfers, and local rentals. Transparent per-KM pricing and verified chauffeurs.`,
     canonicalPath: `/fleet/${resolvedParams.categorySlug}`,
   });
@@ -348,7 +348,7 @@ export default async function DynamicVehicleCategoryPage({ params }: DynamicCate
       {/* 10. Final CTA */}
       <section className="py-6 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center border-t border-slate-100">
         <div className="bg-gradient-to-r from-brand-blue to-brand-blue-light border border-slate-800 rounded-3xl p-10 space-y-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20 bg-[url('/hero-pattern.svg')] bg-center"></div>
+          <div className="absolute inset-0 opacity-20 bg-[url(/hero-pattern.svg)] bg-center"></div>
           <h2 className="text-3xl sm:text-4xl font-black text-white relative z-10">
             Book a {category.name} Cab Now
           </h2>

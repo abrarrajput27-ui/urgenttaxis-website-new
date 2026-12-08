@@ -57,40 +57,40 @@ test.describe('Phase 2.13: Group Vehicle Online Booking Block & Local Rental Pri
   // ── 2. LOCAL RENTAL RECONCILIATION: 20 PACKAGES ACROSS 4 VEHICLES & 5 TIERS ──
   test('Established approved local package prices are strictly preserved', () => {
     // Sedan
-    expect(calculateLocalRentalFare('4h40km', 'sedan').basePrice).toBe(1050);
-    expect(calculateLocalRentalFare('6h60km', 'sedan').basePrice).toBe(1299);
-    expect(calculateLocalRentalFare('8h80km', 'sedan').basePrice).toBe(1500);
-    expect(calculateLocalRentalFare('10h100km', 'sedan').basePrice).toBe(2080);
-    expect(calculateLocalRentalFare('12h120km', 'sedan').basePrice).toBe(2660);
+    expect(calculateLocalRentalFare('4h40km', 'sedan').basePrice).toBe(1499);
+    expect(calculateLocalRentalFare('6h60km', 'sedan').basePrice).toBe(1899);
+    expect(calculateLocalRentalFare('8h80km', 'sedan').basePrice).toBe(2299);
+    expect(calculateLocalRentalFare('10h100km', 'sedan').basePrice).toBe(2899);
+    expect(calculateLocalRentalFare('12h120km', 'sedan').basePrice).toBe(3399);
 
     // Hatchback approved
-    expect(calculateLocalRentalFare('8h80km', 'hatchback').basePrice).toBe(1200);
-    expect(calculateLocalRentalFare('12h120km', 'hatchback').basePrice).toBe(2200);
+    expect(calculateLocalRentalFare('8h80km', 'hatchback').basePrice).toBe(1999);
+    expect(calculateLocalRentalFare('12h120km', 'hatchback').basePrice).toBe(2999);
 
     // Ertiga / SUV approved
-    expect(calculateLocalRentalFare('8h80km', 'suv-muv').basePrice).toBe(2000);
-    expect(calculateLocalRentalFare('12h120km', 'suv-muv').basePrice).toBe(3480);
+    expect(calculateLocalRentalFare('8h80km', 'suv-muv').basePrice).toBe(2999);
+    expect(calculateLocalRentalFare('12h120km', 'suv-muv').basePrice).toBe(4399);
 
     // Innova Crysta approved
-    expect(calculateLocalRentalFare('8h80km', 'executive-suv').basePrice).toBe(2500);
-    expect(calculateLocalRentalFare('12h120km', 'executive-suv').basePrice).toBe(4500);
+    expect(calculateLocalRentalFare('8h80km', 'executive-suv').basePrice).toBe(3999);
+    expect(calculateLocalRentalFare('12h120km', 'executive-suv').basePrice).toBe(5799);
   });
 
   test('Additional unconfirmed local packages preserve active engine values without modification', () => {
     // Hatchback additional packages
-    expect(calculateLocalRentalFare('4h40km', 'hatchback').basePrice).toBe(850);
-    expect(calculateLocalRentalFare('6h60km', 'hatchback').basePrice).toBe(1050);
-    expect(calculateLocalRentalFare('10h100km', 'hatchback').basePrice).toBe(1700);
+    expect(calculateLocalRentalFare('4h40km', 'hatchback').basePrice).toBe(1299);
+    expect(calculateLocalRentalFare('6h60km', 'hatchback').basePrice).toBe(1699);
+    expect(calculateLocalRentalFare('10h100km', 'hatchback').basePrice).toBe(2499);
 
     // SUV / Ertiga additional packages
-    expect(calculateLocalRentalFare('4h40km', 'suv-muv').basePrice).toBe(1350);
-    expect(calculateLocalRentalFare('6h60km', 'suv-muv').basePrice).toBe(1680);
-    expect(calculateLocalRentalFare('10h100km', 'suv-muv').basePrice).toBe(2740);
+    expect(calculateLocalRentalFare('4h40km', 'suv-muv').basePrice).toBe(1799);
+    expect(calculateLocalRentalFare('6h60km', 'suv-muv').basePrice).toBe(2399);
+    expect(calculateLocalRentalFare('10h100km', 'suv-muv').basePrice).toBe(3699);
 
     // Innova Crysta additional packages
-    expect(calculateLocalRentalFare('4h40km', 'executive-suv').basePrice).toBe(1650);
-    expect(calculateLocalRentalFare('6h60km', 'executive-suv').basePrice).toBe(2100);
-    expect(calculateLocalRentalFare('10h100km', 'executive-suv').basePrice).toBe(3500);
+    expect(calculateLocalRentalFare('4h40km', 'executive-suv').basePrice).toBe(2499);
+    expect(calculateLocalRentalFare('6h60km', 'executive-suv').basePrice).toBe(3299);
+    expect(calculateLocalRentalFare('10h100km', 'executive-suv').basePrice).toBe(4899);
   });
 
   test('FALLBACK_PACKAGES catalog has exactly 20 items synchronized with LOCAL_RENTAL_CONFIG', () => {

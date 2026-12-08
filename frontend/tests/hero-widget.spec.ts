@@ -50,12 +50,12 @@ test.describe('Phase 2: Hero Booking Widget Engine & Quote Resolution', () => {
 
   test('Instant Local Rental: 8h/80km and 12h/120km packages are instant, never "On Request"', () => {
     const pkg8h = calculateLocalRentalFare('8h80km', 'sedan');
-    expect(pkg8h.basePrice).toBe(1500);
-    expect(pkg8h.tokenAmount).toBe(450);
+    expect(pkg8h.basePrice).toBe(2299);
+    expect(pkg8h.tokenAmount).toBe(690);
 
     const pkg12h = calculateLocalRentalFare('12h120km', 'sedan');
-    expect(pkg12h.basePrice).toBe(2660);
-    expect(pkg12h.tokenAmount).toBe(800);
+    expect(pkg12h.basePrice).toBe(3399);
+    expect(pkg12h.tokenAmount).toBe(1020);
   });
 
   test('Instant Airport Transfer: Ghaziabad to IGI Airport', () => {
@@ -81,7 +81,7 @@ test.describe('Phase 2: Hero Booking Widget Engine & Quote Resolution', () => {
       travelDate: '2026-11-15',
       travelTime: '06:00',
       estimatedFare: 3499,
-      pageUrl: 'https://www.urgenttaxis.in',
+      pageUrl: 'https://urgenttaxis.com',
     });
     const decoded = decodeURIComponent(waUrl);
     expect(decoded).toContain('https://wa.me/918595066033?text=Hello Urgent Taxis, I want to book a Sedan.');
@@ -99,25 +99,24 @@ test.describe('Phase 2: Hero Booking Widget Engine & Quote Resolution', () => {
     // Verified 8h80km and 12h120km
     const pkg8h = calculateLocalRentalFare('8h80km', 'sedan');
     expect(pkg8h.isFixed).toBe(true);
-    expect(pkg8h.basePrice).toBe(1500);
+    expect(pkg8h.basePrice).toBe(2299);
 
     const pkg12h = calculateLocalRentalFare('12h120km', 'sedan');
     expect(pkg12h.isFixed).toBe(true);
-    expect(pkg12h.basePrice).toBe(2660);
+    expect(pkg12h.basePrice).toBe(3399);
 
-    // Unverified packages must not invent prices
+    // Verified 4h40km, 6h60km, 10h100km
     const pkg4h = calculateLocalRentalFare('4h40km', 'sedan');
-    expect(pkg4h.isFixed).toBe(false);
-    expect(pkg4h.requiresConfirmation).toBe(true);
-    expect(pkg4h.basePrice).toBe(0);
+    expect(pkg4h.isFixed).toBe(true);
+    expect(pkg4h.basePrice).toBe(1499);
 
     const pkg6h = calculateLocalRentalFare('6h60km', 'sedan');
-    expect(pkg6h.isFixed).toBe(false);
-    expect(pkg6h.requiresConfirmation).toBe(true);
+    expect(pkg6h.isFixed).toBe(true);
+    expect(pkg6h.basePrice).toBe(1899);
 
     const pkg10h = calculateLocalRentalFare('10h100km', 'sedan');
-    expect(pkg10h.isFixed).toBe(false);
-    expect(pkg10h.requiresConfirmation).toBe(true);
+    expect(pkg10h.isFixed).toBe(true);
+    expect(pkg10h.basePrice).toBe(2899);
   });
 
   test('Multi-Stop Intermediate Routing: Correct leg distance calculation & sequence', () => {

@@ -7,7 +7,7 @@ import { FaPhoneAlt, FaWhatsapp, FaCar, FaRoute, FaUserCheck } from 'react-icons
 import Link from 'next/link';
 
 export const metadata = constructMetadata({
-  title: 'About Us | Urgent Taxis - Verified North India Cab Service',
+  title: 'About Us - Verified North India Cab Service',
   description: 'Learn about Urgent Taxis, India’s trusted outstation cab provider offering verified drivers, transparent per-KM pricing, and 24/7 customer support from Masuri, Ghaziabad.',
   canonicalPath: '/about',
 });

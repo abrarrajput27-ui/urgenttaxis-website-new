@@ -294,7 +294,7 @@ test.describe('Phase 4: End-to-End Booking Confirmation & PDF Invoice', () => {
     await expect(logo).toBeVisible({ timeout: 10000 });
     await expect(page.locator('text=URGENT TAXIS').first()).toBeVisible();
     await expect(page.locator('text=+91 93117 76363').first()).toBeVisible();
-    await expect(page.locator('text=info@urgenttaxis.in').first()).toBeVisible();
+    await expect(page.locator('text=info@urgenttaxis.com').first()).toBeVisible();
 
     // Document Title for unpaid booking must be Proforma Invoice & Booking Quotation
     await expect(page.locator('text=Proforma Invoice & Booking Quotation')).toBeVisible();

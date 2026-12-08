@@ -28,9 +28,10 @@ export async function generateMetadata({ params }: AirportRoutePageProps): Promi
   if (!data) return {};
 
   const canonicalUrl = `${BUSINESS_CONFIG.canonicalDomain}/airport-transfers/${data.slug}`;
+  const pageTitle = (data.metaTitle || '').replace(/\s*\|\s*Urgent\s+Taxis\s*$/i, '').trim();
 
   return {
-    title: data.metaTitle,
+    title: pageTitle,
     description: data.metaDescription,
     alternates: {
       canonical: canonicalUrl,
@@ -374,7 +375,7 @@ export default async function AirportRoutePage({ params }: AirportRoutePageProps
                 <p className="text-xs text-slate-600 mt-1">Maruti Dzire, Toyota Etios, Honda Amaze</p>
                 <div className="mt-6 mb-6">
                   <span className="text-3xl font-black text-brand-blue">₹{data.sedanFare.toLocaleString('en-IN')}</span>
-                  <span className="text-xs text-slate-600 ml-2">fixed one-way</span>
+                  <span className="text-xs text-slate-600 ml-2">starts from (one-way)</span>
                 </div>
                 <ul className="space-y-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
@@ -417,7 +418,7 @@ export default async function AirportRoutePage({ params }: AirportRoutePageProps
                 <p className="text-xs text-slate-600 mt-1">Ertiga, Triber, Carens</p>
                 <div className="mt-6 mb-6">
                   <span className="text-3xl font-black text-brand-blue">₹{data.ertigaFare.toLocaleString('en-IN')}</span>
-                  <span className="text-xs text-slate-600 ml-2">fixed one-way</span>
+                  <span className="text-xs text-slate-600 ml-2">starts from (one-way)</span>
                 </div>
                 <ul className="space-y-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
@@ -457,7 +458,7 @@ export default async function AirportRoutePage({ params }: AirportRoutePageProps
                 <p className="text-xs text-slate-600 mt-1">Toyota Innova Crysta / Hycross</p>
                 <div className="mt-6 mb-6">
                   <span className="text-3xl font-black text-brand-blue">₹{data.crystaFare.toLocaleString('en-IN')}</span>
-                  <span className="text-xs text-slate-600 ml-2">fixed one-way</span>
+                  <span className="text-xs text-slate-600 ml-2">starts from (one-way)</span>
                 </div>
                 <ul className="space-y-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { FaPaperPlane, FaWhatsapp, FaCheckCircle, FaCar } from 'react-icons/fa';
 import { BUSINESS_CONFIG } from '@/lib/config';
+import { getLocalTodayStr } from '@/lib/date-utils';
 
 export default function ContactInquiryForm() {
   const [formData, setFormData] = useState({
@@ -42,7 +43,7 @@ export default function ContactInquiryForm() {
       '💬 *INQUIRY MESSAGE*',
       `• ${formData.message || 'Please provide cab availability and instant fare quote.'}`,
       '',
-      '🌐 *Website:* https://www.urgenttaxis.in/contact',
+      '🌐 *Website:* https://urgenttaxis.com/contact',
       '📞 *24x7 Helpline:* +91 7310651940 | Masuri, Ghaziabad',
       '💬 *WhatsApp Desk:* +91 8595066033',
       '',
@@ -150,8 +151,13 @@ export default function ContactInquiryForm() {
               </label>
               <input
                 type="date"
+                min={getLocalTodayStr()}
                 value={formData.travelDate}
-                onChange={(e) => setFormData({ ...formData, travelDate: e.target.value })}
+                onChange={(e) => {
+                  const minD = getLocalTodayStr();
+                  const val = e.target.value;
+                  setFormData({ ...formData, travelDate: val && val < minD ? minD : val });
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-blue focus:bg-white"
               />
             </div>

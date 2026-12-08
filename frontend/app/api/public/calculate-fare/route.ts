@@ -9,12 +9,17 @@ import {
   MasterFareResult,
 } from '@/lib/pricing/engine';
 import {
-  calculateAdvanceToken,
   findVerifiedMasterRoute,
   getVerifiedRouteCorridorFare,
   validateAndNormalizeVehicleCategory,
 } from '@/lib/pricing';
 import { validateAndComputeAddOns } from '@/lib/pricing/add-ons';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
+import {
+  computeAuthoritativeCentralFare,
+  type DemandSurgeResult,
+  type TaxAndPaymentBreakdown,
+} from '@/lib/pricing/demand-surge';
 
 export interface PublicQuotationDTO {
   success: boolean;
@@ -46,6 +51,9 @@ export interface PublicQuotationDTO {
     baseVehicleFare?: number;
     addOns?: Array<{ id: string; name: string; price: number; disclaimer: string }>;
     addOnTotal?: number;
+    configVersion?: string;
+    demandSurge?: DemandSurgeResult;
+    taxBreakdown?: TaxAndPaymentBreakdown;
   };
 }
 
@@ -269,13 +277,13 @@ export async function POST(request: NextRequest) {
       let rule = (roundTripRules || []).find((r) => r.category_id === categoryId);
       if (!rule) {
         // Authoritative fallback rule for round-trip journeys
-        let perKmRate = 12;
+        let perKmRate = 14;
         let minKm = 250;
         let driverAllowance = 400;
-        if (isHatch) { perKmRate = 11; minKm = 250; driverAllowance = 400; }
-        else if (isErtiga || isSuv) { perKmRate = 15; minKm = 250; driverAllowance = 400; }
-        else if (isInnova) { perKmRate = 19; minKm = 250; driverAllowance = 500; }
-        else if (isExec) { perKmRate = 22; minKm = 250; driverAllowance = 500; }
+        if (isHatch) { perKmRate = 12; minKm = 250; driverAllowance = 400; }
+        else if (isErtiga || isSuv) { perKmRate = 16; minKm = 250; driverAllowance = 400; }
+        else if (isInnova) { perKmRate = 20; minKm = 250; driverAllowance = 500; }
+        else if (isExec) { perKmRate = 24; minKm = 250; driverAllowance = 500; }
         else if (isTempo) { perKmRate = 26; minKm = 250; driverAllowance = 600; }
         else if (isUrbania) { perKmRate = 32; minKm = 250; driverAllowance = 700; }
         else if (isBus) { perKmRate = 48; minKm = 250; driverAllowance = 1000; }
@@ -307,30 +315,30 @@ export async function POST(request: NextRequest) {
         let hours = 8;
         let km = 80;
         let name = '8 Hours / 80 KM';
-        let price = isExec ? 2500 : isSuv ? 2000 : isHatch ? 1200 : 1500;
-        const extraHr = isExec ? 300 : isSuv ? 220 : isHatch ? 150 : 180;
-        const extraKm = isExec ? 20 : isSuv ? 15 : isHatch ? 10 : 11;
+        let price = isExec || isInnova ? 3999 : isSuv ? 2999 : isHatch ? 1999 : 2299;
+        const extraHr = isExec || isInnova ? 350 : isSuv ? 250 : isHatch ? 180 : 200;
+        const extraKm = isExec || isInnova ? 22 : isSuv ? 17 : isHatch ? 12 : 13;
 
         if (is4h) {
           hours = 4;
           km = 40;
           name = '4 Hours / 40 KM';
-          price = isExec ? 1650 : isSuv ? 1350 : isHatch ? 850 : 1050;
+          price = isExec || isInnova ? 2499 : isSuv ? 1799 : isHatch ? 1299 : 1499;
         } else if (is6h) {
           hours = 6;
           km = 60;
           name = '6 Hours / 60 KM';
-          price = isExec ? 2100 : isSuv ? 1680 : isHatch ? 1050 : 1299;
+          price = isExec || isInnova ? 3299 : isSuv ? 2399 : isHatch ? 1699 : 1899;
         } else if (is10h) {
           hours = 10;
           km = 100;
           name = '10 Hours / 100 KM';
-          price = isExec ? 3500 : isSuv ? 2740 : isHatch ? 1700 : 2080;
+          price = isExec || isInnova ? 4899 : isSuv ? 3699 : isHatch ? 2499 : 2899;
         } else if (is12h) {
           hours = 12;
           km = 120;
           name = '12 Hours / 120 KM';
-          price = isExec ? 4500 : isSuv ? 3480 : isHatch ? 2200 : 2660;
+          price = isExec || isInnova ? 5799 : isSuv ? 4399 : isHatch ? 2999 : 3399;
         }
 
         pkg = {
@@ -391,9 +399,20 @@ export async function POST(request: NextRequest) {
 
     // Phase 3 Add-on Calculation: baseFare + addOnTotal, calculate 30% advance token & 70% balance
     const baseVehicleFare = calcResult.customerPayable;
-    const finalCustomerPayable = baseVehicleFare + addOnValidation.addOnTotal;
-    const finalTokenAmount = calculateAdvanceToken(finalCustomerPayable, 30);
-    const finalBalanceAmount = finalCustomerPayable - finalTokenAmount;
+    const { activeConfig: centralConfig } = await loadCentralFareState();
+    const centralFare = computeAuthoritativeCentralFare({
+      baseVehicleFare,
+      addOnTotal: addOnValidation.addOnTotal,
+      pickupLocation: origin || pickupAddress || '',
+      dropLocation: destination || dropAddress || '',
+      pickupDateTime,
+      config: centralConfig,
+    });
+    const finalCustomerPayable = centralFare.customerPayable;
+    const finalTokenAmount = centralFare.tokenAmount;
+    const finalBalanceAmount = centralFare.balanceAmount;
+    const demandSurge = centralFare.demandSurge;
+    const taxBreakdown = centralFare.taxBreakdown;
 
     // 5. Build sanitized Public Quotation DTO
     const quotation: PublicQuotationDTO = {
@@ -413,7 +432,7 @@ export async function POST(request: NextRequest) {
         distanceCharge: calcResult.distanceCharge,
         driverAllowance: calcResult.driverAllowance,
         nightCharge: calcResult.nightCharge,
-        dynamicSurgeAmount: calcResult.dynamicSurgeAmount,
+        dynamicSurgeAmount: calcResult.dynamicSurgeAmount + demandSurge.surgeAmount,
         automaticFare: calcResult.automaticFare + addOnValidation.addOnTotal,
         customerPayable: finalCustomerPayable,
         tokenAmount: finalTokenAmount,
@@ -430,6 +449,9 @@ export async function POST(request: NextRequest) {
           disclaimer: a.disclaimer,
         })),
         addOnTotal: addOnValidation.addOnTotal,
+        configVersion: centralConfig.version,
+        demandSurge,
+        taxBreakdown,
       },
     };
 

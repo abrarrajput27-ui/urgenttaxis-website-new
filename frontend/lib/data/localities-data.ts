@@ -1558,7 +1558,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book a taxi from Dehradun to Delhi NCR?",
-      answer: "You can book online through our instant booking widget on urgenttaxis.in or contact our 24/7 dispatch desk on WhatsApp or phone at +91 8595066033. Simply select your pickup address in Dehradun and preferred drop location."
+      answer: "You can book online through our instant booking widget on urgenttaxis.com or contact our 24/7 dispatch desk on WhatsApp or phone at +91 8595066033. Simply select your pickup address in Dehradun and preferred drop location."
     },
     {
       question: "Are toll charges and state entry permits included in the fare?",
@@ -2107,7 +2107,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How do I book a cab from Kathgodam or Haldwani to Nainital?",
-      answer: "You can book through our instant fare calculator on urgenttaxis.in or message us on WhatsApp at +91 8595066033. Our driver will meet you outside Kathgodam railway station or at your Haldwani hotel."
+      answer: "You can book through our instant fare calculator on urgenttaxis.com or message us on WhatsApp at +91 8595066033. Our driver will meet you outside Kathgodam railway station or at your Haldwani hotel."
     },
     {
       question: "Are mountain driving charges included in the fare?",
@@ -2588,7 +2588,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book a cab from Lucknow to Delhi via Agra Expressway?",
-      answer: "You can book online on urgenttaxis.in or call our dispatch desk at +91 8595066033. Our chauffeur will pick you up at your Gomti Nagar, Hazratganj, or Alambagh address."
+      answer: "You can book online on urgenttaxis.com or call our dispatch desk at +91 8595066033. Our chauffeur will pick you up at your Gomti Nagar, Hazratganj, or Alambagh address."
     },
     {
       question: "Are expressway tolls included in the Lucknow to Delhi taxi fare?",
@@ -2753,7 +2753,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book an outstation cab from Bareilly to Delhi?",
-      answer: "Use our online booking widget on urgenttaxis.in or call our dispatch desk at +91 8595066033. Our driver will arrive at your Bareilly doorstep on time."
+      answer: "Use our online booking widget on urgenttaxis.com or call our dispatch desk at +91 8595066033. Our driver will arrive at your Bareilly doorstep on time."
     },
     {
       question: "Can I book a one-way cab from Bareilly to Haldwani or Nainital?",

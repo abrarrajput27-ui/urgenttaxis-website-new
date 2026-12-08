@@ -1,217 +1,163 @@
-import { supabaseServer } from '@/lib/supabase/server';
-import { notFound, redirect } from 'next/navigation';
-import AdminShell from '@/components/admin/AdminShell';
 import Link from 'next/link';
-import { format } from 'date-fns';
-import { revalidatePath } from 'next/cache';
+import { notFound } from 'next/navigation';
+import AdminShell from '@/components/admin/AdminShell';
+import { getAdminPageContext } from '@/lib/auth/admin-page';
 
-async function toggleVehicleStatus(formData: FormData) {
-  'use server';
-  const supabase = await supabaseServer();
-  const id = formData.get('vehicle_id') as string;
-  const currentStatus = formData.get('current_status') as string;
-  const newStatus = currentStatus === 'available' ? 'maintenance' : 'available';
-  await supabase.from('actual_fleet').update({ status: newStatus }).eq('id', id);
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) {
-    await supabase.from('audit_logs').insert({
-      user_id: user.id, action: 'TOGGLE_VEHICLE_STATUS', entity_name: 'actual_fleet', entity_id: id, new_values: { status: newStatus }
-    });
-  }
-  revalidatePath(`/admin/fleet/${id}`);
-}
-
-async function updateVehicleNotes(formData: FormData) {
-  'use server';
-  const supabase = await supabaseServer();
-  const id = formData.get('vehicle_id') as string;
-  const notes = formData.get('notes') as string;
-  await supabase.from('actual_fleet').update({ notes }).eq('id', id);
-  revalidatePath(`/admin/fleet/${id}`);
-}
+export const dynamic = 'force-dynamic';
 
 export default async function VehicleProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const supabase = await supabaseServer();
-  
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/admin/login');
+  const { id } = await params;
+  const { supabase, currentUser } = await getAdminPageContext();
 
-  const { data: profile } = await supabase.from('user_profiles').select('full_name').eq('id', user.id).single();
-
-  const currentUser = {
-    email: user.email,
-    fullName: profile?.full_name || user.email?.split('@')[0],
-    roles: ['admin'],
-  };
-
-  const { data: vehicle, error } = await supabase
-    .from('actual_fleet')
-    .select(`
-      *,
-      vehicle_models ( name, category:vehicle_categories(name) ),
-      vendors ( id, company_name ),
-      drivers!actual_fleet_driver_id_fkey ( id, full_name ),
-      bookings ( id, reference_number, status, total_fare, created_at )
-    `)
-    .eq('id', resolvedParams.id)
-    .single();
+  const [{ data: vehicle, error }, { data: assignments }] = await Promise.all([
+    supabase
+      .from('actual_fleet')
+      .select(`
+        *,
+        vehicle_variants ( id, variant_name, fuel_type, vehicle_models ( id, brand_name, model_name, vehicle_categories ( id, name ) ) ),
+        vendors ( id, company_name, phone ),
+        drivers ( id, full_name, phone ),
+        vehicle_documents ( id, document_type, file_url, expiry_date, is_verified, created_at )
+      `)
+      .eq('id', id)
+      .single(),
+    supabase
+      .from('fleet_assignments')
+      .select('id, assigned_at, driver_allowance_payout, vendor_commission_payout, bookings(id, booking_reference, pickup_address, drop_address, pickup_datetime, status, fare_snapshots(customer_payable)), drivers(full_name)')
+      .eq('fleet_id', id)
+      .order('assigned_at', { ascending: false })
+      .limit(25),
+  ]);
 
   if (error || !vehicle) notFound();
 
-  // Basic aggregation for Trips
-  const vehicleBookings = vehicle.bookings || [];
-  const completedTrips = vehicleBookings.filter((b: any) => b.status === 'completed');
-  const activeTrips = vehicleBookings.filter((b: any) => b.status === 'assigned' || b.status === 'on_trip');
-  const totalRevenue = completedTrips.reduce((acc: number, b: any) => acc + (b.total_fare || 0), 0);
+  const model = vehicle.vehicle_variants?.vehicle_models;
+  const docs = vehicle.vehicle_documents || [];
 
   return (
     <AdminShell user={currentUser}>
-      <div className="space-y-6 max-w-7xl mx-auto">
-        <div className="flex justify-between items-center bg-slate-950 p-6 rounded-xl border border-slate-800 shadow-sm">
+      <div className="space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <Link href="/admin/fleet" className="text-slate-400 hover:text-white">&larr; Back</Link>
-              <h1 className="text-2xl font-bold text-white tracking-tight">{vehicle.registration_number}</h1>
-              <span className={`px-3 py-1 rounded text-xs font-bold uppercase ${vehicle.status === 'available' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
+              <Link href="/admin/fleet" className="text-sm font-semibold text-blue-700 hover:underline">
+                &larr; Back to Fleet
+              </Link>
+              <h1 className="text-2xl font-extrabold text-slate-900">
+                {vehicle.registration_number || 'Unassigned Registration'}
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-blue-50 text-blue-700">
                 {vehicle.status}
               </span>
             </div>
-            <p className="text-sm text-slate-400 mt-2">
-              Model: {vehicle.vehicle_models?.name} &bull; Category: {vehicle.vehicle_models?.category?.name}
+            <p className="text-sm text-slate-500 mt-1">
+              {model?.brand_name} {model?.model_name} ({vehicle.vehicle_variants?.variant_name}) &bull;{' '}
+              {model?.vehicle_categories?.name || 'Category N/A'} &bull;{' '}
+              {vehicle.vendors ? `Vendor: ${vehicle.vendors.company_name}` : 'Company Owned'}
             </p>
           </div>
-          <div className="flex gap-2">
-            <form action={toggleVehicleStatus}>
-              <input type="hidden" name="vehicle_id" value={vehicle.id} />
-              <input type="hidden" name="current_status" value={vehicle.status} />
-              <button type="submit" className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
-                {vehicle.status === 'available' ? 'Mark as Maintenance' : 'Mark as Available'}
-              </button>
-            </form>
+          <div className="text-sm text-slate-600">
+            <div>Chassis: {vehicle.chassis_number || '—'}</div>
+            <div>Default Driver: {vehicle.drivers ? `${vehicle.drivers.full_name} (${vehicle.drivers.phone})` : '—'}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Total Trips</p>
-            <p className="text-3xl font-extrabold text-white mt-2">{completedTrips.length}</p>
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200">
+            <h2 className="font-bold text-slate-900">Vehicle Documents (RC, Insurance, Permit, Fitness, PUC)</h2>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Active Trips</p>
-            <p className="text-3xl font-extrabold text-blue-500 mt-2">{activeTrips.length}</p>
-          </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Generated Revenue</p>
-            <p className="text-3xl font-extrabold text-brand-green mt-2">₹{totalRevenue}</p>
-          </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Current Driver</p>
-            <p className="text-xl font-extrabold text-white mt-2 truncate">{vehicle.drivers?.full_name || 'Unassigned'}</p>
-          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+              <tr>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Reference / URL</th>
+                <th className="px-4 py-3">Expiry Date</th>
+                <th className="px-4 py-3">Verified</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {docs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                    No documents uploaded for this vehicle yet.
+                  </td>
+                </tr>
+              ) : (
+                docs.map((d: any) => (
+                  <tr key={d.id}>
+                    <td className="px-4 py-3 font-bold text-slate-900">{d.document_type}</td>
+                    <td className="px-4 py-3 text-slate-600 break-all">{d.file_url}</td>
+                    <td className="px-4 py-3 text-slate-700">{d.expiry_date || '—'}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          d.is_verified ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                        }`}
+                      >
+                        {d.is_verified ? 'Verified' : 'Pending'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* Vehicle Details & Documents */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Vehicle Documents & Compliance</h3>
-              </div>
-              <div className="p-6 grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-1">Ownership</p>
-                  <p className="text-sm text-white font-medium">
-                    {vehicle.vendors ? <Link href={`/admin/vendors/${vehicle.vendors.id}`} className="text-brand-blue hover:underline">{vehicle.vendors.company_name}</Link> : 'In-House Fleet'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-1">Color / Year</p>
-                  <p className="text-sm text-white font-medium">{vehicle.color || 'N/A'} / {vehicle.manufacturing_year || 'N/A'}</p>
-                </div>
-                <div className="col-span-2 border-t border-slate-800 pt-4 mt-2">
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-3">Compliance Status</p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-3 border border-slate-800 rounded bg-slate-900/50 text-center">
-                      <p className="text-sm text-white font-bold mb-1">RC Book</p>
-                      <span className="text-[10px] uppercase font-bold text-emerald-500">Verified</span>
-                    </div>
-                    <div className="p-3 border border-slate-800 rounded bg-slate-900/50 text-center">
-                      <p className="text-sm text-white font-bold mb-1">Insurance</p>
-                      <span className="text-[10px] uppercase font-bold text-emerald-500">Active</span>
-                    </div>
-                    <div className="p-3 border border-slate-800 rounded bg-slate-900/50 text-center">
-                      <p className="text-sm text-white font-bold mb-1">Fitness Cert.</p>
-                      <span className="text-[10px] uppercase font-bold text-amber-500">Expiring Soon</span>
-                    </div>
-                    <div className="p-3 border border-slate-800 rounded bg-slate-900/50 text-center">
-                      <p className="text-sm text-white font-bold mb-1">PUC</p>
-                      <span className="text-[10px] uppercase font-bold text-emerald-500">Active</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Trip History */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Trip History</h3>
-              </div>
-              <div className="p-0">
-                <table className="w-full text-left border-collapse">
-                  <tbody className="divide-y divide-slate-800/50">
-                    {vehicleBookings.slice(0, 5).map((b: any) => (
-                      <tr key={b.id} className="hover:bg-slate-900/40">
-                        <td className="p-4">
-                          <div className="text-sm font-bold text-brand-blue">{b.reference_number}</div>
-                          <div className="text-xs text-slate-500">{format(new Date(b.created_at), 'PPP')}</div>
-                        </td>
-                        <td className="p-4">
-                          <div className="text-sm text-white font-bold">₹{b.total_fare}</div>
-                          <div className="text-xs text-slate-500 capitalize">{b.status}</div>
-                        </td>
-                        <td className="p-4 text-right">
-                          <Link href={`/admin/bookings/${b.id}`} className="text-xs text-slate-400 hover:text-white">View</Link>
-                        </td>
-                      </tr>
-                    ))}
-                    {vehicleBookings.length === 0 && (
-                      <tr><td colSpan={3} className="p-6 text-center text-slate-500 text-sm">No trips recorded.</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200">
+            <h2 className="font-bold text-slate-900">Assigned Trip History</h2>
           </div>
-
-          <div className="space-y-6">
-            
-            {/* Notes */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Maintenance / Internal Notes</h3>
-              </div>
-              <div className="p-4">
-                <form action={updateVehicleNotes}>
-                  <input type="hidden" name="vehicle_id" value={vehicle.id} />
-                  <textarea 
-                    name="notes" 
-                    defaultValue={vehicle.notes || ''} 
-                    className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-lg p-3 text-sm min-h-[150px]"
-                    placeholder="Log damages, maintenance schedules, internal remarks..."
-                  />
-                  <button type="submit" className="mt-3 w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-sm font-bold shadow-sm">
-                    Save Notes
-                  </button>
-                </form>
-              </div>
-            </div>
-
-          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+              <tr>
+                <th className="px-4 py-3">Booking</th>
+                <th className="px-4 py-3">Route</th>
+                <th className="px-4 py-3">Driver</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3 text-right">Fare</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {(assignments || []).length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                    No trips assigned to this vehicle yet.
+                  </td>
+                </tr>
+              ) : (
+                (assignments || []).map((a: any) => {
+                  const bk = Array.isArray(a.bookings) ? a.bookings[0] : a.bookings;
+                  const snap = bk?.fare_snapshots
+                    ? Array.isArray(bk.fare_snapshots)
+                      ? bk.fare_snapshots[0]
+                      : bk.fare_snapshots
+                    : null;
+                  return (
+                    <tr key={a.id}>
+                      <td className="px-4 py-3 font-bold">
+                        {bk ? (
+                          <Link href={`/admin/bookings/${bk.id}`} className="text-blue-700 hover:underline">
+                            {bk.booking_reference}
+                          </Link>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {bk?.pickup_address} &rarr; {bk?.drop_address || 'Local'}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">{a.drivers?.full_name || '—'}</td>
+                      <td className="px-4 py-3 uppercase text-xs font-bold">{bk?.status || '—'}</td>
+                      <td className="px-4 py-3 text-right font-bold text-slate-900">
+                        ₹{Number(snap?.customer_payable || 0).toLocaleString()}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </AdminShell>

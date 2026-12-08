@@ -2,7 +2,7 @@ import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Chardham Yatra Taxi Services | Urgent Taxis',
+  title: 'Chardham Yatra Taxi Booking - Kedarnath & Badrinath Cabs',
   description: 'Book reliable cabs and tempo travellers for Chardham Yatra. Verified hill drivers for Kedarnath, Badrinath, Gangotri, and Yamunotri.',
   canonicalPath: '/chardham-yatra',
 });

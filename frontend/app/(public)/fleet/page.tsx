@@ -86,7 +86,7 @@ const VehicleCard = ({
             vehicleModel: models,
             capacity: seats,
             customMessage: `Hello Urgent Taxis! 👋\n\nI want to inquire about booking a *${title}* (${models}).\n• Seating Capacity: ${seats}\n• Outstation Rate: ${outstationPrice}\n• Local Package: ${localPrice}\n\nPlease check availability and confirm booking details.`,
-            pageUrl: 'https://www.urgenttaxis.in/fleet',
+            pageUrl: 'https://urgenttaxis.com/fleet',
           })}
           target="_blank"
           rel="noopener noreferrer"

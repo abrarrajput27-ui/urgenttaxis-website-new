@@ -235,7 +235,7 @@ export function calculateReturnTimeline(input: ReturnTimelineInput): ReturnTimel
   }
 
   const startDateObj = new Date(pYear, pMonth - 1, pDay);
-  const endDateObj = new Date(arrY, Number(arrM) - 1, Number(arrD));
+  const endDateObj = new Date(rYear, rMonth - 1, rDay);
   const diffTime = endDateObj.getTime() - startDateObj.getTime();
   const daySpan = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
   const tripDays = Math.max(1, daySpan);
@@ -257,4 +257,96 @@ export function calculateReturnTimeline(input: ReturnTimelineInput): ReturnTimel
     tripDays,
     totalNights,
   };
+}
+
+/**
+ * Returns today's date as YYYY-MM-DD in IST (Asia/Kolkata) so SSR and client agree without UTC skew.
+ */
+export function getLocalTodayStr(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+}
+
+/**
+ * Returns the current IST time as 24-hour "HH:MM".
+ */
+export function getCurrentTimeHHMM(): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date());
+    return parts === '24:00' ? '00:00' : parts;
+  } catch {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+  }
+}
+
+/**
+ * Generates non-expired 30-minute time slots for a given date.
+ * If selectedDate is today (or in the past), expired slots (< current time) are excluded.
+ */
+export function getAvailableTimeSlots(
+  selectedDate?: string,
+  minTimeOverride?: string,
+  includeEndOfDay = false
+): Array<{ value: string; label: string }> {
+  const todayStr = getLocalTodayStr();
+  const isTodayOrPast = Boolean(selectedDate && selectedDate <= todayStr);
+  const currentHHMM = isTodayOrPast ? getCurrentTimeHHMM() : '00:00';
+  const effectiveMin = minTimeOverride && minTimeOverride > currentHHMM ? minTimeOverride : currentHHMM;
+
+  const slots: Array<{ value: string; label: string }> = [];
+  for (let h = 0; h < 24; h++) {
+    for (const m of [0, 30]) {
+      const value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      if (value >= effectiveMin) {
+        slots.push({ value, label: formatTime12Hour(value) });
+      }
+    }
+  }
+
+  if (includeEndOfDay || slots.length === 0) {
+    if ('23:59' >= effectiveMin && !slots.some((s) => s.value === '23:59')) {
+      slots.push({ value: '23:59', label: formatTime12Hour('23:59') });
+    }
+  }
+
+  if (slots.length === 0) {
+    slots.push({ value: '23:59', label: formatTime12Hour('23:59') });
+  }
+
+  return slots;
+}
+
+/**
+ * Ensures a selected time is not expired for the selected date; otherwise returns the earliest available slot.
+ */
+export function clampTimeToAvailable(
+  time: string,
+  selectedDate?: string,
+  minTimeOverride?: string,
+  includeEndOfDay = false
+): string {
+  const slots = getAvailableTimeSlots(selectedDate, minTimeOverride, includeEndOfDay);
+  if (time && slots.some((s) => s.value === time)) return time;
+  const firstValid = slots.find((s) => !time || s.value >= time);
+  return (firstValid || slots[0])?.value || '23:59';
 }

@@ -337,7 +337,7 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
                 origin: route.origin,
                 destination: route.destination,
                 estimatedFare: route.price,
-                pageUrl: `https://www.urgenttaxis.in/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way`,
+                pageUrl: `https://urgenttaxis.com/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way`,
               });
 
               return (

@@ -219,8 +219,24 @@ export function resolveCanonicalPlace(raw?: string | null): string {
     return 'New Delhi';
   }
 
+  // Dwarka Disambiguation (Dwarka Gujarat vs Dwarka Delhi / Delhi)
+  if (/\bdwarka\b/i.test(text)) {
+    if (/\b(gujarat|gj)\b/i.test(text)) {
+      return 'Dwarka Gujarat';
+    }
+    return 'Delhi';
+  }
+
   if (/\bdelhi\b/i.test(text)) {
     return 'Delhi';
+  }
+
+  // Vaishali Disambiguation (Vaishali Bihar vs Vaishali Ghaziabad / Ghaziabad)
+  if (/\bvaishali\b/i.test(text)) {
+    if (/\b(bihar|br)\b/i.test(text)) {
+      return 'Vaishali Bihar';
+    }
+    return 'Ghaziabad';
   }
 
   // 4. Jim Corbett
@@ -228,7 +244,16 @@ export function resolveCanonicalPlace(raw?: string | null): string {
     return 'Jim Corbett';
   }
 
-  // 5. Canonical Cities in Master Routes
+  // 5. Srinagar Disambiguation (Srinagar Garhwal Uttarakhand vs Srinagar Jammu & Kashmir)
+  // Intercept before CANONICAL_MASTER_PLACES to prevent index 22 'Jammu' from matching 'Jammu & Kashmir'
+  if (/\bsrinagar\b/i.test(text)) {
+    if (/\b(garhwal|pauri|uttarakhand|uk)\b/i.test(text)) {
+      return 'Srinagar Garhwal';
+    }
+    return 'Srinagar';
+  }
+
+  // 6. Canonical Cities in Master Routes
   for (const c of CANONICAL_MASTER_PLACES) {
     const rx = new RegExp(`\\b${c.toLowerCase()}\\b`, 'i');
     if (rx.test(text)) {

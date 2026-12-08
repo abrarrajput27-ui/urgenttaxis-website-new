@@ -149,7 +149,7 @@ export async function sendBookingConfirmationEmail(
 
   // 4. Inspect provider credentials
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
-  const emailFrom = process.env.EMAIL_FROM?.trim() || 'Urgent Taxis <bookings@urgenttaxis.in>';
+  const emailFrom = process.env.EMAIL_FROM?.trim() || 'Urgent Taxis <info@urgenttaxis.com>';
 
   if (!resendApiKey) {
     // If credentials missing, release any temporary reservation so future dispatches with valid keys are permitted
@@ -185,7 +185,7 @@ export async function sendBookingConfirmationEmail(
     ? `<p style="margin: 4px 0 0; font-size: 13px; color: #64748b;"><strong>Return Journey:</strong> ${new Date(data.returnDateTime).toLocaleString('en-IN')}</p>`
     : '';
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.urgenttaxis.in';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://urgenttaxis.com';
   const confirmationUrl = `${siteUrl}/booking-confirmation/${bookingReference}`;
   const invoiceUrl = `${confirmationUrl}/invoice`;
 
@@ -270,8 +270,8 @@ export async function sendBookingConfirmationEmail(
 
     <!-- Contact & Footer -->
     <div style="padding: 20px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center;">
-      <p style="margin: 0 0 6px;">Need assistance? Call/WhatsApp our 24x7 desk at <strong>+91 93117 76363</strong> or reply to this email.</p>
-      <p style="margin: 0 0 6px;">Urgent Taxis Desk: 2nd Floor, Block B, Sector 62, Noida, Uttar Pradesh 201309</p>
+      <p style="margin: 0 0 6px;">Need assistance? Call our 24x7 desk at <strong>+91 73106 51940</strong>, WhatsApp at <strong>+91 8595066033</strong>, or email <strong>info@urgenttaxis.com</strong>.</p>
+      <p style="margin: 0 0 6px;">Urgent Taxis Head Office: Shop No. 09, S. R. Complex, Railway Station Road, Masuri, Ghaziabad, UP 201302</p>
       <p style="margin: 12px 0 0; color: #94a3b8; font-size: 11px;">Toll & state entry taxes are charged at actuals during the journey. Advance token secures vehicle reservation.</p>
     </div>
 
@@ -291,6 +291,7 @@ export async function sendBookingConfirmationEmail(
       body: JSON.stringify({
         from: emailFrom,
         to: recipientEmail,
+        reply_to: 'info@urgenttaxis.com',
         subject: emailSubject,
         html: emailHtml,
       }),

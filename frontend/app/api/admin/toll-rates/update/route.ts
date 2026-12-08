@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { supabaseServer } from '@/lib/supabase/server';
+import { requireAdminRoles } from '@/lib/auth/admin-rbac';
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAdminRoles(['super_admin', 'admin']);
+    if (!auth.ok) {
+      return auth.response;
+    }
+
     const body = await req.json();
     const { toll_id, vehicle_class, new_amount, reason = 'Admin rate update' } = body;
 
@@ -13,9 +18,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const supabase = await supabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
-    const updatedBy = user?.email || 'admin@urgenttaxis.in';
+    const updatedBy = auth.user.email || auth.user.id;
 
     // Audit record
     const auditRecord = {

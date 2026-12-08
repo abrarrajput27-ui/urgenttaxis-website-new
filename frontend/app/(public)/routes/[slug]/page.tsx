@@ -165,7 +165,7 @@ export async function generateMetadata({ params }: DynamicRoutePageProps) {
   ];
 
   return constructMetadata({
-    title: `${originName} to ${destName} Taxi Service | Cab Fare ₹${sedanStart.toLocaleString('en-IN')} | Urgent Taxis`,
+    title: `${originName} to ${destName} Taxi Service | Cab Fare ₹${sedanStart.toLocaleString('en-IN')}`,
     description: `Book verified doorstep AC taxi from ${originName} (${originState}) to ${destName} (${destState}). Distance ${dist} km, starting ₹${sedanStart.toLocaleString('en-IN')}. One-way & round trip cabs with transparent tolls, verified dhabas & 24/7 dispatch.`,
     canonicalPath: `/routes/${resolvedParams.slug}`,
     image: getDestinationImage(destName),
@@ -559,7 +559,9 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                {originName} to {destName} is one of the most popular travel corridors, offering scenic views, pleasant weather, and a comfortable highway journey. We provide clean, air-conditioned cabs with experienced highway drivers for safe doorstep rides.
+                {route.about && route.about.trim().length > 20
+                  ? route.about
+                  : `${originName} (${originState}) to ${destName} (${destState}) is a primary travel corridor covering ${distance} km via ${corridor.highway}. Urgent Taxis provides dedicated doorstep AC cab service, verified commercial chauffeurs, guaranteed on-time pickup, and transparent fares with no hidden surcharges.`}
               </p>
 
               {/* 2 Stat Boxes */}
@@ -889,13 +891,13 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 '@type': 'Product',
                 name: `${originName} to ${destName} Taxi Service`,
                 description: `Book doorstep AC cab from ${originName} (${originState}) to ${destName} (${destState}). Distance ${distance} km, Travel time ${durationText}. Guaranteed fixed fares.`,
-                image: `https://www.urgenttaxis.in${getDestinationImage(destName)}`,
+                image: `${SITE_CONFIG.domain}${getDestinationImage(destName)}`,
                 offers: {
                   '@type': 'Offer',
                   priceCurrency: 'INR',
                   price: sedanFareTotal,
                   availability: 'https://schema.org/InStock',
-                  url: `https://www.urgenttaxis.in/routes/${resolvedParams.slug}`,
+                  url: `${SITE_CONFIG.domain}/routes/${resolvedParams.slug}`,
                 },
                 aggregateRating: {
                   '@type': 'AggregateRating',
@@ -909,7 +911,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                   '@type': 'ListItem',
                   position: idx + 1,
                   name: item.label,
-                  item: item.href ? `https://www.urgenttaxis.in${item.href}` : undefined,
+                  item: item.href ? `${SITE_CONFIG.domain}${item.href}` : undefined,
                 })),
               },
               {
@@ -930,7 +932,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                   '@type': 'LocalBusiness',
                   name: 'Urgent Taxis',
                   telephone: '+917310651940',
-                  url: 'https://www.urgenttaxis.in',
+                  url: SITE_CONFIG.domain,
                   priceRange: '₹₹',
                 },
                 areaServed: [
@@ -952,7 +954,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 provider: {
                   '@type': 'TravelAgency',
                   name: 'Urgent Taxis',
-                  url: 'https://www.urgenttaxis.in',
+                  url: SITE_CONFIG.domain,
                   telephone: '+917310651940',
                 },
               },

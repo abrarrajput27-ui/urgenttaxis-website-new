@@ -199,9 +199,9 @@ test.describe('Phase 13: Complete Round-Trip Booking, Duration & Fare Test Suite
     // Departs 19:00 on Nov 16 with 6 hours drive -> arrives Nov 17 at 01:00 AM
     expect(timeline.finalArrivalDate).toBe('2026-11-17');
     expect(timeline.finalArrivalTime).toBe('01:00');
-    // Inclusive days: Nov 14, 15, 16, 17 = 4 calendar days
-    expect(timeline.tripDays).toBe(4);
-    expect(timeline.totalNights).toBe(3);
+    // Calendar trip days: Nov 14, 15, 16 = 3 calendar days (returnTime does not inflate billed days)
+    expect(timeline.tripDays).toBe(3);
+    expect(timeline.totalNights).toBe(2);
   });
 
   // ---------------------------------------------------------------------------

@@ -16,7 +16,7 @@ export default function InvoicePrintToolbar({ bookingReference, documentTitle }:
     }
   };
 
-  const shareText = `🚖 *URGENT TAXIS — OFFICIAL INVOICE*\nReference: *${bookingReference}*\nDownload/View Receipt:\nhttps://www.urgenttaxis.in/booking-confirmation/${bookingReference}/invoice\n\n24/7 Helpline: +91 7310651940`;
+  const shareText = `🚖 *URGENT TAXIS — OFFICIAL INVOICE*\nReference: *${bookingReference}*\nDownload/View Receipt:\nhttps://urgenttaxis.com/booking-confirmation/${bookingReference}/invoice\n\n24/7 Helpline: +91 7310651940`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
 
   return (

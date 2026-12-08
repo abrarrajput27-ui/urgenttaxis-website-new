@@ -8,13 +8,13 @@ import { Clock, ArrowRight, BookOpen, Compass, Calendar } from 'lucide-react';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
 
 export const metadata: Metadata = {
-  title: 'Travel Blog & Highway Guides | Urgent Taxis',
+  title: 'Travel Blog & Highway Guides',
   description: 'Expert outstation road trip guides, expressway updates, toll breakdowns, and taxi fare tips across Ghaziabad, Delhi NCR, Uttarakhand, and North India.',
   alternates: {
     canonical: `${BUSINESS_CONFIG.canonicalDomain}/blog`,
   },
   openGraph: {
-    title: 'Travel Blog & Highway Guides | Urgent Taxis',
+    title: 'Travel Blog & Highway Guides',
     description: 'Expert outstation road trip guides, expressway updates, toll breakdowns, and taxi fare tips across Ghaziabad, Delhi NCR, Uttarakhand, and North India.',
     url: `${BUSINESS_CONFIG.canonicalDomain}/blog`,
     siteName: BUSINESS_CONFIG.brandName,

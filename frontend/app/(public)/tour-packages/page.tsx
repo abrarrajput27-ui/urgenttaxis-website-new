@@ -3,7 +3,7 @@ import { generateWhatsAppLink } from '@/lib/whatsapp';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Custom Tour Packages | Urgent Taxis',
+  title: 'Custom Tour Packages - Multi-Day Holiday Itineraries',
   description: 'Plan custom tour packages, sightseeing itineraries, and multi-day trips with Urgent Taxis. Reliable cabs for family and group travel.',
   canonicalPath: '/tour-packages',
 });

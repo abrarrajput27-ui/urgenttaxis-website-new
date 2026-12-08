@@ -19,7 +19,7 @@ import {
 } from 'react-icons/fa';
 
 export const metadata = constructMetadata({
-  title: 'Urgent Taxis Services | Outstation, Local & Airport Cab Solutions',
+  title: 'Outstation, Local & Airport Cab Services',
   description: 'Explore taxi and car rental services by Urgent Taxis across Delhi NCR and North India. One-Way, Round-Trip, Airport, Corporate, and Group travel options.',
   canonicalPath: '/services',
 });
@@ -510,7 +510,7 @@ export default function ServicesPage() {
       {/* 3.6 Final CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-brand-blue to-blue-900 text-white rounded-3xl p-8 sm:p-12 text-center space-y-6 shadow-xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+          <div className="absolute inset-0 opacity-10 bg-[url(/hero-pattern.svg)] bg-center"></div>
           <div className="max-w-2xl mx-auto relative z-10 space-y-3">
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
               Ready to Book Your Ride?

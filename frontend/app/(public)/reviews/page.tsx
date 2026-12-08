@@ -8,7 +8,7 @@ import { FaGoogle, FaStar } from 'react-icons/fa';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
 
 export const metadata = constructMetadata({
-  title: 'Customer Reviews & Ratings (4.9★ Google Verified) | Urgent Taxis',
+  title: 'Customer Reviews & Ratings (4.9★ Google Verified)',
   description: 'Read authentic customer reviews & Google ratings for Urgent Taxis outstation cabs, IGI airport transfers, and one-way drops across Ghaziabad, Delhi NCR & North India.',
   canonicalPath: '/reviews',
 });

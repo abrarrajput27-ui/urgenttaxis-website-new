@@ -60,7 +60,7 @@ test.describe('Phase 3: WhatsApp Integration & Consistency Verification', () => 
       travelDate: '15 Nov 2026',
       travelTime: '10:00 AM',
       estimatedFare: 1800,
-      pageUrl: 'https://www.urgenttaxis.in',
+      pageUrl: 'https://urgenttaxis.com',
     });
     const decoded = decodeURIComponent(link);
     expect(decoded.startsWith('https://wa.me/918595066033?text=')).toBe(true);

@@ -2,7 +2,7 @@ import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Bus Charter Services | Urgent Taxis',
+  title: 'Bus Charter Services - Luxury AC Coach Rentals',
   description: 'Charter a bus for group tours, school trips, weddings, and corporate events with Urgent Taxis. Comfortable and safe group transportation.',
   canonicalPath: '/bus-charter',
 });
@@ -49,7 +49,7 @@ export default function BusCharterPage() {
           </div>
           
           <div className="bg-gradient-to-br from-brand-blue to-brand-blue-light text-white p-8 rounded-3xl shadow-md relative overflow-hidden flex flex-col justify-center text-center">
-            <div className="absolute inset-0 opacity-10 bg-[url('/hero-pattern.svg')] bg-center"></div>
+            <div className="absolute inset-0 opacity-10 bg-[url(/hero-pattern.svg)] bg-center"></div>
             <h3 className="text-2xl font-black relative z-10 mb-4">Request a Custom Quote</h3>
             <p className="text-sm text-blue-50 font-medium relative z-10 leading-relaxed mb-6">
               Bus charter pricing depends on the itinerary, duration, and seating capacity. Connect with our logistics expert to get a tailored quotation.

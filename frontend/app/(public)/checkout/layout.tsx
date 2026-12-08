@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { SITE_CONFIG } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: 'Trip & Passenger Details | Urgent Taxis',
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     nocache: true,
   },
   alternates: {
-    canonical: 'https://www.urgenttaxis.in/checkout',
+    canonical: `${SITE_CONFIG.domain}/checkout`,
   },
 };
 

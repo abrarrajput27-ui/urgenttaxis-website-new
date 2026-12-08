@@ -174,29 +174,29 @@ export default function TollsClient({
   return (
     <div className="p-4 sm:p-8 space-y-6 max-w-7xl mx-auto font-sans">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20 mb-1.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200 mb-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>NHAI & State Expressway Rate Engine</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Toll &amp; State Tax Master Console
           </h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-600">
             Maintain verified single and return toll rates, commercial border taxes, and rate audit history.
           </p>
         </div>
 
         {/* View Tabs */}
-        <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveTab('plazas')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'plazas'
                 ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Toll Plazas ({tolls.length})
@@ -207,7 +207,7 @@ export default function TollsClient({
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'state_taxes'
                 ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             State Taxes ({Object.keys(stateTaxes).length})
@@ -218,7 +218,7 @@ export default function TollsClient({
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'verification_queue'
                 ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Review Queue ({verificationQueue.length})
@@ -229,7 +229,7 @@ export default function TollsClient({
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'api_monitoring'
                 ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             API Monitor
@@ -240,7 +240,7 @@ export default function TollsClient({
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
               activeTab === 'audit_history'
                 ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
-                : 'text-slate-400 hover:text-white'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             <History className="w-3 h-3" />
@@ -253,7 +253,7 @@ export default function TollsClient({
       {activeTab === 'plazas' && (
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200">
             {/* Search */}
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -262,19 +262,19 @@ export default function TollsClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search toll by name, highway (e.g. NH-9, Yamuna Expressway)..."
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-400"
               />
             </div>
 
             {/* State Filter */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 shrink-0 flex items-center gap-1">
+              <span className="text-xs text-slate-600 shrink-0 flex items-center gap-1">
                 <Filter className="w-3 h-3" /> State:
               </span>
               <select
                 value={selectedState}
                 onChange={(e) => setSelectedState(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-400 cursor-pointer"
               >
                 {stateOptions.map((st) => (
                   <option key={st} value={st}>
@@ -286,9 +286,9 @@ export default function TollsClient({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Toll Plaza &amp; Highway</th>
                   <th className="py-3 px-4">State &amp; Authority</th>
@@ -300,33 +300,33 @@ export default function TollsClient({
                   <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-slate-200">
                 {filteredTolls.map((toll) => (
-                  <tr key={toll.id} className="hover:bg-slate-900/50 transition-colors">
+                  <tr key={toll.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-white text-sm">{toll.name}</div>
-                      <div className="text-[11px] text-amber-400/80 font-mono mt-0.5">
+                      <div className="font-bold text-slate-900 text-sm">{toll.name}</div>
+                      <div className="text-[11px] text-amber-700/80 font-mono mt-0.5">
                         {toll.highway}
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-slate-300 font-semibold">{toll.state}</span>
+                      <span className="text-slate-700 font-semibold">{toll.state}</span>
                       <div className="text-[10px] text-slate-500">{toll.authority}</div>
                     </td>
-                    <td className="py-3 px-3 text-right font-black text-white tabular-nums">
+                    <td className="py-3 px-3 text-right font-black text-slate-900 tabular-nums">
                       ₹{toll.sedanRate}
                     </td>
-                    <td className="py-3 px-3 text-right font-black text-slate-300 tabular-nums">
+                    <td className="py-3 px-3 text-right font-black text-slate-700 tabular-nums">
                       ₹{toll.sedanReturn}
                     </td>
-                    <td className="py-3 px-3 text-right font-black text-amber-400 tabular-nums">
+                    <td className="py-3 px-3 text-right font-black text-amber-700 tabular-nums">
                       ₹{toll.suvRate}
                     </td>
-                    <td className="py-3 px-3 text-right font-black text-slate-300 tabular-nums">
+                    <td className="py-3 px-3 text-right font-black text-slate-700 tabular-nums">
                       ₹{toll.travellerRate}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-medium">
                         <Check className="w-3 h-3" />
                         <span>{toll.verifiedAt}</span>
                       </span>
@@ -336,7 +336,7 @@ export default function TollsClient({
                         <button
                           type="button"
                           onClick={() => setEditingToll(toll)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-700 text-slate-700 hover:text-slate-900 transition-colors"
                           title="Edit Rates"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -344,7 +344,7 @@ export default function TollsClient({
                         <button
                           type="button"
                           onClick={() => handleVerifyPlaza(toll.id)}
-                          className="px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30 transition-colors"
+                          className="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-500/30 transition-colors"
                           title="Mark Verified Today"
                         >
                           Verify
@@ -365,36 +365,36 @@ export default function TollsClient({
           {Object.entries(stateTaxes).map(([stName, tax]) => (
             <div
               key={stName}
-              className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3"
+              className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3"
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-white">{stName}</h3>
-                  <div className="text-xs text-amber-400 font-medium mt-0.5">{tax.name}</div>
+                  <h3 className="text-base font-bold text-slate-900">{stName}</h3>
+                  <div className="text-xs text-amber-700 font-medium mt-0.5">{tax.name}</div>
                 </div>
-                <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded bg-slate-100 text-slate-600">
                   {tax.validity}
                 </span>
               </div>
 
-              <p className="text-xs text-slate-400">{tax.description}</p>
+              <p className="text-xs text-slate-600">{tax.description}</p>
 
-              <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-800 text-center">
-                <div className="bg-slate-900 p-2 rounded-lg">
+              <div className="grid grid-cols-4 gap-2 pt-2 border-t border-slate-200 text-center">
+                <div className="bg-white p-2 rounded-lg">
                   <div className="text-[10px] text-slate-500 font-bold">Sedan</div>
-                  <div className="text-xs font-black text-white mt-0.5">₹{tax.sedanRate}</div>
+                  <div className="text-xs font-black text-slate-900 mt-0.5">₹{tax.sedanRate}</div>
                 </div>
-                <div className="bg-slate-900 p-2 rounded-lg">
+                <div className="bg-white p-2 rounded-lg">
                   <div className="text-[10px] text-slate-500 font-bold">SUV</div>
-                  <div className="text-xs font-black text-amber-400 mt-0.5">₹{tax.suvRate}</div>
+                  <div className="text-xs font-black text-amber-700 mt-0.5">₹{tax.suvRate}</div>
                 </div>
-                <div className="bg-slate-900 p-2 rounded-lg">
+                <div className="bg-white p-2 rounded-lg">
                   <div className="text-[10px] text-slate-500 font-bold">Traveller</div>
-                  <div className="text-xs font-black text-white mt-0.5">₹{tax.travellerRate}</div>
+                  <div className="text-xs font-black text-slate-900 mt-0.5">₹{tax.travellerRate}</div>
                 </div>
-                <div className="bg-slate-900 p-2 rounded-lg">
+                <div className="bg-white p-2 rounded-lg">
                   <div className="text-[10px] text-slate-500 font-bold">Bus</div>
-                  <div className="text-xs font-black text-white mt-0.5">₹{tax.busRate}</div>
+                  <div className="text-xs font-black text-slate-900 mt-0.5">₹{tax.busRate}</div>
                 </div>
               </div>
             </div>
@@ -404,9 +404,9 @@ export default function TollsClient({
 
       {/* ── TAB 3: AUDIT HISTORY ── */}
       {activeTab === 'audit_history' && (
-        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+            <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4">Timestamp</th>
                 <th className="py-3 px-4">Toll Plaza</th>
@@ -416,15 +416,15 @@ export default function TollsClient({
                 <th className="py-3 px-4">Updated By</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-mono">
+            <tbody className="divide-y divide-slate-200 font-mono">
               {auditLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-900/50">
-                  <td className="py-3 px-4 text-slate-400">{log.updatedAt}</td>
-                  <td className="py-3 px-4 font-bold text-white font-sans">{log.tollName}</td>
-                  <td className="py-3 px-4 text-amber-400">{log.field}</td>
+                <tr key={log.id} className="hover:bg-slate-50">
+                  <td className="py-3 px-4 text-slate-600">{log.updatedAt}</td>
+                  <td className="py-3 px-4 font-bold text-slate-900 font-sans">{log.tollName}</td>
+                  <td className="py-3 px-4 text-amber-700">{log.field}</td>
                   <td className="py-3 px-4 text-slate-500 line-through">₹{log.oldValue}</td>
-                  <td className="py-3 px-4 text-emerald-400 font-bold">₹{log.newValue}</td>
-                  <td className="py-3 px-4 text-slate-400 font-sans">{log.updatedBy}</td>
+                  <td className="py-3 px-4 text-emerald-700 font-bold">₹{log.newValue}</td>
+                  <td className="py-3 px-4 text-slate-600 font-sans">{log.updatedBy}</td>
                 </tr>
               ))}
             </tbody>
@@ -439,9 +439,9 @@ export default function TollsClient({
             <strong>Toll Verification Queue:</strong> Plazas where provider data (TollGuru / Google) differs from our verified master database. Review and click Approve to update or Dismiss to keep verified database rate.
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider font-bold border-b border-slate-800">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-bold border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Toll Plaza &amp; Highway</th>
                   <th className="py-3 px-4">Vehicle Category</th>
@@ -451,17 +451,17 @@ export default function TollsClient({
                   <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
+              <tbody className="divide-y divide-slate-200 font-sans">
                 {verificationQueue.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-900/50">
+                  <tr key={item.id} className="hover:bg-slate-50">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-white">{item.toll_name}</div>
+                      <div className="font-bold text-slate-900">{item.toll_name}</div>
                       <div className="text-[10px] text-slate-500">{item.highway}</div>
                     </td>
-                    <td className="py-3 px-4 text-slate-300 font-semibold">{item.vehicle_class}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-amber-400">₹{item.provider_amount}</td>
-                    <td className="py-3 px-4 font-mono font-bold text-emerald-400">₹{item.database_amount}</td>
-                    <td className="py-3 px-4 text-slate-400">{item.discrepancy_reason}</td>
+                    <td className="py-3 px-4 text-slate-700 font-semibold">{item.vehicle_class}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-amber-700">₹{item.provider_amount}</td>
+                    <td className="py-3 px-4 font-mono font-bold text-emerald-700">₹{item.database_amount}</td>
+                    <td className="py-3 px-4 text-slate-600">{item.discrepancy_reason}</td>
                     <td className="py-3 px-4 text-center">
                       <div className="inline-flex items-center gap-2">
                         <button
@@ -477,7 +477,7 @@ export default function TollsClient({
                         <button
                           type="button"
                           onClick={() => setVerificationQueue((prev) => prev.filter((q) => q.id !== item.id))}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-bold"
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-700 text-slate-600 text-xs font-bold"
                         >
                           Dismiss
                         </button>
@@ -495,54 +495,54 @@ export default function TollsClient({
       {activeTab === 'api_monitoring' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">TollGuru API</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">TollGuru API</span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   ● Operational
                 </span>
               </div>
-              <div className="text-2xl font-black text-white">99.8%</div>
+              <div className="text-2xl font-black text-slate-900">99.8%</div>
               <p className="text-[11px] text-slate-500">Itemized toll plaza geometry &amp; pricing active.</p>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Google Routes API</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Google Routes API</span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   ● Operational
                 </span>
               </div>
-              <div className="text-2xl font-black text-white">100%</div>
+              <div className="text-2xl font-black text-slate-900">100%</div>
               <p className="text-[11px] text-slate-500">Road route geometry, polyline &amp; distance engine.</p>
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Database Cache</span>
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Database Cache</span>
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded-full border border-sky-500/20">
                   ● 24h ISR
                 </span>
               </div>
-              <div className="text-2xl font-black text-white">974 Routes</div>
+              <div className="text-2xl font-black text-slate-900">974 Routes</div>
               <p className="text-[11px] text-slate-500">Zero-latency cached route toll calculations.</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Recent API Response Telemetry</h4>
-            <div className="font-mono text-xs text-slate-400 space-y-1">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800/80">
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">Recent API Response Telemetry</h4>
+            <div className="font-mono text-xs text-slate-600 space-y-1">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
                 <span>[2026-11-13 18:42:38] TollGuru: Delhi ➔ Nainital (3 Plazas identified, Status: 200 OK)</span>
-                <span className="text-emerald-400">142ms</span>
+                <span className="text-emerald-700">142ms</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800/80">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
                 <span>[2026-11-13 18:42:29] TollGuru: Delhi ➔ Agra (3 Plazas identified, Status: 200 OK)</span>
-                <span className="text-emerald-400">118ms</span>
+                <span className="text-emerald-700">118ms</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800/80">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200">
                 <span>[2026-11-13 18:37:02] Google Routes: Haridwar ➔ Nainital (Distance 300km, Status: 200 OK)</span>
-                <span className="text-emerald-400">88ms</span>
+                <span className="text-emerald-700">88ms</span>
               </div>
             </div>
           </div>
@@ -551,17 +551,17 @@ export default function TollsClient({
 
       {/* ── EDIT TOLL MODAL ── */}
       {editingToll && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-300 rounded-3xl p-6 w-full max-w-lg space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <div>
-                <h3 className="text-lg font-bold text-white">Edit Toll Rates</h3>
-                <p className="text-xs text-slate-400">{editingToll.name} ({editingToll.highway})</p>
+                <h3 className="text-lg font-bold text-slate-900">Edit Toll Rates</h3>
+                <p className="text-xs text-slate-600">{editingToll.name} ({editingToll.highway})</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingToll(null)}
-                className="text-slate-400 hover:text-white font-bold text-sm"
+                className="text-slate-600 hover:text-slate-900 font-bold text-sm"
               >
                 ✕
               </button>
@@ -570,7 +570,7 @@ export default function TollsClient({
             <form onSubmit={handleSaveTollEdit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Sedan (1-Way)
                   </label>
                   <input
@@ -579,12 +579,12 @@ export default function TollsClient({
                     onChange={(e) =>
                       setEditingToll({ ...editingToll, sedanRate: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold text-sm focus:outline-none focus:border-amber-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                     Sedan (Return)
                   </label>
                   <input
@@ -593,12 +593,12 @@ export default function TollsClient({
                     onChange={(e) =>
                       setEditingToll({ ...editingToll, sedanReturn: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold text-sm focus:outline-none focus:border-amber-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                     SUV (1-Way)
                   </label>
                   <input
@@ -607,12 +607,12 @@ export default function TollsClient({
                     onChange={(e) =>
                       setEditingToll({ ...editingToll, suvRate: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold text-sm focus:outline-none focus:border-amber-400"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
                     SUV (Return)
                   </label>
                   <input
@@ -621,17 +621,17 @@ export default function TollsClient({
                     onChange={(e) =>
                       setEditingToll({ ...editingToll, suvReturn: Number(e.target.value) })
                     }
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-900 font-bold text-sm focus:outline-none focus:border-amber-400"
                     required
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setEditingToll(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-700 text-slate-700 font-bold text-xs"
                 >
                   Cancel
                 </button>

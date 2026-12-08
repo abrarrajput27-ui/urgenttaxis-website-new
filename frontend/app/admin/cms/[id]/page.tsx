@@ -54,12 +54,12 @@ export default async function CmsPageEditor({ params }: { params: Promise<{ id: 
   return (
     <AdminShell user={currentUser}>
       <div className="space-y-6 max-w-5xl mx-auto">
-        <div className="flex justify-between items-center bg-slate-950 p-6 rounded-xl border border-slate-800 shadow-sm">
+        <div className="flex justify-between items-center bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
           <div>
             <div className="flex items-center gap-3">
-              <Link href="/admin/cms" className="text-slate-400 hover:text-white">&larr; Back</Link>
-              <h1 className="text-2xl font-bold text-white tracking-tight">Edit Page: {pageData.title}</h1>
-              <span className={`px-3 py-1 rounded text-xs font-bold uppercase ${pageData.is_published ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-800 text-slate-400'}`}>
+              <Link href="/admin/cms" className="text-slate-600 hover:text-slate-900">&larr; Back</Link>
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Edit Page: {pageData.title}</h1>
+              <span className={`px-3 py-1 rounded text-xs font-bold uppercase ${pageData.is_published ? 'bg-emerald-50 text-emerald-500' : 'bg-slate-100 text-slate-600'}`}>
                 {pageData.is_published ? 'Published' : 'Draft'}
               </span>
             </div>
@@ -68,7 +68,7 @@ export default async function CmsPageEditor({ params }: { params: Promise<{ id: 
             </p>
           </div>
           <div className="flex gap-2">
-            <a href={`/${pageData.slug}`} target="_blank" rel="noreferrer" className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
+            <a href={`/${pageData.slug}`} target="_blank" rel="noreferrer" className="bg-slate-100 hover:bg-slate-700 text-slate-900 px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
               Preview Live &rarr;
             </a>
           </div>
@@ -80,22 +80,22 @@ export default async function CmsPageEditor({ params }: { params: Promise<{ id: 
           <div className="lg:col-span-2 space-y-6">
             
             {/* Core Content Editor */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Content Editor (Markdown Supported)</h3>
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-4 border-b border-slate-200 bg-slate-900/50">
+                <h3 className="font-bold text-slate-900">Content Editor (Markdown Supported)</h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Page Title (H1)</label>
-                  <input type="text" name="title" defaultValue={pageData.title} className="w-full bg-slate-900 border border-slate-800 text-white rounded p-2 text-sm" required />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Page Title (H1)</label>
+                  <input type="text" name="title" defaultValue={pageData.title} className="w-full bg-white border border-slate-200 text-slate-900 rounded p-2 text-sm" required />
                 </div>
                 
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Page Content</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Page Content</label>
                   <textarea 
                     name="content_markdown" 
                     defaultValue={pageData.content_markdown || ''} 
-                    className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded-lg p-4 font-mono text-sm min-h-[400px]"
+                    className="w-full bg-white border border-slate-200 text-slate-700 rounded-lg p-4 font-mono text-sm min-h-[400px]"
                     placeholder="# Main Heading\n\nWrite your markdown content here..."
                   />
                   <p className="text-xs text-slate-500 mt-2">HTML and Markdown are fully supported for formatting.</p>
@@ -107,25 +107,25 @@ export default async function CmsPageEditor({ params }: { params: Promise<{ id: 
           <div className="space-y-6">
             
             {/* SEO Settings */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">SEO & Metadata</h3>
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-4 border-b border-slate-200 bg-slate-900/50">
+                <h3 className="font-bold text-slate-900">SEO & Metadata</h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">URL Slug</label>
-                  <input type="text" name="slug" defaultValue={pageData.slug} className="w-full bg-slate-900 border border-slate-800 text-brand-blue rounded p-2 text-sm" required />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">URL Slug</label>
+                  <input type="text" name="slug" defaultValue={pageData.slug} className="w-full bg-white border border-slate-200 text-brand-blue rounded p-2 text-sm" required />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Meta Title</label>
-                  <input type="text" name="meta_title" defaultValue={pageData.meta_title || ''} className="w-full bg-slate-900 border border-slate-800 text-white rounded p-2 text-sm" placeholder="Max 60 chars" />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Meta Title</label>
+                  <input type="text" name="meta_title" defaultValue={pageData.meta_title || ''} className="w-full bg-white border border-slate-200 text-slate-900 rounded p-2 text-sm" placeholder="Max 60 chars" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Meta Description</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Meta Description</label>
                   <textarea 
                     name="meta_description" 
                     defaultValue={pageData.meta_description || ''} 
-                    className="w-full bg-slate-900 border border-slate-800 text-slate-300 rounded p-2 text-sm h-24"
+                    className="w-full bg-white border border-slate-200 text-slate-700 rounded p-2 text-sm h-24"
                     placeholder="Max 160 chars. Best for Google Search snippets."
                   />
                 </div>
@@ -133,14 +133,14 @@ export default async function CmsPageEditor({ params }: { params: Promise<{ id: 
             </div>
 
             {/* Publishing */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Publishing</h3>
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-4 border-b border-slate-200 bg-slate-900/50">
+                <h3 className="font-bold text-slate-900">Publishing</h3>
               </div>
               <div className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-1">Visibility Status</label>
-                  <select name="is_published" defaultValue={pageData.is_published ? 'true' : 'false'} className="w-full bg-slate-900 border border-slate-800 text-white rounded p-2 text-sm" required>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Visibility Status</label>
+                  <select name="is_published" defaultValue={pageData.is_published ? 'true' : 'false'} className="w-full bg-white border border-slate-200 text-slate-900 rounded p-2 text-sm" required>
                     <option value="true">Published (Live)</option>
                     <option value="false">Draft (Hidden)</option>
                   </select>

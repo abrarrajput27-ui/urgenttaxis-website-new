@@ -19,7 +19,7 @@ export function getCommonBookingFAQs(): FAQItem[] {
   return [
     {
       question: 'How can I book a taxi with Urgent Taxis?',
-      answer: `You can book a cab online in under a minute via our website (urgenttaxis.in), call our 24/7 dispatch desk at ${BUSINESS_CONFIG.phone.display}, or message us on WhatsApp at ${BUSINESS_CONFIG.phone.whatsapp || BUSINESS_CONFIG.phone.display}. Simply select your pickup locality, destination, travel date, and preferred vehicle category.`,
+      answer: `You can book a cab online in under a minute via our website (urgenttaxis.com), call our 24/7 dispatch desk at ${BUSINESS_CONFIG.phone.display}, or message us on WhatsApp at ${BUSINESS_CONFIG.phone.whatsapp || BUSINESS_CONFIG.phone.display}. Simply select your pickup locality, destination, travel date, and preferred vehicle category.`,
     },
     {
       question: 'What payment options are available?',
@@ -124,7 +124,7 @@ export function getAirportSpecificFAQs(
   return [
     {
       question: `How can I book a taxi${locationText} for ${airportName}?`,
-      answer: `You can schedule your airport cab online at urgenttaxis.in or reach our dispatch desk on WhatsApp or phone at ${BUSINESS_CONFIG.phone.display}. Provide your flight timing and pickup address for synchronized departure.`,
+      answer: `You can schedule your airport cab online at urgenttaxis.com or reach our dispatch desk on WhatsApp or phone at ${BUSINESS_CONFIG.phone.display}. Provide your flight timing and pickup address for synchronized departure.`,
     },
     {
       question: `Which pickup locations are supported for ${airportName}?`,

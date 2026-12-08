@@ -35,13 +35,16 @@ import {
 import { SITE_CONFIG } from '@/lib/seo';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
-import { formatTime12Hour, formatDateReadable, calculateRoundTripDays, calculateReturnTimeline } from '@/lib/date-utils';
+import { formatTime12Hour, formatDateReadable, calculateRoundTripDays, calculateReturnTimeline, getAvailableTimeSlots, clampTimeToAvailable, getLocalTodayStr } from '@/lib/date-utils';
 import { calculateRouteTolls } from '@/lib/tolls';
 import { formatLocationWithState } from '@/lib/location-authority';
+import { BOOKING_ADDONS, isAddOnSupported } from '@/lib/pricing/add-ons';
 import {
   calculateAdvanceToken,
   calculateRoundTripFare,
   calculateLocalRentalFare,
+  calculateOneWayAllInclusiveFare,
+  calculateSeasonalWeekendSurge,
   resolveAirportFare,
   HourlyRentalPackageId,
   LOCAL_RENTAL_CONFIG,
@@ -114,6 +117,7 @@ export default function CabsClient() {
   const initialReturnTime = searchParams.get('returnTime') || '23:59';
   const initialFinalDrop = searchParams.get('finalDrop') || initialPickup;
   const initialDistanceKm = Number(searchParams.get('distanceKm') || searchParams.get('km') || 0);
+  const initialOutboundKm = Number(searchParams.get('outboundKm') || 0);
   const initialPackageId = (searchParams.get('packageId') as HourlyRentalPackageId) || '8h80km';
   const rawStops = searchParams.get('stops') || '';
   const initialStops = useMemo(
@@ -134,7 +138,18 @@ export default function CabsClient() {
   const [isModifyOpen, setIsModifyOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<VehicleFilterKey>('all');
   const [activeTabMap, setActiveTabMap] = useState<Record<string, 'inclusions' | 'exclusions' | 'tolls'>>({});
+  const [selectedAddOnsMap, setSelectedAddOnsMap] = useState<Record<string, string[]>>({});
   const [stops, setStops] = useState<string[]>(initialStops);
+
+  const toggleVehicleAddOn = (vehicleKey: string, addonId: string) => {
+    setSelectedAddOnsMap((prev) => {
+      const current = prev[vehicleKey] || [];
+      const next = current.includes(addonId)
+        ? current.filter((id) => id !== addonId)
+        : [...current, addonId];
+      return { ...prev, [vehicleKey]: next };
+    });
+  };
 
   // Form draft state for modify drawer
   const [editPickup, setEditPickup] = useState(initialPickup);
@@ -195,7 +210,7 @@ export default function CabsClient() {
 
   const isOneWayOrAirport = serviceType === 'one_way' || serviceType === 'airport_transfer';
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
 
   // Compute minimum booking time (current time + 45 mins buffer to prevent past/expired bookings)
   const getMinTimeForToday = () => {
@@ -246,8 +261,12 @@ export default function CabsClient() {
       };
     }
 
-    return resolveAccurateRoute(pickup, drop, initialDistanceKm);
-  }, [pickup, drop, serviceType, initialDistanceKm, packageId]);
+    return resolveAccurateRoute(
+      pickup,
+      drop,
+      serviceType === 'round_trip' ? initialOutboundKm : initialDistanceKm
+    );
+  }, [pickup, drop, serviceType, initialDistanceKm, initialOutboundKm, packageId]);
 
   // Format readable display date (e.g. "Sun, 8 Nov 2026")
   const formattedDate = useMemo(() => {
@@ -453,10 +472,10 @@ export default function CabsClient() {
       busFare = rtBus.totalFare;
     } else if (serviceType === 'local_rental') {
       const pkg = packageId;
-      const lHatch = calculateLocalRentalFare(pkg, 'hatchback');
-      const lSedan = calculateLocalRentalFare(pkg, 'sedan');
-      const lErtiga = calculateLocalRentalFare(pkg, 'suv-muv');
-      const lCrysta = calculateLocalRentalFare(pkg, 'executive-suv');
+      const lHatch = calculateLocalRentalFare(pkg, 'hatchback', { pickup, travelDate: journeyDate });
+      const lSedan = calculateLocalRentalFare(pkg, 'sedan', { pickup, travelDate: journeyDate });
+      const lErtiga = calculateLocalRentalFare(pkg, 'suv-muv', { pickup, travelDate: journeyDate });
+      const lCrysta = calculateLocalRentalFare(pkg, 'executive-suv', { pickup, travelDate: journeyDate });
 
       hatchbackFare = lHatch.basePrice;
       sedanFare = lSedan.basePrice;
@@ -528,7 +547,6 @@ export default function CabsClient() {
         return [
           `Driver daily allowance included for full trip (${tripDays} days)`,
           `Minimum 250 km/day daily travel quota (${tripDays * 250} km total)`,
-          'GST (5%) included in vehicle rental',
           ...(nightAmt > 0 ? [`Driver Night Allowance Included (₹${nightAmt})`] : []),
           ...base,
         ];
@@ -537,8 +555,6 @@ export default function CabsClient() {
         return [
           'Full city package hours and kilometers included',
           'Unlimited local city stops within package',
-          'GST (5%) included in package rental',
-          ...(nightAmt > 0 ? [`Night Journey Allowance Included (₹${nightAmt})`] : []),
           ...base,
         ];
       }
@@ -573,7 +589,7 @@ export default function CabsClient() {
       if (serviceType === 'local_rental') {
         return [
           `Extra distance beyond package limit charged at ${extraKmRate}`,
-          'Extra hours beyond package duration charged at ₹150 - ₹250/hour',
+          'Extra hours beyond package duration charged at ₹180 - ₹350/hour',
           'Parking tickets and toll plaza fees payable at actuals',
         ];
       }
@@ -629,11 +645,45 @@ export default function CabsClient() {
       if (serviceType === 'round_trip' && rtQuote) {
         finalBaseFare = rtQuote.baseFare;
         nightCharge = rtQuote.nightCharges;
-        gstAmount = rtQuote.estimatedGst;
+        gstAmount = 0;
         totalFare = rtQuote.totalFare;
         token = rtQuote.tokenAmount;
         balance = rtQuote.balanceAmount;
+      } else if (serviceType === 'local_rental') {
+        const lQuote = calculateLocalRentalFare(packageId, key, { pickup, travelDate: journeyDate });
+        finalBaseFare = lQuote.isFixed && lQuote.basePrice > 0 ? lQuote.basePrice : baseFare;
+        nightCharge = 0;
+        gstAmount = 0;
+        totalFare = finalBaseFare;
+        token = calculateAdvanceToken(totalFare);
+        balance = Math.max(0, totalFare - token);
+      } else if (serviceType === 'one_way') {
+        const ow = calculateOneWayAllInclusiveFare({
+          categoryId: key,
+          distanceKm: routeData.distanceKm,
+          pickup,
+          drop,
+          pickupTime: journeyTime,
+          travelDate: journeyDate,
+          masterSedanFare: routeData.sedanFare,
+          masterErtigaFare: routeData.ertigaFare,
+          masterCrystaFare: routeData.crystaFare,
+        });
+        finalBaseFare = ow.baseFare;
+        nightCharge = ow.nightCharge;
+        gstAmount = ow.gstAmount;
+        totalFare = ow.totalFare;
+        token = calculateAdvanceToken(totalFare);
+        balance = Math.max(0, totalFare - token);
       } else {
+        // Airport transfer with Peak Season & Weekend/Festival Surge
+        const airSurge = calculateSeasonalWeekendSurge({
+          pickup,
+          drop,
+          travelDate: journeyDate,
+          serviceType: 'airport_transfer',
+        });
+        finalBaseFare = baseFare + Math.round(baseFare * (airSurge.totalSurgePercent / 100));
         // Night Charge (10:00 PM to 06:00 AM)
         let nightRate = 0;
         if (isNightPickup) {
@@ -646,8 +696,8 @@ export default function CabsClient() {
           }
         }
         nightCharge = nightRate;
-        gstAmount = Math.round(baseFare * 0.05);
-        totalFare = baseFare + tollAmount + stateTaxAmount + nightCharge + gstAmount;
+        gstAmount = Math.round(finalBaseFare * 0.05);
+        totalFare = finalBaseFare + tollAmount + stateTaxAmount + nightCharge + gstAmount;
         token = calculateAdvanceToken(totalFare);
         balance = Math.max(0, totalFare - token);
       }
@@ -774,45 +824,6 @@ export default function CabsClient() {
         crystaFare,
         '₹24/km'
       ),
-      buildCard(
-        'tempo16',
-        'tempo',
-        'Tempo Traveller',
-        'Force Tempo Traveller 12-16 Seater AC',
-        '12-16 Seats',
-        '10 Bags',
-        '/fleet-brand/Tempo Traveller.webp',
-        'GROUP TRAVEL',
-        'bg-purple-800',
-        tempoFare,
-        '₹26/km'
-      ),
-      buildCard(
-        'urbania12',
-        'urbania',
-        'Force Urbania',
-        'Force Urbania Luxury Van 12-16 Seater',
-        '12-16 Seats',
-        '10 Bags',
-        '/fleet-brand/Tempo Traveller.webp',
-        'ULTRA LUXURY',
-        'bg-cyan-800',
-        urbaniaFare,
-        '₹32/km'
-      ),
-      buildCard(
-        'bus27',
-        'bus',
-        'Luxury Coach Bus',
-        'Mini / Large AC Tourist Coach 27-45 Seater',
-        '27-45 Seats',
-        '25 Bags',
-        '/fleet-brand/Tempo Traveller.webp',
-        'LARGE GROUP',
-        'bg-rose-900',
-        busFare,
-        '₹48/km'
-      ),
     ];
   }, [
     routeData,
@@ -848,7 +859,7 @@ export default function CabsClient() {
         : isRental
         ? 'Local Rental'
         : 'Airport Transfer';
-    const pageUrl = `https://www.urgenttaxis.in/cabs?${new URLSearchParams({
+    const pageUrl = `https://urgenttaxis.com/cabs?${new URLSearchParams({
       pickup,
       ...(isRental ? { packageId } : { drop }),
       serviceType,
@@ -890,6 +901,9 @@ export default function CabsClient() {
   // Build Checkout link leading directly to Step 3
   const getCheckoutLink = (v: VehicleCardData) => {
     const isRental = serviceType === 'local_rental';
+    const vehicleAddOns = (selectedAddOnsMap[v.key] || []).filter((id) => isAddOnSupported(id, v.key));
+    const addOnTotal = vehicleAddOns.reduce((sum, id) => sum + (BOOKING_ADDONS[id]?.price || 300), 0);
+    const effectiveFare = v.totalFare + addOnTotal;
     const p = new URLSearchParams({
       serviceType,
       categoryId: v.key,
@@ -897,10 +911,13 @@ export default function CabsClient() {
       origin: pickup,
       date: journeyDate,
       time: journeyTime,
-      fare: String(v.totalFare),
-      estimatedFare: String(v.totalFare),
+      fare: String(effectiveFare),
+      estimatedFare: String(effectiveFare),
       km: String(serviceType === 'round_trip' ? (v.billableKm || Math.max(actualRoundTripKm, tripDays * 250)) : routeData.distanceKm),
     });
+    if (vehicleAddOns.length > 0) {
+      p.set('addOns', vehicleAddOns.join(','));
+    }
     if (isRental) {
       p.set('packageId', packageId);
       p.set('city', pickup);
@@ -1163,12 +1180,10 @@ export default function CabsClient() {
                       min={todayStr}
                       value={editDate}
                       onChange={(e) => {
-                        const newD = e.target.value;
+                        let newD = e.target.value;
+                        if (!newD || newD < todayStr) newD = todayStr;
                         setEditDate(newD);
-                        if (newD === todayStr) {
-                          const minT = getMinTimeForToday();
-                          if (editTime < minT) setEditTime(minT);
-                        }
+                        setEditTime((prev) => clampTimeToAvailable(prev, newD));
                       }}
                       className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
                       required
@@ -1180,25 +1195,18 @@ export default function CabsClient() {
                     <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                       Pickup Time
                     </label>
-                    <input
-                      type="time"
-                      min={editDate === todayStr ? minTimeForToday : undefined}
-                      value={editTime}
-                      onChange={(e) => {
-                        const newT = e.target.value;
-                        if (editDate === todayStr) {
-                          const minT = getMinTimeForToday();
-                          if (newT < minT) {
-                            alert(`Selected pickup time has already passed. Earliest pickup is ${minT}.`);
-                            setEditTime(minT);
-                            return;
-                          }
-                        }
-                        setEditTime(newT);
-                      }}
+                    <select
+                      value={clampTimeToAvailable(editTime, editDate)}
+                      onChange={(e) => setEditTime(clampTimeToAvailable(e.target.value, editDate))}
                       className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
                       required
-                    />
+                    >
+                      {getAvailableTimeSlots(editDate).map((slot) => (
+                        <option key={slot.value} value={slot.value}>
+                          {slot.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               ) : (
@@ -1250,14 +1258,16 @@ export default function CabsClient() {
                         min={todayStr}
                         value={editDate}
                         onChange={(e) => {
-                          const newD = e.target.value;
+                          let newD = e.target.value;
+                          if (!newD || newD < todayStr) newD = todayStr;
                           setEditDate(newD);
+                          const validPickupT = clampTimeToAvailable(editTime, newD);
+                          if (validPickupT !== editTime) setEditTime(validPickupT);
                           if (editReturnDate && editReturnDate < newD) {
                             setEditReturnDate(newD);
-                          }
-                          if (newD === todayStr) {
-                            const minT = getMinTimeForToday();
-                            if (editTime < minT) setEditTime(minT);
+                            setEditReturnTime((prev) => clampTimeToAvailable(prev, newD, validPickupT, true));
+                          } else if (editReturnDate === newD) {
+                            setEditReturnTime((prev) => clampTimeToAvailable(prev, newD, validPickupT, true));
                           }
                         }}
                         className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
@@ -1270,25 +1280,24 @@ export default function CabsClient() {
                       <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                         Pickup Time
                       </label>
-                      <input
-                        type="time"
-                        min={editDate === todayStr ? minTimeForToday : undefined}
-                        value={editTime}
+                      <select
+                        value={clampTimeToAvailable(editTime, editDate)}
                         onChange={(e) => {
-                          const newT = e.target.value;
-                          if (editDate === todayStr) {
-                            const minT = getMinTimeForToday();
-                            if (newT < minT) {
-                              alert(`Selected pickup time has already passed. Earliest pickup is ${minT}.`);
-                              setEditTime(minT);
-                              return;
-                            }
+                          const validT = clampTimeToAvailable(e.target.value, editDate);
+                          setEditTime(validT);
+                          if (editReturnDate === editDate && editReturnTime < validT) {
+                            setEditReturnTime(clampTimeToAvailable(editReturnTime, editReturnDate, validT, true));
                           }
-                          setEditTime(newT);
                         }}
                         className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
                         required
-                      />
+                      >
+                        {getAvailableTimeSlots(editDate).map((slot) => (
+                          <option key={slot.value} value={slot.value}>
+                            {slot.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
@@ -1304,7 +1313,15 @@ export default function CabsClient() {
                           type="date"
                           min={editDate || todayStr}
                           value={editReturnDate}
-                          onChange={(e) => setEditReturnDate(e.target.value)}
+                          onChange={(e) => {
+                            const minR = editDate || todayStr;
+                            let newR = e.target.value;
+                            if (!newR || newR < minR) newR = minR;
+                            setEditReturnDate(newR);
+                            setEditReturnTime((prev) =>
+                              clampTimeToAvailable(prev, newR, newR === editDate ? editTime : undefined, true)
+                            );
+                          }}
                           className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
                           required
                         />
@@ -1315,13 +1332,27 @@ export default function CabsClient() {
                         <label className="block text-[10px] font-bold text-blue-900 uppercase tracking-wider">
                           Return Departure Time
                         </label>
-                        <input
-                          type="time"
-                          value={editReturnTime}
+                        <select
+                          value={clampTimeToAvailable(
+                            editReturnTime,
+                            editReturnDate || editDate,
+                            (editReturnDate || editDate) === editDate ? editTime : undefined,
+                            true
+                          )}
                           onChange={(e) => setEditReturnTime(e.target.value)}
                           className="w-full bg-transparent font-bold text-sm text-slate-900 focus:outline-none mt-1 cursor-pointer"
                           required
-                        />
+                        >
+                          {getAvailableTimeSlots(
+                            editReturnDate || editDate,
+                            (editReturnDate || editDate) === editDate ? editTime : undefined,
+                            true
+                          ).map((slot) => (
+                            <option key={slot.value} value={slot.value}>
+                              {slot.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       {/* Final Return Drop Location */}
@@ -1445,39 +1476,6 @@ export default function CabsClient() {
             >
               ✨ Innova Crysta
             </button>
-            <button
-              type="button"
-              onClick={() => setSelectedFilter('tempo')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                selectedFilter === 'tempo'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold'
-              }`}
-            >
-              🚐 Tempo Traveller
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedFilter('urbania')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                selectedFilter === 'urbania'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold'
-              }`}
-            >
-              🚐 Force Urbania
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedFilter('bus')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
-                selectedFilter === 'bus'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold'
-              }`}
-            >
-              🚌 Luxury Bus
-            </button>
 
           </div>
 
@@ -1523,12 +1521,23 @@ export default function CabsClient() {
         <div id="cab-selection-panel" className="space-y-4">
           {filteredVehicles.map((vehicle) => {
             const activeTab = activeTabMap[vehicle.key] || 'inclusions';
+            const vehicleAddOns = (selectedAddOnsMap[vehicle.key] || []).filter((id) =>
+              isAddOnSupported(id, vehicle.key)
+            );
+            const addOnTotal = vehicleAddOns.reduce(
+              (sum, id) => sum + (BOOKING_ADDONS[id]?.price || 300),
+              0
+            );
+            const effectiveTotalFare = vehicle.totalFare + addOnTotal;
+            const effectiveTokenAmount = calculateAdvanceToken(effectiveTotalFare);
+            const effectiveBalanceAmount = Math.max(0, effectiveTotalFare - effectiveTokenAmount);
 
             return (
               <div
                 key={vehicle.key}
-                className="bg-white rounded-3xl border border-slate-200 shadow-md hover:shadow-xl transition-all overflow-hidden flex flex-col lg:flex-row"
+                className="bg-white rounded-3xl border border-slate-200 shadow-md hover:shadow-xl transition-all overflow-hidden flex flex-col"
               >
+                <div className="flex flex-col lg:flex-row">
                 {/* Col 1: Vehicle Photo & Specs */}
                 <div className="lg:w-72 p-5 bg-gradient-to-br from-slate-50 to-slate-100 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200">
                   <div>
@@ -1543,13 +1552,13 @@ export default function CabsClient() {
                       </span>
                     </div>
 
-                    <div className="relative h-36 w-full rounded-2xl overflow-hidden my-2">
+                    <div className="relative aspect-[16/10] lg:aspect-auto lg:h-36 w-full rounded-2xl overflow-hidden my-2 bg-white/60">
                       <Image
                         src={vehicle.image}
                         alt={`${vehicle.name} cab for ${displayPickup} to ${displayDrop}`}
                         fill
-                        className="object-contain hover:scale-105 transition-transform duration-300"
-                        sizes="(max-width: 640px) 320px, 300px"
+                        className="object-contain p-1 hover:scale-105 transition-transform duration-300"
+                        sizes="(max-width: 1024px) 100vw, 300px"
                         priority={vehicle.key === 'sedan'}
                       />
                     </div>
@@ -1669,7 +1678,7 @@ export default function CabsClient() {
                           {/* Itemized Fare Summary Table */}
                           <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
                             <div className="p-2.5 bg-slate-50 border-b border-slate-200 font-bold text-slate-800 flex items-center justify-between text-[11px] uppercase tracking-wider">
-                              <span>MakeMyTrip-Style Fare Breakup</span>
+                              <span>Transparent Fare Breakup</span>
                               <span className="text-brand-green font-black">
                                 {isOneWayOrAirport ? 'All-Inclusive' : 'Tolls Excluded'}
                               </span>
@@ -1720,28 +1729,45 @@ export default function CabsClient() {
                                   <span className="font-bold text-slate-900">₹{vehicle.baseFare.toLocaleString('en-IN')}</span>
                                 </div>
                               )}
-                              <div className="flex items-center justify-between text-slate-700">
-                                <span>Highway Toll Taxes ({tollInfo.tollPlazas.length} Plazas):</span>
-                                <span className={`font-bold ${isOneWayOrAirport ? 'text-emerald-700' : 'text-slate-500'}`}>
-                                  {isOneWayOrAirport ? `₹${vehicle.tollAmount} (Included via FASTag)` : 'Excluded (Paid at actuals on highway)'}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between text-slate-700">
-                                <span>State Border Passenger Taxes:</span>
-                                <span className={`font-bold ${isOneWayOrAirport ? 'text-emerald-700' : 'text-slate-500'}`}>
-                                  {isOneWayOrAirport ? `₹${vehicle.stateTaxAmount} (Included)` : 'Excluded (Paid at checkposts)'}
-                                </span>
-                              </div>
-                              {vehicle.nightCharge > 0 && (
-                                <div className="flex items-center justify-between text-indigo-800 bg-indigo-50/70 p-1 rounded font-semibold">
-                                  <span>Driver Night Allowance (10:00 PM – 06:00 AM):</span>
-                                  <span className="font-black text-indigo-900">₹{vehicle.nightCharge} (Included)</span>
-                                </div>
+                              {isOneWayOrAirport ? (
+                                <>
+                                  <div className="flex items-center justify-between text-slate-700">
+                                    <span>Highway Toll Taxes ({tollInfo.tollPlazas.length} Plazas):</span>
+                                    <span className="font-bold text-emerald-700">
+                                      ₹{vehicle.tollAmount} (Included via FASTag)
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-slate-700">
+                                    <span>State Border Passenger Taxes:</span>
+                                    <span className="font-bold text-emerald-700">
+                                      ₹{vehicle.stateTaxAmount} (Included)
+                                    </span>
+                                  </div>
+                                  {vehicle.nightCharge > 0 && (
+                                    <div className="flex items-center justify-between text-indigo-800 bg-indigo-50/70 p-1 rounded font-semibold">
+                                      <span>Driver Night Allowance (10:00 PM – 06:00 AM):</span>
+                                      <span className="font-black text-indigo-900">₹{vehicle.nightCharge} (Included)</span>
+                                    </div>
+                                  )}
+                                  <div className="flex items-center justify-between text-slate-700">
+                                    <span>Statutory GST (5%):</span>
+                                    <span className="font-bold text-slate-900">₹{vehicle.gstAmount.toLocaleString('en-IN')} (Included)</span>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="flex items-center justify-between text-slate-700">
+                                    <span>Tolls, State Taxes &amp; Parking:</span>
+                                    <span className="font-bold text-slate-600">Extra at actuals</span>
+                                  </div>
+                                  {vehicle.nightCharge > 0 && (
+                                    <div className="flex items-center justify-between text-indigo-800 bg-indigo-50/70 p-1 rounded font-semibold">
+                                      <span>Driver Night Allowance (10:00 PM – 06:00 AM):</span>
+                                      <span className="font-black text-indigo-900">₹{vehicle.nightCharge}</span>
+                                    </div>
+                                  )}
+                                </>
                               )}
-                              <div className="flex items-center justify-between text-slate-700">
-                                <span>Statutory GST (5%):</span>
-                                <span className="font-bold text-slate-900">₹{vehicle.gstAmount.toLocaleString('en-IN')} (Included)</span>
-                              </div>
                               <div className="pt-2 border-t border-slate-200 flex items-center justify-between font-black text-sm text-[#0a1128]">
                                 <span>Total Booking Fare:</span>
                                 <span className="text-emerald-700">₹{vehicle.totalFare.toLocaleString('en-IN')}</span>
@@ -1749,11 +1775,12 @@ export default function CabsClient() {
                             </div>
                           </div>
 
-                          {/* Highway Toll Plazas Sub-breakdown */}
+                          {/* Highway Toll Plazas Sub-breakdown (Only for One-Way & Airport where tolls are included) */}
+                          {isOneWayOrAirport && (
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                               <span>Highway Toll Plazas ({tollInfo.tollPlazas.length})</span>
-                              <span>{serviceType === 'round_trip' ? 'Round-Trip' : 'One-Way'}</span>
+                              <span>One-Way</span>
                             </div>
                             {tollInfo.tollPlazas.length > 0 ? (
                               <div className="space-y-1 max-h-28 overflow-y-auto pr-1">
@@ -1778,9 +1805,10 @@ export default function CabsClient() {
                               </div>
                             )}
                           </div>
+                          )}
 
-                          {/* State Commercial Border Taxes & Municipal Permits Breakdown */}
-                          {tollInfo.stateTaxes.length > 0 && (
+                          {/* State Commercial Border Taxes & Municipal Permits Breakdown (Only for One-Way & Airport) */}
+                          {isOneWayOrAirport && tollInfo.stateTaxes.length > 0 && (
                             <div className="space-y-1.5 pt-1">
                               <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                                 <span>State Border Taxes & Municipal Permits ({tollInfo.stateTaxes.length})</span>
@@ -1825,12 +1853,81 @@ export default function CabsClient() {
                   </div>
                 </div>
 
-                {/* Col 3: Pricing Breakdown & CTAs (MakeMyTrip Style) */}
-                <div className="lg:w-80 p-4 sm:p-6 bg-gradient-to-br from-emerald-50/40 via-white to-blue-50/30 border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col justify-between space-y-4 shrink-0">
-                  <div>
+                {/* Col 3: Recommended Add-On Upgrades (Above Fare) + Pricing Breakdown & CTAs */}
+                <div className="lg:w-96 p-4 sm:p-5 bg-gradient-to-br from-emerald-50/40 via-white to-blue-50/30 border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col justify-between space-y-3.5 shrink-0">
+                  <div className="space-y-3">
+                    {/* Add-On Services Shown Above Fare (2 Side-by-Side Per Line) */}
+                    <div className="rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/70 via-white to-blue-50/40 p-2.5 shadow-2xs space-y-2">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-900 flex items-center gap-1">
+                          <span>⚡</span> Recommended Upgrades
+                        </span>
+                        {addOnTotal > 0 ? (
+                          <span className="text-[10px] font-black bg-brand-blue text-white px-2 py-0.5 rounded-full">
+                            {vehicleAddOns.length} Added (+₹{addOnTotal.toLocaleString('en-IN')})
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300/70 px-2 py-0.5 rounded-full">
+                            Most Travelers Add
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {Object.values(BOOKING_ADDONS).map((addon, idx, arr) => {
+                          const isCompatible = isAddOnSupported(addon.id, vehicle.key);
+                          const isChecked = vehicleAddOns.includes(addon.id);
+                          const isLastOdd = arr.length % 2 === 1 && idx === arr.length - 1;
+                          const shortLabelMap: Record<string, { title: string; tag: string }> = {
+                            new_vehicle: { title: 'New Car (2023+)', tag: 'Assured Model' },
+                            english_driver: { title: 'English Driver', tag: 'Pro Chauffeur' },
+                            rooftop_carrier: { title: 'Luggage Carrier', tag: 'Extra Space' },
+                            pet_friendly: { title: 'Pet Friendly', tag: 'Seat Covers' },
+                            airport_entry_toll: { title: 'Airport Entry & Parking', tag: 'Prepaid Clearance' },
+                          };
+                          const meta = shortLabelMap[addon.id] || { title: addon.name, tag: 'Verified' };
+
+                          return (
+                            <button
+                              key={addon.id}
+                              type="button"
+                              disabled={!isCompatible}
+                              onClick={() => isCompatible && toggleVehicleAddOn(vehicle.key, addon.id)}
+                              title={addon.shortDescription}
+                              className={`${isLastOdd ? 'col-span-2' : ''} text-left p-2 rounded-xl border transition-all flex items-start gap-1.5 ${
+                                !isCompatible
+                                  ? 'bg-slate-100 border-slate-200 opacity-50 cursor-not-allowed'
+                                  : isChecked
+                                  ? 'bg-blue-50 border-brand-blue ring-1 ring-brand-blue/30 cursor-pointer shadow-2xs'
+                                  : 'bg-white border-slate-200 hover:border-amber-300 hover:bg-amber-50/30 cursor-pointer'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked && isCompatible}
+                                disabled={!isCompatible}
+                                readOnly
+                                className="w-3.5 h-3.5 mt-0.5 text-brand-blue rounded border-slate-300 pointer-events-none shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="font-bold text-[11px] text-slate-900 leading-tight truncate">
+                                  {addon.icon ? `${addon.icon} ` : ''}{meta.title}
+                                </div>
+                                <div className="flex items-center justify-between gap-1 mt-0.5">
+                                  <span className="text-[9px] font-semibold text-slate-500 truncate">{meta.tag}</span>
+                                  <span className="text-[10px] font-black text-emerald-700 shrink-0">+₹{addon.price}</span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-200/80 pt-2.5">
                     <div className="flex items-baseline justify-between">
                       <span className="text-[11px] font-bold uppercase text-slate-500 tracking-wider">
-                        All-Inclusive Fare
+                        {isOneWayOrAirport ? 'All-Inclusive Fare' : serviceType === 'local_rental' ? 'Package Fare' : 'Estimated Trip Fare'}
                       </span>
                       <span className="text-[11px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
                         {vehicle.discountText}
@@ -1839,38 +1936,49 @@ export default function CabsClient() {
 
                     <div className="flex items-baseline gap-2 mt-1">
                       <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        ₹{vehicle.totalFare.toLocaleString('en-IN')}
+                        ₹{effectiveTotalFare.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-bold text-slate-400 line-through">
-                        ₹{vehicle.originalPrice.toLocaleString('en-IN')}
+                        ₹{(vehicle.originalPrice + addOnTotal).toLocaleString('en-IN')}
                       </span>
                     </div>
+                    {addOnTotal > 0 && (
+                      <div className="mt-1 text-[11px] font-bold text-brand-blue bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 inline-block">
+                        Includes +₹{addOnTotal.toLocaleString('en-IN')} ({vehicleAddOns.length} Add-on{vehicleAddOns.length > 1 ? 's' : ''})
+                      </div>
+                    )}
 
-                    {/* MakeMyTrip Style + Tolls & Taxes Subtitle */}
+                    {/* Direct Operator Deal & Billing Clarity */}
                     {(serviceType === 'one_way' || serviceType === 'airport_transfer') ? (
                       <div className="mt-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block leading-tight">
                         Base ₹{vehicle.baseFare.toLocaleString('en-IN')} + ₹{(vehicle.tollAmount + vehicle.stateTaxAmount + vehicle.gstAmount + vehicle.nightCharge).toLocaleString('en-IN')} (Tolls, State Tax &amp; GST Included)
                       </div>
                     ) : (
-                      <div className="mt-1 text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 inline-block leading-tight">
-                        Base ₹{vehicle.baseFare.toLocaleString('en-IN')} + ₹{(vehicle.gstAmount + vehicle.nightCharge).toLocaleString('en-IN')} (Tolls &amp; State Taxes Excluded)
+                      <div className="mt-1 space-y-1">
+                        <div className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 inline-block leading-tight">
+                          Tolls, State Taxes &amp; Parking extra at actuals
+                        </div>
+                        <div className="text-[10px] font-bold text-emerald-700">
+                          ✓ ₹0 Convenience Fee • Direct Operator Deal
+                        </div>
                       </div>
                     )}
 
                     {/* 30% Token & 70% Driver Balance breakdown */}
-                    <div className="mt-3 p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1.5 text-xs">
+                    <div className="mt-2.5 p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1.5 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="text-slate-600 font-bold">Pay Now (30% Token):</span>
                         <strong className="text-emerald-700 font-black">
-                          ₹{vehicle.tokenAmount.toLocaleString('en-IN')}
+                          ₹{effectiveTokenAmount.toLocaleString('en-IN')}
                         </strong>
                       </div>
                       <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
                         <span className="text-slate-500 font-medium">To Driver at start (70%):</span>
                         <span className="text-slate-800 font-bold">
-                          ₹{vehicle.balanceAmount.toLocaleString('en-IN')}
+                          ₹{effectiveBalanceAmount.toLocaleString('en-IN')}
                         </span>
                       </div>
+                    </div>
                     </div>
                   </div>
 
@@ -1895,6 +2003,7 @@ export default function CabsClient() {
                       <span>Book via WhatsApp</span>
                     </a>
                   </div>
+                </div>
                 </div>
               </div>
             );
@@ -1926,7 +2035,7 @@ export default function CabsClient() {
                 pickupTime: formattedTime,
                 vehicleCategory: 'Tempo Traveller / Force Urbania / Luxury Bus',
                 vehicleModel: '12/16/20/26 Seater Maharaja Tempo Traveller or 27-45 Seater Coach',
-                pageUrl: `https://www.urgenttaxis.in/cabs?${new URLSearchParams({ pickup, drop, serviceType }).toString()}`,
+                pageUrl: `https://urgenttaxis.com/cabs?${new URLSearchParams({ pickup, drop, serviceType }).toString()}`,
                 customMessage: 'Need luxury group vehicle with pushback seats and luggage space',
               })}
               target="_blank"

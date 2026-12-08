@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const baseUrl = 'https://www.urgenttaxis.in';
+const baseUrl = 'https://urgenttaxis.com';
 
 // 1. Static Pages
 const staticPages = [

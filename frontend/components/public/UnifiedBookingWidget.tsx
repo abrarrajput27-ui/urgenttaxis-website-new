@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { getLocationState, POPULAR_AUTOCOMPLETE_CITIES } from '@/lib/location-authority';
+import { getAvailableTimeSlots, clampTimeToAvailable, getLocalTodayStr } from '@/lib/date-utils';
 import { SITE_CONFIG } from '@/lib/seo';
 import masterRoutesData from '@/lib/data/processed-master-routes.json';
 import {
@@ -11,6 +12,7 @@ import {
   calculateRoundTripFare,
   calculateLocalRentalFare,
   resolveOneWayFare,
+  calculateOneWayAllInclusiveFare,
   resolveMultiStopRoute,
   resolveAirportFare,
   buildWhatsAppBookingLink,
@@ -173,7 +175,9 @@ export default function UnifiedBookingWidget({
   const [showDestDropdown, setShowDestDropdown] = useState(false);
 
   // Local Rental Selection (Exactly 5 Packages)
-  const [rentalCity, setRentalCity] = useState('Ghaziabad');
+  const [rentalCity, setRentalCity] = useState('');
+  const [rentalSuggestions, setRentalSuggestions] = useState<{ name: string; state: string }[]>([]);
+  const [showRentalDropdown, setShowRentalDropdown] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState<HourlyRentalPackageId>(defaultPackageId || '8h80km');
 
   // Airport Transfer Selection
@@ -182,7 +186,7 @@ export default function UnifiedBookingWidget({
   const [selectedZone, setSelectedZone] = useState('Ghaziabad');
 
   // Dates & Times
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
 
   // Compute minimum booking time (current time + 45 mins buffer to prevent past/expired bookings)
   const getMinTimeForToday = () => {
@@ -210,7 +214,7 @@ export default function UnifiedBookingWidget({
   // Periodic auto-refresh interval for valid dispatch time (Zero-Error Search Guarantee across all pages)
   useEffect(() => {
     const timer = setInterval(() => {
-      const nowStr = new Date().toISOString().split('T')[0];
+      const nowStr = getLocalTodayStr();
       if (pickupDate === nowStr) {
         const minT = getMinTimeForToday();
         setPickupTime((prev) => (prev < minT ? minT : prev));
@@ -370,19 +374,21 @@ export default function UnifiedBookingWidget({
 
   // Date & Time handlers
   const handlePickupDateChange = (val: string) => {
-    if (val < todayStr) val = todayStr;
+    if (!val || val < todayStr) val = todayStr;
     setPickupDate(val);
     setValidationError('');
-    if (val === todayStr) {
-      const minT = getMinTimeForToday();
-      if (pickupTime < minT) {
-        setPickupTime(minT);
-      }
+    const validPickupTime = clampTimeToAvailable(pickupTime, val);
+    if (validPickupTime !== pickupTime) {
+      setPickupTime(validPickupTime);
     }
     if (returnDate < val) {
       setReturnDate(val);
+      setReturnTime((prev) => clampTimeToAvailable(prev, val, validPickupTime, true));
       setNumberOfDays(1);
     } else {
+      if (returnDate === val) {
+        setReturnTime((prev) => clampTimeToAvailable(prev, val, validPickupTime, true));
+      }
       const diffTime = Math.abs(new Date(returnDate).getTime() - new Date(val).getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
       setNumberOfDays(Math.max(1, diffDays));
@@ -390,24 +396,22 @@ export default function UnifiedBookingWidget({
   };
 
   const handlePickupTimeChange = (val: string) => {
-    if (pickupDate === todayStr) {
-      const minT = getMinTimeForToday();
-      if (val < minT) {
-        setValidationError('');
-        setPickupTime(minT);
-        return;
-      }
-    }
+    const validTime = clampTimeToAvailable(val, pickupDate);
     setValidationError('');
-    setPickupTime(val);
+    setPickupTime(validTime);
+    if (returnDate === pickupDate && returnTime < validTime) {
+      setReturnTime(clampTimeToAvailable(returnTime, returnDate, validTime, true));
+    }
   };
 
   const handleReturnDateChange = (val: string) => {
-    if (val < pickupDate) {
-      setValidationError('Return date cannot precede pickup date.');
-      return;
+    if (!val || val < pickupDate) {
+      val = pickupDate;
     }
     setReturnDate(val);
+    setReturnTime((prev) =>
+      clampTimeToAvailable(prev, val, val === pickupDate ? pickupTime : undefined, true)
+    );
     setValidationError('');
     const diffTime = Math.abs(new Date(val).getTime() - new Date(pickupDate).getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
@@ -515,10 +519,18 @@ export default function UnifiedBookingWidget({
         const oneWay = resolveOneWayFare(origin, destination, distanceKm);
         if (oneWay && oneWay.isFixed) {
           VEHICLE_CARDS.forEach((v) => {
-            let fare = oneWay.sedanFare;
-            if (v.key === 'suv-muv') fare = oneWay.ertigaFare;
-            else if (v.key === 'executive-suv') fare = oneWay.crystaFare;
-            else if (v.key === 'hatchback') fare = Math.round(oneWay.sedanFare * 0.88);
+            const ow = calculateOneWayAllInclusiveFare({
+              categoryId: v.pricingCategory,
+              distanceKm: oneWay.distanceKm || distanceKm,
+              pickup: origin,
+              drop: destination,
+              pickupTime,
+              travelDate: pickupDate,
+              masterSedanFare: oneWay.sedanFare,
+              masterErtigaFare: oneWay.ertigaFare,
+              masterCrystaFare: oneWay.crystaFare,
+            });
+            const fare = ow.totalFare;
 
             const tokenAmount = calculateAdvanceToken(fare, 30);
             quotes[v.key] = {
@@ -526,7 +538,7 @@ export default function UnifiedBookingWidget({
               tokenAmount,
               balanceAmount: fare - tokenAmount,
               isFixed: true,
-              estimatedToll: oneWay.estimatedToll,
+              estimatedToll: ow.tollAmount,
               distanceKm: oneWay.distanceKm,
               durationText: oneWay.durationText,
             };
@@ -548,7 +560,7 @@ export default function UnifiedBookingWidget({
       }
     } else if (serviceType === 'round_trip') {
       const effectiveFinalDrop = isCustomReturnDrop && finalDrop.trim() ? finalDrop.trim() : origin.trim();
-      const outboundDist = distanceKm || 200;
+      const outboundDist = resolveAccurateRoute(origin.trim(), destination.trim(), distanceKm).distanceKm;
       const returnDist = (isCustomReturnDrop && finalDrop.trim() && finalDrop.trim().toLowerCase() !== origin.trim().toLowerCase())
         ? (resolveAccurateRoute(destination.trim() || 'Nainital', finalDrop.trim()).distanceKm || outboundDist)
         : outboundDist;
@@ -581,7 +593,10 @@ export default function UnifiedBookingWidget({
       });
     } else if (serviceType === 'local_rental') {
       VEHICLE_CARDS.forEach((v) => {
-        const local = calculateLocalRentalFare(selectedPackageId, v.pricingCategory);
+        const local = calculateLocalRentalFare(selectedPackageId, v.pricingCategory, {
+          pickup: rentalCity || origin,
+          travelDate: pickupDate,
+        });
         if (local.isFixed) {
           quotes[v.key] = {
             fare: local.basePrice,
@@ -684,7 +699,7 @@ export default function UnifiedBookingWidget({
       numberOfDays: serviceType === 'round_trip' ? numberOfDays : undefined,
       distanceKm: tripKm > 0 ? tripKm : undefined,
       estimatedFare: fare,
-      pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://www.urgenttaxis.in',
+      pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://urgenttaxis.com',
       customNote: addOnNote,
     });
   }, [
@@ -721,7 +736,7 @@ export default function UnifiedBookingWidget({
       returnTime: serviceType === 'round_trip' ? returnTime : undefined,
       numberOfDays: serviceType === 'round_trip' ? numberOfDays : undefined,
       distanceKm: tripKm > 0 ? tripKm : undefined,
-      pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://www.urgenttaxis.in',
+      pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://urgenttaxis.com',
     });
   }, [serviceTypeLabel, origin, destination, stops, pickupDate, pickupTime, serviceType, returnDate, returnTime, numberOfDays, distanceKm]);
 
@@ -795,7 +810,7 @@ export default function UnifiedBookingWidget({
 
     if (serviceType === 'round_trip') {
       const effectiveFinalDrop = isCustomReturnDrop && finalDrop.trim() ? finalDrop.trim() : origin.trim();
-      const outboundDist = distanceKm || 200;
+      const outboundDist = resolveAccurateRoute(origin.trim(), destination.trim(), distanceKm).distanceKm;
       const returnDist = (isCustomReturnDrop && finalDrop.trim() && finalDrop.trim().toLowerCase() !== origin.trim().toLowerCase())
         ? (resolveAccurateRoute(destination.trim() || 'Nainital', finalDrop.trim()).distanceKm || outboundDist)
         : outboundDist;
@@ -870,7 +885,7 @@ export default function UnifiedBookingWidget({
     if (stops.length > 0) query.set('stops', stops.join('|'));
     if (serviceType === 'round_trip') {
       const effectiveFinalDrop = isCustomReturnDrop && finalDrop.trim() ? finalDrop.trim() : origin.trim();
-      const outboundDist = distanceKm || 200;
+      const outboundDist = resolveAccurateRoute(origin.trim(), destination.trim(), distanceKm).distanceKm;
       const returnDist = (isCustomReturnDrop && finalDrop.trim() && finalDrop.trim().toLowerCase() !== origin.trim().toLowerCase())
         ? (resolveAccurateRoute(destination.trim() || 'Nainital', finalDrop.trim()).distanceKm || outboundDist)
         : outboundDist;
@@ -1275,31 +1290,73 @@ export default function UnifiedBookingWidget({
           </div>
         ) : serviceType === 'local_rental' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="relative">
               <label htmlFor="rental-city" className="block text-slate-800 font-bold mb-1 text-xs uppercase tracking-wider">
-                Select City / Region <span className="text-rose-500">*</span>
+                Pickup Address / City <span className="text-rose-500">*</span>
               </label>
-              <select
-                id="rental-city"
-                value={rentalCity}
-                onChange={(e) => setRentalCity(e.target.value)}
-                className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all cursor-pointer"
-              >
-                <option value="Ghaziabad">Ghaziabad</option>
-                <option value="Masuri">Masuri</option>
-                <option value="Noida">Noida</option>
-                <option value="Greater Noida">Greater Noida</option>
-                <option value="Delhi">Delhi</option>
-                <option value="Gurugram">Gurugram</option>
-                <option value="Faridabad">Faridabad</option>
-                <option value="Meerut">Meerut</option>
-                <option value="Lucknow">Lucknow</option>
-                <option value="Dehradun">Dehradun</option>
-                <option value="Haridwar">Haridwar</option>
-                <option value="Rishikesh">Rishikesh</option>
-                <option value="Agra">Agra</option>
-                <option value="Jaipur">Jaipur</option>
-              </select>
+              <div className="relative">
+                <input
+                  id="rental-city"
+                  type="text"
+                  value={rentalCity}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setRentalCity(val);
+                    const q = val.toLowerCase().trim();
+                    const filtered = q
+                      ? POPULAR_AUTOCOMPLETE_CITIES.filter((c) => c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q))
+                      : POPULAR_AUTOCOMPLETE_CITIES;
+                    setRentalSuggestions(filtered);
+                    setShowRentalDropdown(filtered.length > 0);
+                  }}
+                  onFocus={() => {
+                    const q = rentalCity.toLowerCase().trim();
+                    const filtered = q
+                      ? POPULAR_AUTOCOMPLETE_CITIES.filter((c) => c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q))
+                      : POPULAR_AUTOCOMPLETE_CITIES;
+                    setRentalSuggestions(filtered);
+                    setShowRentalDropdown(filtered.length > 0);
+                  }}
+                  onBlur={() => setTimeout(() => setShowRentalDropdown(false), 200)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setShowRentalDropdown(false);
+                  }}
+                  placeholder="Enter pickup address or city..."
+                  autoComplete="off"
+                  className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 pr-9 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all"
+                />
+                {rentalCity && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRentalCity('');
+                      setShowRentalDropdown(false);
+                    }}
+                    aria-label="Clear rental pickup address"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              {showRentalDropdown && rentalSuggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 z-30 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-48 overflow-y-auto">
+                  {rentalSuggestions.map((city) => (
+                    <div
+                      key={`unified-rental-${city.name}-${city.state}`}
+                      onClick={() => {
+                        setRentalCity(city.name);
+                        setShowRentalDropdown(false);
+                      }}
+                      className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-blue-50/70 hover:text-[#1e1b4b] cursor-pointer transition-colors flex items-center justify-between"
+                    >
+                      <span>{city.name}</span>
+                      <span className="text-[11px] text-slate-400">{city.state}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Exactly 5 Hourly Packages */}
@@ -1409,14 +1466,18 @@ export default function UnifiedBookingWidget({
             <label htmlFor="pickup-time" className="block text-slate-800 font-bold mb-1 text-xs uppercase tracking-wider">
               Journey Time
             </label>
-            <input
+            <select
               id="pickup-time"
-              type="time"
-              min={pickupDate === todayStr ? minTimeForToday : undefined}
-              value={pickupTime}
+              value={clampTimeToAvailable(pickupTime, pickupDate)}
               onChange={(e) => handlePickupTimeChange(e.target.value)}
-              className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all"
-            />
+              className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all cursor-pointer"
+            >
+              {getAvailableTimeSlots(pickupDate).map((slot) => (
+                <option key={slot.value} value={slot.value}>
+                  {slot.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Return Date / Time (Round-Trip Only) */}
@@ -1439,13 +1500,27 @@ export default function UnifiedBookingWidget({
                 <label htmlFor="return-time" className="block text-slate-800 font-bold mb-1 text-xs uppercase tracking-wider">
                   Return Time
                 </label>
-                <input
+                <select
                   id="return-time"
-                  type="time"
-                  value={returnTime}
+                  value={clampTimeToAvailable(
+                    returnTime,
+                    returnDate,
+                    returnDate === pickupDate ? pickupTime : undefined,
+                    true
+                  )}
                   onChange={(e) => setReturnTime(e.target.value)}
-                  className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all"
-                />
+                  className="w-full bg-slate-50 text-slate-900 border border-slate-200 rounded-2xl px-4 py-3 font-semibold text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1e1b4b] focus:bg-white transition-all cursor-pointer"
+                >
+                  {getAvailableTimeSlots(
+                    returnDate,
+                    returnDate === pickupDate ? pickupTime : undefined,
+                    true
+                  ).map((slot) => (
+                    <option key={slot.value} value={slot.value}>
+                      {slot.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </>
           ) : (
@@ -1566,7 +1641,7 @@ export default function UnifiedBookingWidget({
                   travelDate: pickupDate,
                   travelTime: pickupTime,
                   estimatedFare: fare,
-                  pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://www.urgenttaxis.in',
+                  pageUrl: typeof window !== 'undefined' ? window.location.href : 'https://urgenttaxis.com',
                 });
 
                 return (

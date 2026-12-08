@@ -2,7 +2,7 @@ import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Corporate Taxi Services | Urgent Taxis',
+  title: 'Corporate Taxi Services - Business Travel & Employee Cabs',
   description: 'Reliable corporate travel solutions, employee transportation, and business meeting cabs with Urgent Taxis. Monthly billing and corporate accounts available.',
   canonicalPath: '/corporate-taxi',
 });

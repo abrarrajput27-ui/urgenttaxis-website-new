@@ -70,7 +70,7 @@ export default function PageFAQSection({
                 <FaQuestionCircle className="text-brand-green" />
               </div>
               <div>
-                <h4 className="font-black text-sm text-slate-900">Have Questions?</h4>
+                <h3 className="font-black text-sm text-slate-900">Have Questions?</h3>
                 <p className="text-xs text-slate-600 font-medium mt-0.5">
                   Our highway reservation desk is available 24/7 for custom bookings and vehicle queries.
                 </p>

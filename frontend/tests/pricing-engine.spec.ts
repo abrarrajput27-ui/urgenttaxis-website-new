@@ -26,30 +26,30 @@ test.describe('Phase 1: Master Pricing Engine Unit Tests', () => {
     expect(token).toBe(1200);
   });
 
-  test('Local Rental Derived: Sedan 12h/120km (1500 + 40*11 + 4*180 = Rs 2,660)', () => {
+  test('Local Rental: Sedan 12h/120km is Rs 3,399 with Rs 13/km extra & Rs 200/hr extra', () => {
     const rental = calculateLocalRentalFare('12h120km', 'sedan');
-    expect(rental.basePrice).toBe(2660);
-    expect(rental.extraKmRate).toBe(11);
-    expect(rental.extraHourRate).toBe(180);
-    expect(rental.tokenAmount).toBe(800); // 2660 * 0.30 = 798 -> 800
-    expect(rental.balanceAmount).toBe(1860);
+    expect(rental.basePrice).toBe(3399);
+    expect(rental.extraKmRate).toBe(13);
+    expect(rental.extraHourRate).toBe(200);
+    expect(rental.tokenAmount).toBe(1020); // 3399 * 0.30 = 1019.7 -> 1020
+    expect(rental.balanceAmount).toBe(2379);
   });
 
-  test('Local Rental: Sedan 8h/80km is Rs 1,500 with 30% advance', () => {
+  test('Local Rental: Sedan 8h/80km is Rs 2,299 with 30% advance', () => {
     const rental = calculateLocalRentalFare('8h80km', 'sedan');
-    expect(rental.basePrice).toBe(1500);
-    expect(rental.tokenAmount).toBe(450);
-    expect(rental.balanceAmount).toBe(1050);
+    expect(rental.basePrice).toBe(2299);
+    expect(rental.tokenAmount).toBe(690);
+    expect(rental.balanceAmount).toBe(1609);
   });
 
-  test('Local Rental: SUV 8h/80km is Rs 2,000 and 12h/120km is Rs 3,480', () => {
+  test('Local Rental: SUV 8h/80km is Rs 2,999 and 12h/120km is Rs 4,399', () => {
     const rental8h = calculateLocalRentalFare('8h80km', 'suv-muv');
-    expect(rental8h.basePrice).toBe(2000);
-    expect(rental8h.tokenAmount).toBe(600);
+    expect(rental8h.basePrice).toBe(2999);
+    expect(rental8h.tokenAmount).toBe(900);
 
     const rental12h = calculateLocalRentalFare('12h120km', 'suv-muv');
-    expect(rental12h.basePrice).toBe(3480);
-    expect(rental12h.tokenAmount).toBe(1040); // 3480 * 0.30 = 1044 -> 1040
+    expect(rental12h.basePrice).toBe(4399);
+    expect(rental12h.tokenAmount).toBe(1320); // 4399 * 0.30 = 1319.7 -> 1320
   });
 
   test('Round Trip: Delhi to Agra (220 km one-way, 1 day, Sedan)', () => {
@@ -114,7 +114,7 @@ test.describe('Phase 1: Master Pricing Engine Unit Tests', () => {
       travelDate: '12 Nov 2026',
       travelTime: '06:00 AM',
       estimatedFare: 3499,
-      pageUrl: 'https://www.urgenttaxis.in/routes/ghaziabad-to-haridwar-taxi'
+      pageUrl: 'https://urgenttaxis.com/routes/ghaziabad-to-haridwar-taxi'
     });
     const decoded = decodeURIComponent(url);
     expect(decoded.startsWith('https://wa.me/918595066033?text=')).toBe(true);

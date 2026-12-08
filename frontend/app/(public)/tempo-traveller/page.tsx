@@ -4,7 +4,7 @@ import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Link from 'next/link';
 
 export const metadata = constructMetadata({
-  title: 'Tempo Traveller on Rent | Urgent Taxis',
+  title: 'Tempo Traveller Rental - 9, 12, 16 Seater Luxury Vans',
   description: 'Book 9, 12, 16 seater Tempo Travellers for group travel, family outstation trips, and events with Urgent Taxis.',
   canonicalPath: '/tempo-traveller',
 });

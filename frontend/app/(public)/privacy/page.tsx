@@ -2,7 +2,7 @@ import { constructMetadata } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Privacy Policy | Urgent Taxis',
+  title: 'Privacy Policy',
   description: 'Privacy policy for Urgent Taxis outstation cab booking service. Learn how we handle your data.',
   canonicalPath: '/privacy',
 });

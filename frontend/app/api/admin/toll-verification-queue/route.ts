@@ -1,7 +1,61 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { supabaseServer } from '@/lib/supabase/server';
 
-export async function GET(req: NextRequest) {
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest, injectedClient?: any) {
   try {
+    const supabase = injectedClient || (await supabaseServer());
+
+    // 1. Authenticate user session
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: 'Unauthorized: Authentication required' },
+        { status: 401 }
+      );
+    }
+
+    // 2. Authorize via user_roles join roles(role_code)
+    const { data: userRoles, error: rolesError } = await supabase
+      .from('user_roles')
+      .select('roles(role_code)')
+      .eq('user_id', user.id);
+
+    if (rolesError) {
+      return NextResponse.json(
+        { error: 'Internal Server Error: Authorization check failed' },
+        { status: 500 }
+      );
+    }
+
+    if (!userRoles || !Array.isArray(userRoles)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient administrative privileges' },
+        { status: 403 }
+      );
+    }
+
+    const rolesList =
+      (userRoles as unknown as Array<{ roles: { role_code: string } | { role_code: string }[] | null }>)
+        ?.map((ur) => (Array.isArray(ur.roles) ? ur.roles[0]?.role_code : ur.roles?.role_code))
+        .filter((role): role is string => Boolean(role)) || [];
+
+    const isAuthorized = rolesList.some((role: string) =>
+      ['super_admin', 'admin'].includes(role)
+    );
+
+    if (!isAuthorized) {
+      return NextResponse.json(
+        { error: 'Forbidden: Insufficient administrative privileges' },
+        { status: 403 }
+      );
+    }
+
     // Return sample discrepancy / review items for admin verification queue
     const queue = [
       {

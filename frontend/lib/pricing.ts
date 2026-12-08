@@ -17,8 +17,8 @@ import masterRoutesData from './data/processed-master-routes.json';
 import { AIRPORT_ROUTES_DATA } from './data/airport-routes-data';
 import { SITE_CONFIG } from './seo';
 import { resolveAccurateRoute } from './distance-resolver';
-import { isDelhiNcrTransit } from './tolls';
-import { formatTime12Hour, formatDateReadable, calculateReturnTimeline, ReturnTimelineResult } from './date-utils';
+import { isDelhiNcrTransit, calculateRouteTolls } from './tolls';
+import { formatTime12Hour, formatDateReadable, calculateReturnTimeline, ReturnTimelineResult, getLocalTodayStr } from './date-utils';
 
 // -----------------------------------------------------------------------------
 // 1. RATE CONSTANTS (Owner Confirmed Values)
@@ -85,46 +85,46 @@ export interface LocalRentalPackageConfig {
 
 export const LOCAL_RENTAL_CONFIG: Record<string, Record<HourlyRentalPackageId, LocalRentalPackageConfig>> = {
   hatchback: {
-    '4h40km': { hours: 4, km: 40, basePrice: 850, extraKmRate: 10, extraHourRate: 150 },
-    '6h60km': { hours: 6, km: 60, basePrice: 1050, extraKmRate: 10, extraHourRate: 150 },
-    '8h80km': { hours: 8, km: 80, basePrice: 1200, extraKmRate: 10, extraHourRate: 150 },
-    '10h100km': { hours: 10, km: 100, basePrice: 1700, extraKmRate: 10, extraHourRate: 150 },
-    '12h120km': { hours: 12, km: 120, basePrice: 2200, extraKmRate: 10, extraHourRate: 150 },
+    '4h40km': { hours: 4, km: 40, basePrice: 1299, extraKmRate: 12, extraHourRate: 180 },
+    '6h60km': { hours: 6, km: 60, basePrice: 1699, extraKmRate: 12, extraHourRate: 180 },
+    '8h80km': { hours: 8, km: 80, basePrice: 1999, extraKmRate: 12, extraHourRate: 180 },
+    '10h100km': { hours: 10, km: 100, basePrice: 2499, extraKmRate: 12, extraHourRate: 180 },
+    '12h120km': { hours: 12, km: 120, basePrice: 2999, extraKmRate: 12, extraHourRate: 180 },
   },
   sedan: {
-    '4h40km': { hours: 4, km: 40, basePrice: 1050, extraKmRate: 11, extraHourRate: 180 },
-    '6h60km': { hours: 6, km: 60, basePrice: 1299, extraKmRate: 11, extraHourRate: 180 },
-    '8h80km': { hours: 8, km: 80, basePrice: 1500, extraKmRate: 11, extraHourRate: 180 },
-    '10h100km': { hours: 10, km: 100, basePrice: 2080, extraKmRate: 11, extraHourRate: 180 },
-    '12h120km': { hours: 12, km: 120, basePrice: 2660, extraKmRate: 11, extraHourRate: 180 },
+    '4h40km': { hours: 4, km: 40, basePrice: 1499, extraKmRate: 13, extraHourRate: 200 },
+    '6h60km': { hours: 6, km: 60, basePrice: 1899, extraKmRate: 13, extraHourRate: 200 },
+    '8h80km': { hours: 8, km: 80, basePrice: 2299, extraKmRate: 13, extraHourRate: 200 },
+    '10h100km': { hours: 10, km: 100, basePrice: 2899, extraKmRate: 13, extraHourRate: 200 },
+    '12h120km': { hours: 12, km: 120, basePrice: 3399, extraKmRate: 13, extraHourRate: 200 },
   },
   'suv-muv': {
-    '4h40km': { hours: 4, km: 40, basePrice: 1350, extraKmRate: 15, extraHourRate: 220 },
-    '6h60km': { hours: 6, km: 60, basePrice: 1680, extraKmRate: 15, extraHourRate: 220 },
-    '8h80km': { hours: 8, km: 80, basePrice: 2000, extraKmRate: 15, extraHourRate: 220 },
-    '10h100km': { hours: 10, km: 100, basePrice: 2740, extraKmRate: 15, extraHourRate: 220 },
-    '12h120km': { hours: 12, km: 120, basePrice: 3480, extraKmRate: 15, extraHourRate: 220 },
+    '4h40km': { hours: 4, km: 40, basePrice: 1799, extraKmRate: 17, extraHourRate: 250 },
+    '6h60km': { hours: 6, km: 60, basePrice: 2399, extraKmRate: 17, extraHourRate: 250 },
+    '8h80km': { hours: 8, km: 80, basePrice: 2999, extraKmRate: 17, extraHourRate: 250 },
+    '10h100km': { hours: 10, km: 100, basePrice: 3699, extraKmRate: 17, extraHourRate: 250 },
+    '12h120km': { hours: 12, km: 120, basePrice: 4399, extraKmRate: 17, extraHourRate: 250 },
   },
   suv_mpv: {
-    '4h40km': { hours: 4, km: 40, basePrice: 1350, extraKmRate: 15, extraHourRate: 220 },
-    '6h60km': { hours: 6, km: 60, basePrice: 1680, extraKmRate: 15, extraHourRate: 220 },
-    '8h80km': { hours: 8, km: 80, basePrice: 2000, extraKmRate: 15, extraHourRate: 220 },
-    '10h100km': { hours: 10, km: 100, basePrice: 2740, extraKmRate: 15, extraHourRate: 220 },
-    '12h120km': { hours: 12, km: 120, basePrice: 3480, extraKmRate: 15, extraHourRate: 220 },
+    '4h40km': { hours: 4, km: 40, basePrice: 1799, extraKmRate: 17, extraHourRate: 250 },
+    '6h60km': { hours: 6, km: 60, basePrice: 2399, extraKmRate: 17, extraHourRate: 250 },
+    '8h80km': { hours: 8, km: 80, basePrice: 2999, extraKmRate: 17, extraHourRate: 250 },
+    '10h100km': { hours: 10, km: 100, basePrice: 3699, extraKmRate: 17, extraHourRate: 250 },
+    '12h120km': { hours: 12, km: 120, basePrice: 4399, extraKmRate: 17, extraHourRate: 250 },
   },
   'executive-suv': {
-    '4h40km': { hours: 4, km: 40, basePrice: 1650, extraKmRate: 20, extraHourRate: 300 },
-    '6h60km': { hours: 6, km: 60, basePrice: 2100, extraKmRate: 20, extraHourRate: 300 },
-    '8h80km': { hours: 8, km: 80, basePrice: 2500, extraKmRate: 20, extraHourRate: 300 },
-    '10h100km': { hours: 10, km: 100, basePrice: 3500, extraKmRate: 20, extraHourRate: 300 },
-    '12h120km': { hours: 12, km: 120, basePrice: 4500, extraKmRate: 20, extraHourRate: 300 },
+    '4h40km': { hours: 4, km: 40, basePrice: 2499, extraKmRate: 22, extraHourRate: 350 },
+    '6h60km': { hours: 6, km: 60, basePrice: 3299, extraKmRate: 22, extraHourRate: 350 },
+    '8h80km': { hours: 8, km: 80, basePrice: 3999, extraKmRate: 22, extraHourRate: 350 },
+    '10h100km': { hours: 10, km: 100, basePrice: 4899, extraKmRate: 22, extraHourRate: 350 },
+    '12h120km': { hours: 12, km: 120, basePrice: 5799, extraKmRate: 22, extraHourRate: 350 },
   },
   innova: {
-    '4h40km': { hours: 4, km: 40, basePrice: 1650, extraKmRate: 20, extraHourRate: 300 },
-    '6h60km': { hours: 6, km: 60, basePrice: 2100, extraKmRate: 20, extraHourRate: 300 },
-    '8h80km': { hours: 8, km: 80, basePrice: 2500, extraKmRate: 20, extraHourRate: 300 },
-    '10h100km': { hours: 10, km: 100, basePrice: 3500, extraKmRate: 20, extraHourRate: 300 },
-    '12h120km': { hours: 12, km: 120, basePrice: 4500, extraKmRate: 20, extraHourRate: 300 },
+    '4h40km': { hours: 4, km: 40, basePrice: 2499, extraKmRate: 22, extraHourRate: 350 },
+    '6h60km': { hours: 6, km: 60, basePrice: 3299, extraKmRate: 22, extraHourRate: 350 },
+    '8h80km': { hours: 8, km: 80, basePrice: 3999, extraKmRate: 22, extraHourRate: 350 },
+    '10h100km': { hours: 10, km: 100, basePrice: 4899, extraKmRate: 22, extraHourRate: 350 },
+    '12h120km': { hours: 12, km: 120, basePrice: 5799, extraKmRate: 22, extraHourRate: 350 },
   },
   tempo12: {
     '4h40km': { hours: 4, km: 40, basePrice: 2400, extraKmRate: 24, extraHourRate: 350 },
@@ -714,8 +714,19 @@ export function calculateRoundTripFare(
     }
   }
 
+  // 4b. Peak Season (+5%) + NCR Weekend (Thu-Sat) / Return (Sun-Mon) / Festival Surge
+  const surge = calculateSeasonalWeekendSurge({
+    pickup: pickupLoc,
+    drop: destLoc,
+    travelDate: timeline.pickupDate,
+    serviceType: 'round_trip',
+  });
+  const surgeAmount = Math.round(distanceFare * (surge.totalSurgePercent / 100));
+  const adjustedDistanceFare = distanceFare + surgeAmount;
+  const adjustedBaseFare = adjustedDistanceFare;
+
   // Confirmed total round-trip fare
-  const totalFare = distanceFare + totalDriverAllowance + nightCharges;
+  const totalFare = adjustedDistanceFare + totalDriverAllowance + nightCharges;
   // Statutory 5% GST itemization
   const estimatedGst = Math.round(totalFare * 0.05);
 
@@ -743,14 +754,14 @@ export function calculateRoundTripFare(
     billableKm,
     vehicleRate,
     ratePerKm: vehicleRate,
-    distanceFare,
+    distanceFare: adjustedDistanceFare,
     driverAllowancePerDay,
     totalDriverAllowance,
     nightCharges,
     isNightPickup,
     additionalCharges: nightCharges,
     estimatedGst,
-    baseFare,
+    baseFare: adjustedBaseFare,
     totalFare,
     tokenAmount,
     balanceAmount,
@@ -802,16 +813,34 @@ export interface LocalRentalQuote {
 
 export function calculateLocalRentalFare(
   packageId: HourlyRentalPackageId = '8h80km',
-  vehicleCategory: string = 'sedan'
+  vehicleCategory: string = 'sedan',
+  options?: { pickup?: string; travelDate?: string }
 ): LocalRentalQuote {
   const normCategory = vehicleCategory.toLowerCase();
+  const aliasMap: Record<string, string> = {
+    ertiga: 'suv-muv',
+    suv: 'suv-muv',
+    crysta: 'executive-suv',
+    innova_crysta: 'executive-suv',
+    'innova-crysta': 'executive-suv',
+  };
+  const resolvedCategory = aliasMap[normCategory] || normCategory;
   const pkgMeta = HOURLY_RENTAL_PACKAGES.find((p) => p.id === packageId) || HOURLY_RENTAL_PACKAGES[2];
 
-  const catConfig = LOCAL_RENTAL_CONFIG[normCategory] || LOCAL_RENTAL_CONFIG['sedan'];
+  const catConfig = LOCAL_RENTAL_CONFIG[resolvedCategory] || LOCAL_RENTAL_CONFIG['sedan'];
   const pkg = catConfig[packageId] || catConfig['8h80km'];
 
-  const tokenAmount = calculateAdvanceToken(pkg.basePrice, ADVANCE_PERCENT);
-  const balanceAmount = pkg.basePrice - tokenAmount;
+  const surge = calculateSeasonalWeekendSurge({
+    pickup: options?.pickup || 'Delhi NCR',
+    drop: options?.pickup || 'Delhi NCR',
+    travelDate: options?.travelDate || getLocalTodayStr(),
+    serviceType: 'local_rental',
+  });
+  const surgeAmount = Math.round(pkg.basePrice * (surge.totalSurgePercent / 100));
+  const effectiveBasePrice = pkg.basePrice + surgeAmount;
+
+  const tokenAmount = calculateAdvanceToken(effectiveBasePrice, ADVANCE_PERCENT);
+  const balanceAmount = effectiveBasePrice - tokenAmount;
 
   return {
     category: normCategory,
@@ -819,7 +848,7 @@ export function calculateLocalRentalFare(
     packageName: pkgMeta.name,
     hours: pkg.hours,
     km: pkg.km,
-    basePrice: pkg.basePrice,
+    basePrice: effectiveBasePrice,
     extraKmRate: pkg.extraKmRate,
     extraHourRate: pkg.extraHourRate,
     tokenAmount,
@@ -920,7 +949,7 @@ export function buildWhatsAppBookingLink(params: WhatsAppBookingParams): string 
       : '• 💳 *Fare:* Instant online estimate requested',
     '',
     params.customNote ? `📝 *Note:* ${params.customNote}\n` : '',
-    `🌐 *Website:* ${params.pageUrl || 'https://www.urgenttaxis.in'}`,
+    `🌐 *Website:* ${params.pageUrl || 'https://urgenttaxis.com'}`,
     '📞 *24x7 Helpline:* +91 7310651940 | Masuri, Ghaziabad',
     '💬 *WhatsApp Desk:* +91 8595066033',
     '',
@@ -929,6 +958,274 @@ export function buildWhatsAppBookingLink(params: WhatsAppBookingParams): string 
 
   const message = lines.join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
+export interface SeasonalWeekendSurgeResult {
+  peakPercent: number;
+  weekendFestivalPercent: number;
+  totalSurgePercent: number;
+  isNcrOrigin: boolean;
+  isNcrOutboundWeekend: boolean;
+  isReturnSunMon: boolean;
+  isFestivalPeak: boolean;
+  dayOfWeek: number;
+  label: string;
+}
+
+const NCR_KEYWORDS = [
+  'delhi',
+  'new delhi',
+  'noida',
+  'greater noida',
+  'ghaziabad',
+  'gurgaon',
+  'gurugram',
+  'faridabad',
+  'igi',
+  'jewar',
+  'indira gandhi',
+  'ncr',
+];
+
+export function isNcrLocation(location?: string): boolean {
+  const norm = (location || '').toLowerCase().trim();
+  if (!norm) return false;
+  return NCR_KEYWORDS.some((kw) => norm.includes(kw));
+}
+
+// Major festival & long-weekend dates (MM-DD for annual fixed, YYYY-MM-DD for lunar/calendar festivals 2026-2027)
+const FESTIVAL_EXACT_DATES = new Set<string>([
+  // 2026 major Indian festivals & long weekends
+  '2026-03-03', '2026-03-04', // Holi
+  '2026-03-20', '2026-03-21', // Eid-ul-Fitr
+  '2026-04-03', '2026-04-04', '2026-04-05', // Good Friday weekend
+  '2026-05-27', '2026-05-28', // Bakrid
+  '2026-08-28', '2026-08-29', '2026-08-30', // Raksha Bandhan weekend
+  '2026-09-04', '2026-09-05', '2026-09-06', // Janmashtami weekend
+  '2026-10-19', '2026-10-20', '2026-10-21', // Dussehra
+  '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', // Diwali - Bhai Dooj
+  '2026-11-24', // Guru Nanak Jayanti
+  // 2027 major Indian festivals & long weekends
+  '2027-03-20', '2027-03-21', '2027-03-22', // Holi
+  '2027-03-26', '2027-03-27', '2027-03-28', // Good Friday weekend
+  '2027-08-15', '2027-08-16', '2027-08-17', // Independence Day / Rakhi
+  '2027-10-09', '2027-10-10', '2027-10-11', // Dussehra
+  '2027-10-28', '2027-10-29', '2027-10-30', '2027-10-31', // Diwali
+]);
+
+export function isFestivalPeakDate(year: number, month: number, day: number): boolean {
+  // Christmas & New Year Peak Window (Dec 20 - Jan 5 every year)
+  if ((month === 12 && day >= 20) || (month === 1 && day <= 5)) {
+    return true;
+  }
+  // Republic Day weekend (Jan 24 - Jan 27)
+  if (month === 1 && day >= 24 && day <= 27) {
+    return true;
+  }
+  // Independence Day weekend (Aug 13 - Aug 17)
+  if (month === 8 && day >= 13 && day <= 17) {
+    return true;
+  }
+  // Gandhi Jayanti weekend (Oct 1 - Oct 4)
+  if (month === 10 && day >= 1 && day <= 4) {
+    return true;
+  }
+  const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return FESTIVAL_EXACT_DATES.has(key);
+}
+
+/**
+ * Calculates Peak Season (+5%) + NCR Outbound Weekend (Thu/Fri/Sat +12%)
+ * + Return Sun/Mon (+12%) + Christmas/New Year/Festival Weekend (+15%).
+ */
+export function calculateSeasonalWeekendSurge(params: {
+  pickup?: string;
+  drop?: string;
+  travelDate?: string;
+  serviceType?: string;
+}): SeasonalWeekendSurgeResult {
+  const dateStr = (params.travelDate || getLocalTodayStr()).trim();
+  const match = dateStr.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  let year: number;
+  let month: number;
+  let day: number;
+  if (match) {
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  } else {
+    const fallback = getLocalTodayStr().split('-').map(Number);
+    year = fallback[0];
+    month = fallback[1];
+    day = fallback[2];
+  }
+
+  const dayOfWeek = new Date(year, month - 1, day).getDay(); // 0=Sun..6=Sat
+  const isNcrOrigin = isNcrLocation(params.pickup);
+  const isNcrOutboundWeekend = isNcrOrigin && (dayOfWeek === 4 || dayOfWeek === 5 || dayOfWeek === 6);
+  const isReturnSunMon = !isNcrOrigin && (dayOfWeek === 0 || dayOfWeek === 1);
+  const isFestivalPeak = isFestivalPeakDate(year, month, day);
+
+  const peakPercent = 5;
+  let weekendFestivalPercent = 0;
+
+  if (isFestivalPeak) {
+    weekendFestivalPercent = 15;
+  } else if (isNcrOutboundWeekend || isReturnSunMon) {
+    weekendFestivalPercent = 12;
+  }
+
+  const totalSurgePercent = peakPercent + weekendFestivalPercent;
+  const label = isFestivalPeak
+    ? `Peak + Festival Surge (+${totalSurgePercent}%)`
+    : isNcrOutboundWeekend
+    ? `Peak + NCR Weekend Surge (+${totalSurgePercent}%)`
+    : isReturnSunMon
+    ? `Peak + Return Surge (+${totalSurgePercent}%)`
+    : `Peak Season (+${totalSurgePercent}%)`;
+
+  return {
+    peakPercent,
+    weekendFestivalPercent,
+    totalSurgePercent,
+    isNcrOrigin,
+    isNcrOutboundWeekend,
+    isReturnSunMon,
+    isFestivalPeak,
+    dayOfWeek,
+    label,
+  };
+}
+
+export interface OneWayFareBreakdown {
+  baseFare: number;
+  tollAmount: number;
+  stateTaxAmount: number;
+  nightCharge: number;
+  gstAmount: number;
+  totalFare: number;
+}
+
+/**
+ * Single Source of Truth for One-Way All-Inclusive Fare & Breakdown.
+ * Used identically by /cabs (after search) and /checkout (details page).
+ */
+export function calculateOneWayAllInclusiveFare(params: {
+  categoryId: string;
+  distanceKm: number;
+  pickup: string;
+  drop: string;
+  pickupTime?: string;
+  travelDate?: string;
+  masterSedanFare?: number;
+  masterErtigaFare?: number;
+  masterCrystaFare?: number;
+}): OneWayFareBreakdown {
+  const key = (params.categoryId || 'sedan').toLowerCase().trim();
+  const dist = Math.max(0, Number(params.distanceKm) || 0);
+  const masterSedan = Number(params.masterSedanFare) || 0;
+  const masterErtiga = Number(params.masterErtigaFare) || 0;
+  const masterCrysta = Number(params.masterCrystaFare) || 0;
+
+  let rawBaseFare = 0;
+  if (masterSedan > 0) {
+    if (key.includes('hatch')) {
+      rawBaseFare = Math.round(masterSedan * 0.88);
+    } else if (key.includes('ertiga') || key.includes('suv-muv') || key.includes('suv_mpv')) {
+      rawBaseFare = masterErtiga || Math.round(masterSedan * 1.35);
+    } else if (key.includes('crysta') || key.includes('exec')) {
+      rawBaseFare = masterCrysta || Math.round(masterSedan * 2.05);
+    } else if (key.includes('innova')) {
+      rawBaseFare = Math.round(masterSedan * 1.6);
+    } else if (key.includes('tempo')) {
+      rawBaseFare = Math.round(masterSedan * 2.5);
+    } else if (key.includes('urbania')) {
+      rawBaseFare = Math.round(masterSedan * 3.3);
+    } else if (key.includes('bus')) {
+      rawBaseFare = Math.round(masterSedan * 4.8);
+    } else {
+      rawBaseFare = masterSedan;
+    }
+  } else {
+    if (key.includes('hatch')) {
+      rawBaseFare = Math.max(1500, Math.round(dist * 12));
+    } else if (key.includes('ertiga') || key.includes('suv-muv') || key.includes('suv_mpv')) {
+      rawBaseFare = Math.max(2400, Math.round(dist * 16));
+    } else if (key.includes('crysta') || key.includes('exec')) {
+      rawBaseFare = Math.max(3600, Math.round(dist * 24));
+    } else if (key.includes('innova')) {
+      rawBaseFare = Math.max(3000, Math.round(dist * 20));
+    } else if (key.includes('tempo')) {
+      rawBaseFare = Math.max(5000, Math.round(dist * 26));
+    } else if (key.includes('urbania')) {
+      rawBaseFare = Math.max(7000, Math.round(dist * 32));
+    } else if (key.includes('bus')) {
+      rawBaseFare = Math.max(11000, Math.round(dist * 48));
+    } else {
+      rawBaseFare = Math.max(1800, Math.round(dist * 14));
+    }
+  }
+
+  // Apply Peak Season (+5%) + NCR Weekend (Thu-Sat) / Return (Sun-Mon) / Festival Surge
+  const surge = calculateSeasonalWeekendSurge({
+    pickup: params.pickup,
+    drop: params.drop,
+    travelDate: params.travelDate,
+    serviceType: 'one_way',
+  });
+  const surgeAmount = Math.round(rawBaseFare * (surge.totalSurgePercent / 100));
+  const baseFare = rawBaseFare + surgeAmount;
+
+  const tollInfo = calculateRouteTolls(params.pickup, params.drop, key, false, dist);
+  const tollAmount = tollInfo.totalToll;
+  const stateTaxAmount = tollInfo.totalStateTax;
+
+  let nightCharge = 0;
+  if (params.pickupTime) {
+    const hour = Number(String(params.pickupTime).split(':')[0]);
+    if (!Number.isNaN(hour) && (hour >= 22 || hour < 6)) {
+      if (key.includes('tempo') || key.includes('urbania') || key.includes('bus')) {
+        nightCharge = 400;
+      } else if (key.includes('suv') || key.includes('innova') || key.includes('crysta') || key.includes('ertiga')) {
+        nightCharge = 300;
+      } else {
+        nightCharge = 250;
+      }
+    }
+  }
+
+  const gstAmount = Math.round(baseFare * 0.05);
+  const totalFare = baseFare + tollAmount + stateTaxAmount + nightCharge + gstAmount;
+
+  return {
+    baseFare,
+    tollAmount,
+    stateTaxAmount,
+    nightCharge,
+    gstAmount,
+    totalFare,
+  };
+}
+
+/**
+ * Compatibility wrapper used by route/[slug] pages.
+ */
+export function calculateOneWayFareBreakdown(params: {
+  origin: string;
+  destination: string;
+  distanceKm: number;
+  vehicleCategory: string;
+  masterFares?: { sedan?: number; ertiga?: number; crysta?: number };
+}): OneWayFareBreakdown {
+  return calculateOneWayAllInclusiveFare({
+    categoryId: params.vehicleCategory,
+    distanceKm: params.distanceKm,
+    pickup: params.origin,
+    drop: params.destination,
+    masterSedanFare: params.masterFares?.sedan,
+    masterErtigaFare: params.masterFares?.ertiga,
+    masterCrystaFare: params.masterFares?.crysta,
+  });
 }
 
 // -----------------------------------------------------------------------------

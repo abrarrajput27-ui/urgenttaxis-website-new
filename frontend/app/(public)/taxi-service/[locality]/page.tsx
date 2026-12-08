@@ -30,9 +30,10 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
   if (!data) return {};
 
   const canonicalUrl = `${BUSINESS_CONFIG.canonicalDomain}/taxi-service/${data.slug}`;
+  const pageTitle = (data.metaTitle || '').replace(/\s*\|\s*Urgent\s+Taxis\s*$/i, '').trim();
 
   return {
-    title: data.metaTitle,
+    title: pageTitle,
     description: data.metaDescription,
     alternates: {
       canonical: canonicalUrl,
@@ -182,7 +183,7 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
   const whatsappBaseUrl = generateWhatsAppLink({
     tripType: `Taxi Service in ${data.name}`,
     pickup: data.name,
-    pageUrl: `https://www.urgenttaxis.in/taxi-service/${data.slug}`,
+    pageUrl: `https://urgenttaxis.com/taxi-service/${data.slug}`,
     customMessage: `Hello Urgent Taxis! I need to book a verified cab in ${data.name}. Please share cab availability & instant quote.`,
   });
 

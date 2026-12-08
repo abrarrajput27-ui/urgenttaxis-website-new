@@ -13,15 +13,22 @@ export default function HeroVideoBackground() {
   const [loadVideo, setLoadVideo] = useState(false);
 
   useEffect(() => {
-    // Only load background video on desktop viewports after page is fully idle
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      if ('requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(() => setLoadVideo(true), { timeout: 2500 });
-        return () => (window as any).cancelIdleCallback(handle);
-      } else {
-        const timer = setTimeout(() => setLoadVideo(true), 1500);
-        return () => clearTimeout(timer);
-      }
+    if (typeof window === 'undefined') return;
+    // Strictly disable video on mobile viewports (<1024px), reduced motion, or data saver
+    const isMobile = window.innerWidth < 1024;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDataSaver = (navigator as any).connection?.saveData === true;
+
+    if (isMobile || prefersReducedMotion || isDataSaver) {
+      return;
+    }
+
+    if ('requestIdleCallback' in window) {
+      const handle = (window as any).requestIdleCallback(() => setLoadVideo(true), { timeout: 4000 });
+      return () => (window as any).cancelIdleCallback(handle);
+    } else {
+      const timer = setTimeout(() => setLoadVideo(true), 3000);
+      return () => clearTimeout(timer);
     }
   }, []);
 
@@ -45,6 +52,7 @@ export default function HeroVideoBackground() {
           loop
           muted
           playsInline
+          preload="none"
           className="absolute inset-0 w-full h-full object-cover z-0 transition-opacity duration-1000 animate-in fade-in"
         >
           <source src="/hero-video.mp4" type="video/mp4" />

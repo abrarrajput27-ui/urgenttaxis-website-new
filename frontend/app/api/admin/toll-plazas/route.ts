@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { TOLL_PLAZAS } from '@/lib/data/tolls-data';
-import { supabaseServer } from '@/lib/supabase/server';
+import { requireAdminRoles } from '@/lib/auth/admin-rbac';
 
 export async function GET(req: NextRequest) {
   try {
-    const supabase = await supabaseServer();
-    const { data: { user } } = await supabase.auth.getUser();
+    const auth = await requireAdminRoles(['super_admin', 'admin']);
+    if (!auth.ok) {
+      return auth.response;
+    }
 
     // In local development or authenticated session
     return NextResponse.json({
