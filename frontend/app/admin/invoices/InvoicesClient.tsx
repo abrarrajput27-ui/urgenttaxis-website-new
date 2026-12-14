@@ -983,7 +983,7 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
                     onChange={(e) => setQtCustomerId(e.target.value)}
                     className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
                   >
-                    {customers.map((c: any) => (
+                    {customerList.map((c: any) => (
                       <option key={c.id} value={c.id}>
                         {c.full_name} ({c.phone})
                       </option>
