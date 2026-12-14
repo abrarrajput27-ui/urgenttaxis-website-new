@@ -467,6 +467,7 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
         <div className="flex gap-2">
           <button
             onClick={() => {
+              setDocType('quotation');
               setQtStep(1);
               setQtModal(true);
               setErrorMsg(null);
@@ -474,6 +475,17 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
             className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"
           >
             + New Quotation
+          </button>
+          <button
+            onClick={() => {
+              setDocType('booking_invoice');
+              setQtStep(1);
+              setQtModal(true);
+              setErrorMsg(null);
+            }}
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold"
+          >
+            + New Invoice
           </button>
           <button
             onClick={() => {
