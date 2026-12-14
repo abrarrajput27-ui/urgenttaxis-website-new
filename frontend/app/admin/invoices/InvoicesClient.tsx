@@ -917,7 +917,9 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
           <form onSubmit={handleCreateQuote} className="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-slate-900">New Quotation — 7-Step Workflow</h2>
+              <h2 className="text-lg font-extrabold text-slate-900">
+                {docType.includes('invoice') ? 'New Invoice — 7-Step Workflow' : 'New Quotation — 7-Step Workflow'}
+              </h2>
               <button type="button" onClick={() => setQtModal(false)} className="text-xs font-bold text-slate-500">
                 Close ✕
               </button>
