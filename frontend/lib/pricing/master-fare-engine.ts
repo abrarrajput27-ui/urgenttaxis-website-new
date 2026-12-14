@@ -285,11 +285,16 @@ export function calculateAuthoritativeFare(
       if (verifiedRoute) {
         resolvedDistanceKm = Math.max(verifiedRoute.estimated_distance_km || 0, resolvedDistanceKm);
         const verifiedFare = getVerifiedRouteCorridorFare(verifiedRoute, req.categoryId, resolvedDistanceKm);
+        const authoritativeFloor = Math.max(
+          getOneWayMinimumFare(req.categoryId, pickupLabel, dropLabel),
+          Math.round(resolvedDistanceKm * baseRatePerKm),
+        );
+        const corridorFare = verifiedFare.fare > 0 ? Math.max(verifiedFare.fare, authoritativeFloor) : authoritativeFloor;
         rule = {
           id: `master-ow-${verifiedRoute.id}-${req.categoryId}`,
           route_id: verifiedRoute.id,
           category_id: req.categoryId,
-          base_fare: verifiedFare.fare,
+          base_fare: corridorFare,
           included_km: resolvedDistanceKm,
           extra_km_rate: baseRatePerKm,
           driver_allowance: 0,
