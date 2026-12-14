@@ -206,7 +206,14 @@ export async function POST(req: NextRequest) {
     }
 
     // 6. Generate Reference (12 hex chars for higher entropy)
-    const bookingReference = `UT-${randomBytes(6).toString('hex').toUpperCase()}`;
+    const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ddmmyyyy = `${String(istNow.getUTCDate()).padStart(2, '0')}${String(istNow.getUTCMonth() + 1).padStart(2, '0')}${istNow.getUTCFullYear()}`;
+    const { count: todayCount } = await supabase
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .like('booking_reference', `UT-${ddmmyyyy}-%`);
+    const nextSeq = String((todayCount ?? 0) + 1).padStart(3, '0');
+    const bookingReference = `UT-${ddmmyyyy}-${nextSeq}`;
 
     // Resolve Category ID to valid UUID if slug or non-UUID passed
     let resolvedCategoryUuid = categoryId;
