@@ -736,15 +736,6 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
               Download {isPaid ? 'Tax Invoice (PDF)' : 'Quotation & Invoice (PDF)'}
             </Link>
 
-            {!isPaid && tokenAmount > 0 && (
-              <Link
-                href={`/payment?booking=${encodeURIComponent(booking.booking_reference)}&amount=${tokenAmount}`}
-                className="px-6 py-3.5 bg-brand-blue hover:bg-blue-900 text-white font-bold rounded-xl shadow-lg shadow-brand-blue/20 transition-all flex items-center justify-center gap-2 text-sm"
-              >
-                Pay Token via UPI (YouPI-PG)
-              </Link>
-            )}
-
             <a 
               href={`https://wa.me/${SITE_CONFIG.whatsappRaw || '918595066033'}?text=${encodeURIComponent([
                 '🚖 *URGENT TAXIS — BOOKING CONFIRMATION & TOKEN PAYMENT*',
