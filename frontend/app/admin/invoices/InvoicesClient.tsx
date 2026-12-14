@@ -32,6 +32,7 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
 
   // Quotation 7-Section Modal
   const [qtModal, setQtModal] = useState(false);
+  const [docType, setDocType] = useState<'quotation' | 'booking_invoice' | 'final_trip_invoice' | 'package_quotation' | 'package_invoice'>('quotation');
   const [qtStep, setQtStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
   const [customerMode, setCustomerMode] = useState<'existing' | 'manual'>('existing');
   const [qtCustomerId, setQtCustomerId] = useState(customers[0]?.id || '');
@@ -480,6 +481,14 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
         <div className="rounded-xl bg-white border border-slate-200 p-3">
           <p className="text-[10px] font-bold uppercase text-slate-400">Overdue Amount</p>
           <p className="text-base font-extrabold text-rose-700 mt-0.5">₹{summary.overdueAmount.toLocaleString('en-IN')}</p>
+        </div>
+        <div className="rounded-xl bg-white border border-slate-200 p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Total Billed</p>
+          <p className="text-base font-extrabold text-slate-900 mt-0.5">₹{invoices.reduce((s, i) => s + Number(i.total_amount || 0), 0).toLocaleString('en-IN')}</p>
+        </div>
+        <div className="rounded-xl bg-white border border-slate-200 p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Total Received</p>
+          <p className="text-base font-extrabold text-emerald-700 mt-0.5">₹{invoices.reduce((s, i) => s + Number(i.amount_paid || 0), 0).toLocaleString('en-IN')}</p>
         </div>
       </div>
 

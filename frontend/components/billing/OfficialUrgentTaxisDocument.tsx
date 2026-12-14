@@ -2,6 +2,7 @@
 
 interface OfficialDocumentProps {
   kind: 'invoice' | 'quotation';
+  documentType?: 'quotation' | 'booking_invoice' | 'final_trip_invoice' | 'package_quotation' | 'package_invoice';
   docNumber: string;
   bookingReference?: string;
   issuedAt: string;
@@ -29,6 +30,23 @@ interface OfficialDocumentProps {
     created_at: string;
   }>;
   notes?: string | null;
+  driverName?: string | null;
+  driverPhone?: string | null;
+  vehicleModel?: string | null;
+  vehicleRegNo?: string | null;
+  packageDetails?: {
+    itinerary?: Array<{ day: number; title: string; description: string; hotel?: string; meals?: string }>;
+    cabFare?: number;
+    hotelFare?: number;
+    mealsFare?: number;
+    sightseeingFare?: number;
+    activitiesFare?: number;
+    inclusions?: string;
+    exclusions?: string;
+    adults?: number;
+    children?: number;
+    rooms?: number;
+  } | null;
 }
 
 export default function OfficialUrgentTaxisDocument(props: OfficialDocumentProps) {
@@ -54,7 +72,22 @@ export default function OfficialUrgentTaxisDocument(props: OfficialDocumentProps
     paidAmount = 0,
     payments = [],
     notes,
+    documentType,
+    driverName,
+    driverPhone,
+    vehicleModel,
+    vehicleRegNo,
+    packageDetails,
   } = props;
+
+  const docTypeLabelMap: Record<string, string> = {
+    quotation: 'OFFICIAL QUOTATION',
+    booking_invoice: 'BOOKING INVOICE',
+    final_trip_invoice: 'FINAL TRIP INVOICE',
+    package_quotation: 'PACKAGE QUOTATION',
+    package_invoice: 'PACKAGE INVOICE',
+  };
+  const resolvedDocTitle = docTypeLabelMap[documentType || (kind === 'quotation' ? 'quotation' : 'booking_invoice')] || (kind === 'quotation' ? 'OFFICIAL QUOTATION' : 'BOOKING INVOICE');
 
   // Same 5% inclusive GST calculation as website invoice
   const gstAmount = props.taxAmount && props.taxAmount > 0 ? props.taxAmount : Math.round((totalAmount * 0.05) / 1.05);
