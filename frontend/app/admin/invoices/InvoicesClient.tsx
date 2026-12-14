@@ -468,7 +468,7 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
           <button
             onClick={() => {
               setDocType('quotation');
-              setQtStep(1);
+              setQtStep(2);
               setQtModal(true);
               setErrorMsg(null);
             }}
@@ -479,7 +479,7 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
           <button
             onClick={() => {
               setDocType('booking_invoice');
-              setQtStep(1);
+              setQtStep(2);
               setQtModal(true);
               setErrorMsg(null);
             }}
@@ -927,11 +927,11 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
             {/* 7-Section Stepper */}
             <div className="flex flex-wrap gap-1 border-b border-slate-200 pb-2 text-[11px]">
               {[
-                { step: 1, label: '1. Customer' },
-                { step: 2, label: '2. Journey' },
-                { step: 3, label: '3. Vehicle' },
-                { step: 4, label: '4. Documents' },
-                { step: 5, label: '5. Fare & Override' },
+                { step: 2, label: '1. Journey' },
+                { step: 3, label: '2. Vehicle & Fare' },
+                { step: 5, label: '3. Fare & Override' },
+                { step: 1, label: '4. Customer' },
+                { step: 4, label: '5. Documents' },
                 { step: 6, label: '6. Terms' },
                 { step: 7, label: '7. Preview & Save' },
               ].map((s) => (
