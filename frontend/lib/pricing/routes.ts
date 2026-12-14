@@ -73,6 +73,8 @@ export const SUPPORTED_VEHICLE_CATEGORIES: Record<
 
   // SUV / MUV / Ertiga (₹16/km)
   'suv-muv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
+  'suvmuv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
+  'suvmpv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
   'cat-suv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
   'suv_mpv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
   'suv': { normalized: 'suv-muv', perKmRate: 16, displayName: 'SUV / MUV (Ertiga / Carens)' },
@@ -219,8 +221,24 @@ export function resolveCanonicalPlace(raw?: string | null): string {
     return 'New Delhi';
   }
 
+  // Dwarka Disambiguation (Dwarka Gujarat vs Dwarka Delhi / Delhi)
+  if (/\bdwarka\b/i.test(text)) {
+    if (/\b(gujarat|gj)\b/i.test(text)) {
+      return 'Dwarka Gujarat';
+    }
+    return 'Delhi';
+  }
+
   if (/\bdelhi\b/i.test(text)) {
     return 'Delhi';
+  }
+
+  // Vaishali Disambiguation (Vaishali Bihar vs Vaishali Ghaziabad / Ghaziabad)
+  if (/\bvaishali\b/i.test(text)) {
+    if (/\b(bihar|br)\b/i.test(text)) {
+      return 'Vaishali Bihar';
+    }
+    return 'Ghaziabad';
   }
 
   // 4. Jim Corbett
@@ -228,7 +246,16 @@ export function resolveCanonicalPlace(raw?: string | null): string {
     return 'Jim Corbett';
   }
 
-  // 5. Canonical Cities in Master Routes
+  // 5. Srinagar Disambiguation (Srinagar Garhwal Uttarakhand vs Srinagar Jammu & Kashmir)
+  // Intercept before CANONICAL_MASTER_PLACES to prevent index 22 'Jammu' from matching 'Jammu & Kashmir'
+  if (/\bsrinagar\b/i.test(text)) {
+    if (/\b(garhwal|pauri|uttarakhand|uk)\b/i.test(text)) {
+      return 'Srinagar Garhwal';
+    }
+    return 'Srinagar';
+  }
+
+  // 6. Canonical Cities in Master Routes
   for (const c of CANONICAL_MASTER_PLACES) {
     const rx = new RegExp(`\\b${c.toLowerCase()}\\b`, 'i');
     if (rx.test(text)) {
@@ -358,7 +385,7 @@ export function getVerifiedRouteCorridorFare(
     return { isVerified: true, fare, category: 'hatchback', matchedRoute: route };
   }
   if (normCat === 'executive-suv') {
-    const fare = route.crystaFare || Math.round(route.sedanFare * 2.1);
+    const fare = route.crystaFare || Math.round(route.sedanFare * 2.05);
     return { isVerified: true, fare, category: 'executive-suv', matchedRoute: route };
   }
   if (normCat === 'suv-muv') {
@@ -366,23 +393,23 @@ export function getVerifiedRouteCorridorFare(
     return { isVerified: true, fare, category: 'suv-muv', matchedRoute: route };
   }
   if (normCat === 'innova') {
-    const fare = Math.max(2800, Math.round(dist * 19));
+    const fare = Math.round(route.sedanFare * 1.6);
     return { isVerified: true, fare, category: 'innova', matchedRoute: route };
   }
   if (normCat === 'tempo') {
-    const fare = Math.max(4500, Math.round(dist * (validation.perKmRate || 26)));
+    const fare = Math.round(route.sedanFare * 2.5);
     return { isVerified: true, fare, category: 'tempo', matchedRoute: route };
   }
   if (normCat === 'urbania') {
-    const fare = Math.max(6000, Math.round(dist * (validation.perKmRate || 32)));
+    const fare = Math.round(route.sedanFare * 3.3);
     return { isVerified: true, fare, category: 'urbania', matchedRoute: route };
   }
   if (normCat === 'bus') {
-    const fare = Math.max(9000, Math.round(dist * (validation.perKmRate || 48)));
+    const fare = Math.round(route.sedanFare * 4.8);
     return { isVerified: true, fare, category: 'bus', matchedRoute: route };
   }
   if (normCat === 'sedan') {
-    const fare = route.sedanFare || Math.max(1600, Math.round(dist * 12));
+    const fare = route.sedanFare || Math.max(1800, Math.round(dist * 14));
     return { isVerified: true, fare, category: 'sedan', matchedRoute: route };
   }
 

@@ -2,7 +2,7 @@ import { constructMetadata } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Terms and Conditions | Urgent Taxis',
+  title: 'Terms and Conditions',
   description: 'Read the terms and conditions for booking outstation cabs and taxi services with Urgent Taxis.',
   canonicalPath: '/terms',
 });

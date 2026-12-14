@@ -4,6 +4,7 @@ import masterRoutesData from '@/lib/data/processed-master-routes.json';
 import { LOCALITIES_DATA } from '@/lib/data/localities-data';
 import { AIRPORT_ROUTES_DATA } from '@/lib/data/airport-routes-data';
 import { BLOG_ARTICLES } from '@/lib/data/blog-data';
+import { TOUR_PACKAGES_DATA } from '@/lib/data/tour-packages-data';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.domain;
@@ -52,12 +53,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.85,
   }));
 
-  // 15 Blog Articles (/blog/[slug])
+  // Blog Articles (/blog/[slug])
   const blogPages: MetadataRoute.Sitemap = Object.keys(BLOG_ARTICLES).map((slug) => ({
     url: `${baseUrl}/blog/${slug}`,
     lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.75,
+  }));
+
+  // Tour Packages (/tour-packages/[slug])
+  const tourPackagePages: MetadataRoute.Sitemap = TOUR_PACKAGES_DATA.map((pkg) => ({
+    url: `${baseUrl}/tour-packages/${pkg.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly',
+    priority: 0.85,
   }));
 
   // All 974 Pre-rendered Master Outstation Routes (/routes/[slug]) for Complete Google Search Console Indexing
@@ -73,6 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...localityPages,
     ...airportPages,
     ...blogPages,
+    ...tourPackagePages,
     ...dynamicRoutePages,
   ];
 }

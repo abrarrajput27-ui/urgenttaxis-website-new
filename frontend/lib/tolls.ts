@@ -7,6 +7,7 @@
  * Layer 3: Vehicle-category specific Toll Calculation + State Border Entry Taxes
  */
 
+import stateTabsSummary from './data/state-tabs-summary.json';
 import {
   TOLL_PLAZAS,
   STATE_TAX_RATES,
@@ -337,9 +338,13 @@ export function isPointAlongRouteCorridor(
  * Detects whether a route is an intra-NCR local transit (e.g., Ghaziabad <-> Delhi, Noida <-> Delhi, Gurugram <-> Delhi)
  * where NO NHAI highway toll plazas exist (only municipal MCD / state border tax applies).
  */
+const NCR_DESTINATIONS_SET = new Set<string>(
+  (stateTabsSummary.initialDestinations || []).map((d) => d.toLowerCase().trim())
+);
+
 export function isDelhiNcrTransit(origin: string, destination: string): boolean {
-  const normO = origin.toLowerCase();
-  const normD = destination.toLowerCase();
+  const normO = origin.toLowerCase().split(',')[0].trim();
+  const normD = destination.toLowerCase().split(',')[0].trim();
 
   const ncrTokens = [
     'delhi', 'new delhi', 'ghaziabad', 'noida', 'greater noida', 'gurugram', 'gurgaon',
@@ -354,8 +359,14 @@ export function isDelhiNcrTransit(origin: string, destination: string): boolean 
     'anand parbat', 'ashok vihar', 'ashok nagar', 'civil lines', 'chandni chowk', 'central secretariat'
   ];
 
-  const originIsNcr = ncrTokens.some((t) => normO.includes(t)) || getLocationState(origin) === 'Delhi';
-  const destIsNcr = ncrTokens.some((t) => normD.includes(t)) || getLocationState(destination) === 'Delhi';
+  const originIsNcr =
+    ncrTokens.some((t) => normO.includes(t)) ||
+    NCR_DESTINATIONS_SET.has(normO) ||
+    getLocationState(origin) === 'Delhi';
+  const destIsNcr =
+    ncrTokens.some((t) => normD.includes(t)) ||
+    NCR_DESTINATIONS_SET.has(normD) ||
+    getLocationState(destination) === 'Delhi';
 
   return originIsNcr && destIsNcr;
 }

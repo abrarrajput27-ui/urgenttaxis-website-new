@@ -17,7 +17,7 @@ import {
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export const metadata = constructMetadata({
-  title: 'Local Hourly Cab Rentals | 8h/80km & 12h/120km Packages',
+  title: 'Local Hourly Cab Rentals (8h/80km & 12h/120km)',
   description: 'Book flexible local hourly cab rentals in Delhi NCR for business meetings, shopping, and city sightseeing. Active database packages with transparent extra-km and extra-hour rates.',
   canonicalPath: '/local-rentals',
 });
@@ -73,7 +73,7 @@ export default async function LocalRentalsPage() {
     },
     {
       question: 'What are the extra kilometer and extra hour rates for local rentals?',
-      answer: 'Extra rates depend on vehicle category. Standard extra KM rates range from ₹12 to ₹18 per KM, and extra hour rates range from ₹150 to ₹250 per hour as configured in our active pricing tables.',
+      answer: 'Extra rates depend on vehicle category. Standard extra KM rates range from ₹12 to ₹22 per KM (Hatchback ₹12, Sedan ₹13, Ertiga/MUV ₹17, Innova Crysta ₹22), and extra hour rates range from ₹180 to ₹350 per hour.',
     },
     {
       question: 'Are toll tax and parking charges included in local rental packages?',
@@ -108,7 +108,7 @@ export default async function LocalRentalsPage() {
         <div className="text-center space-y-3 mb-8">
           <h2 className="text-3xl sm:text-4xl font-black text-slate-900">Confirmed Hourly Rental Packages</h2>
           <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
-            Transparent flat rates for 8-Hour / 80-KM and 12-Hour / 120-KM city travel across Delhi NCR. 30% advance token confirms your ride.
+            Transparent flat rates for 4H/40KM, 6H/60KM, 8H/80KM, 10H/100KM, and 12H/120KM city travel across Delhi NCR. 30% advance token confirms your ride.
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export default async function LocalRentalsPage() {
       {/* 7. Final CTA */}
       <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center border-t border-slate-100">
         <div className="bg-gradient-to-r from-brand-blue to-brand-blue-light border border-slate-800 rounded-3xl p-10 space-y-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20 bg-[url('/hero-pattern.svg')] bg-center"></div>
+          <div className="absolute inset-0 opacity-20 bg-[url(/hero-pattern.svg)] bg-center"></div>
           <h2 className="text-3xl sm:text-4xl font-black text-white relative z-10">
             Need a Local City Taxi Package?
           </h2>

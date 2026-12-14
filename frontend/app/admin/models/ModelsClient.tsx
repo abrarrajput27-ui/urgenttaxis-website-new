@@ -272,39 +272,39 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Vehicle Models</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Vehicle Models</h1>
+          <p className="text-xs text-slate-600 mt-1">
             Manage makes, models, master images, and website display modes (Dzire, Innova, Ertiga, etc.)
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+          className="bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
         >
           + Add New Vehicle Model
         </button>
       </div>
 
       {/* Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
         <div className="w-full sm:w-72 relative">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search brand, model, slug..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600"
           />
         </div>
-        <p className="text-xs text-slate-400 font-mono">
+        <p className="text-xs text-slate-600 font-mono">
           Showing {filteredModels.length} of {models.length} models
         </p>
       </div>
 
       {/* Table List */}
-      <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
         {filteredModels.length === 0 ? (
           <div className="p-12 text-center text-slate-500 text-sm">
             {models.length === 0
@@ -314,7 +314,7 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                 <tr>
                   <th className="py-3.5 px-4 font-semibold">Master Image</th>
                   <th className="py-3.5 px-4 font-semibold">Brand & Model</th>
@@ -324,33 +324,33 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                   <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+              <tbody className="divide-y divide-slate-200 text-slate-700">
                 {filteredModels.map((model) => (
-                  <tr key={model.id} className="hover:bg-slate-900/40 transition-colors">
+                  <tr key={model.id} className="hover:bg-slate-50 transition-colors">
                     <td className="py-3 px-4">
                       {model.master_image_url ? (
                         <img
                           src={model.master_image_url}
                           alt={model.model_name}
-                          className="w-12 h-9 object-cover rounded border border-slate-800 bg-slate-900"
+                          className="w-12 h-9 object-cover rounded border border-slate-200 bg-white"
                         />
                       ) : (
-                        <div className="w-12 h-9 rounded bg-slate-900 border border-slate-800 flex items-center justify-center text-[9px] text-slate-600">
+                        <div className="w-12 h-9 rounded bg-white border border-slate-200 flex items-center justify-center text-[9px] text-slate-600">
                           No Img
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-white">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900">
                       {model.brand_name} {model.model_name}
-                      <p className="text-[10px] font-mono text-slate-400 font-normal">{model.slug}</p>
+                      <p className="text-[10px] font-mono text-slate-600 font-normal">{model.slug}</p>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="bg-slate-900 text-slate-300 px-2 py-1 rounded border border-slate-800">
+                      <span className="bg-white text-slate-700 px-2 py-1 rounded border border-slate-200">
                         {model.vehicle_categories?.name || 'Unassigned'}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="text-[10px] font-mono bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20 uppercase">
+                      <span className="text-[10px] font-mono bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded border border-amber-500/20 uppercase">
                         {model.display_mode.replace(/_/g, ' ')}
                       </span>
                     </td>
@@ -359,8 +359,8 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                         onClick={() => setConfirmModel(model)}
                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                           model.is_active
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                            : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                         }`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${model.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -370,7 +370,7 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => openEditModal(model)}
-                        className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                        className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                       >
                         Edit
                       </button>
@@ -385,14 +385,14 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
 
       {/* Confirmation Modal for Active/Inactive Toggle */}
       {confirmModel && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900">
               {confirmModel.is_active ? 'Deactivate Vehicle Model?' : 'Activate Vehicle Model?'}
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Are you sure you want to mark <strong>{confirmModel.brand_name} {confirmModel.model_name}</strong> as{' '}
-              <strong className={confirmModel.is_active ? 'text-red-400' : 'text-emerald-400'}>
+              <strong className={confirmModel.is_active ? 'text-red-600' : 'text-emerald-700'}>
                 {confirmModel.is_active ? 'Inactive' : 'Active'}
               </strong>
               ? Soft-disabling preserves variant and fleet references.
@@ -401,7 +401,7 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
               <button
                 type="button"
                 onClick={() => setConfirmModel(null)}
-                className="px-3.5 py-1.5 bg-slate-800 text-slate-300 text-xs rounded-lg font-medium cursor-pointer"
+                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 text-xs rounded-lg font-medium cursor-pointer"
               >
                 Cancel
               </button>
@@ -423,25 +423,25 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
 
       {/* Modal Dialog */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-slate-900">
               {editingModel ? 'Edit Vehicle Model' : 'Create Vehicle Model'}
             </h2>
 
             {errorMsg && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg">
+              <div className="bg-red-500/10 border border-red-500/30 text-red-600 text-xs p-3 rounded-lg">
                 {errorMsg}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+                <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -453,50 +453,50 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Brand Make (e.g. Maruti)</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Brand Make (e.g. Maruti)</label>
                   <input
                     type="text"
                     required
                     value={brandName}
                     onChange={(e) => setBrandName(e.target.value)}
                     placeholder="Maruti / Toyota"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Model Name (e.g. Dzire)</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Model Name (e.g. Dzire)</label>
                   <input
                     type="text"
                     required
                     value={modelName}
                     onChange={(e) => handleModelNameChange(e.target.value)}
                     placeholder="Dzire / Innova Crysta"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">URL Slug</label>
+                <label className="block text-slate-600 font-semibold mb-1">URL Slug</label>
                 <input
                   type="text"
                   required
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               {/* Supabase Storage Media Upload */}
-              <div className="border border-slate-800 bg-slate-950/50 p-4 rounded-xl space-y-3">
+              <div className="border border-slate-200 bg-white p-4 rounded-xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="block text-slate-300 font-semibold">Master Catalog Image (vehicle-catalog Bucket)</label>
+                  <label className="block text-slate-700 font-semibold">Master Catalog Image (vehicle-catalog Bucket)</label>
                   {masterImageUrl && (
                     <button
                       type="button"
                       onClick={handleDeleteImage}
-                      className="text-[10px] text-red-400 hover:text-red-300 font-semibold underline cursor-pointer"
+                      className="text-[10px] text-red-600 hover:text-red-300 font-semibold underline cursor-pointer"
                     >
                       Remove Image
                     </button>
@@ -504,7 +504,7 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                 </div>
 
                 {masterImageUrl && (
-                  <div className="relative w-full h-36 bg-slate-900 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center p-2">
+                  <div className="relative w-full h-36 bg-white rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center p-2">
                     <img src={masterImageUrl} alt="Master Catalog Preview" className="w-full h-full object-contain" />
                   </div>
                 )}
@@ -515,19 +515,19 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                     accept="image/png,image/jpeg,image/webp"
                     onChange={handleImageUpload}
                     disabled={uploadingImage}
-                    className="text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer"
+                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-700 cursor-pointer"
                   />
-                  {uploadingImage && <span className="text-amber-400 font-medium animate-pulse text-[11px]">Uploading to Supabase...</span>}
+                  {uploadingImage && <span className="text-amber-700 font-medium animate-pulse text-[11px]">Uploading to Supabase...</span>}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Public Display Mode</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Public Display Mode</label>
                   <select
                     value={displayMode}
                     onChange={(e) => setDisplayMode(e.target.value as DisplayMode)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   >
                     <option value="model_or_similar">Model or Similar (Recommended)</option>
                     <option value="exact_vehicle">Exact Vehicle</option>
@@ -537,11 +537,11 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Active Status</label>
+                  <label className="block text-slate-600 font-semibold mb-1">Active Status</label>
                   <select
                     value={isActive ? 'true' : 'false'}
                     onChange={(e) => setIsActive(e.target.value === 'true')}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   >
                     <option value="true">Active</option>
                     <option value="false">Inactive</option>
@@ -549,18 +549,18 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-700 text-slate-700 rounded-lg font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading || uploadingImage}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {loading && <span className="w-3 h-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>}
                   <span>{loading ? 'Saving...' : 'Save Vehicle Model'}</span>

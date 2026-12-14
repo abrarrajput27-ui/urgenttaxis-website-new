@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CustomerReview, CUSTOMER_REVIEWS, REVIEWS_OVERALL_STATS } from '@/lib/data/reviews-data';
+import { CUSTOMER_REVIEWS } from '@/lib/data/reviews-data';
 import { FaStar, FaGoogle, FaCheckCircle, FaCar, FaRoute, FaUserCheck, FaWhatsapp, FaShieldAlt } from 'react-icons/fa';
 import Link from 'next/link';
 
@@ -31,55 +31,43 @@ export default function ReviewsViewer() {
 
   return (
     <div className="space-y-10">
-      {/* 1. Google Rating Summary Stats Card */}
+      {/* 1. Customer Feedback Overview Card */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          {/* Left: Overall Score */}
+          {/* Left: Overview */}
           <div className="md:col-span-5 text-center md:text-left space-y-3 md:border-r md:border-slate-100 md:pr-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-brand-blue text-xs font-bold">
               <FaGoogle className="text-red-500" />
-              <span>Google Verified Customer Ratings</span>
+              <span>Customer Trip Feedback</span>
             </div>
 
-            <div className="flex items-baseline justify-center md:justify-start gap-3">
-              <span className="text-5xl sm:text-6xl font-black text-slate-900 tracking-tight">
-                {REVIEWS_OVERALL_STATS.averageRating}
-              </span>
-              <div className="space-y-1 text-left">
-                <div className="flex items-center text-amber-400 gap-1 text-lg">
-                  {[...Array(5)].map((_, i) => (
-                    <FaStar key={i} />
-                  ))}
-                </div>
-                <p className="text-xs font-bold text-slate-500">
-                  Based on <strong>{REVIEWS_OVERALL_STATS.totalReviewsCount}</strong> verified rides
-                </p>
-              </div>
-            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              Rider Stories &amp; Feedback
+            </h2>
 
             <p className="text-xs text-slate-600 font-medium leading-relaxed">
-              100% genuine passenger experiences collected from completed outstation trips, airport transfers, and local packages across North India.
+              Feedback shared by passengers from outstation trips, airport transfers, and local packages across North India.
             </p>
           </div>
 
-          {/* Right: Verified Performance Highlights */}
+          {/* Right: Core Service Standards */}
           <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1">
-              <span className="text-2xl font-black text-brand-green block">99.4%</span>
-              <span className="text-xs font-bold text-slate-700 block">On-Time Dispatch</span>
-              <span className="text-[10px] text-slate-500 block">Early driver arrival</span>
+              <span className="text-xl font-black text-brand-green block">24x7</span>
+              <span className="text-xs font-bold text-slate-700 block">Dispatch Support</span>
+              <span className="text-[10px] text-slate-500 block">Masuri, Ghaziabad HQ</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1">
-              <span className="text-2xl font-black text-brand-blue block">96%</span>
-              <span className="text-xs font-bold text-slate-700 block">5-Star Reviews</span>
-              <span className="text-[10px] text-slate-500 block">Exceptional satisfaction</span>
+              <span className="text-xl font-black text-brand-blue block">30% / 70%</span>
+              <span className="text-xs font-bold text-slate-700 block">Token &amp; Balance</span>
+              <span className="text-[10px] text-slate-500 block">Transparent billing</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center space-y-1 col-span-2 sm:col-span-1">
-              <span className="text-2xl font-black text-emerald-800 block">15 Lakh+</span>
-              <span className="text-xs font-bold text-slate-700 block">Safe Kilometers</span>
-              <span className="text-[10px] text-slate-500 block">Commercial yellow plate</span>
+              <span className="text-xl font-black text-emerald-800 block">Yellow Plate</span>
+              <span className="text-xs font-bold text-slate-700 block">Commercial AC Fleet</span>
+              <span className="text-[10px] text-slate-500 block">Chauffeur-driven cabs</span>
             </div>
           </div>
         </div>

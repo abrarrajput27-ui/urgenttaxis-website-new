@@ -1,0 +1,4067 @@
+
+--- 2026-12-14T16:07:56.206Z debug
+🪵  Writing logs to "C:\Users\91859\Desktop\urgent-taxis-website\.release-worktree\frontend\.wrangler-logs\wrangler-2026-12-14_16-07-56_206.log"
+---
+
+--- 2026-12-14T16:07:56.206Z debug
+.env file not found at "C:\Users\91859\Desktop\urgent-taxis-website\.release-worktree\frontend\.env". Continuing... For more details, refer to https://developers.cloudflare.com/workers/wrangler/system-environment-variables/
+---
+
+--- 2026-12-14T16:07:56.321Z log
+
+ ⛅️ wrangler 4.171.0
+────────────────────
+---
+
+--- 2026-12-14T16:07:56.348Z debug
+Metrics dispatcher: Posting data {"deviceId":"5daff7db-6a37-48ad-8de9-7f80776671e3","event":"wrangler command started","timestamp":1797264476348,"properties":{"amplitude_session_id":1797264476327,"amplitude_event_id":0,"wranglerVersion":"4.171.0","wranglerMajorVersion":4,"wranglerMinorVersion":171,"wranglerPatchVersion":0,"osPlatform":"Windows","osVersion":"Windows 11 Home Single Language","nodeVersion":26,"packageManager":"npm","isFirstUsage":false,"configFileType":"jsonc","isCI":false,"isPagesCI":false,"isWorkersCI":false,"isInteractive":false,"hasAssets":true,"agent":"antigravity","argsUsed":["c","config"],"argsCombination":"c, config","sanitizedCommand":"deploy","sanitizedArgs":{"path":null},"currentAgentSkillsInstalled":null}}
+---
+
+--- 2026-12-14T16:07:56.548Z debug
+fetching auth token grant_type=refresh_token
+---
+
+--- 2026-12-14T16:07:56.548Z debug
+Checking if domain has Access enabled: dash.cloudflare.com
+---
+
+--- 2026-12-14T16:07:56.548Z debug
+Access switch not cached for: dash.cloudflare.com
+---
+
+--- 2026-12-14T16:07:56.894Z debug
+Caching access switch for: dash.cloudflare.com
+---
+
+--- 2026-12-14T16:07:56.894Z debug
+Fetching auth token from https://dash.cloudflare.com/oauth2/token
+---
+
+--- 2026-12-14T16:07:58.382Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts
+---
+
+--- 2026-12-14T16:07:58.382Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.382Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.382Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.382Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:07:58.383Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/memberships
+---
+
+--- 2026-12-14T16:07:58.383Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.383Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.383Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:58.383Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:07:59.380Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:07:59.380Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:59.380Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:59.380Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:07:59.698Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:07:59.699Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:59.699Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:07:59.699Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:07:59.700Z debug
+Saving to cache: {"account":{"id":"e829bf3ff7a5853671deaf86d07f67b9","name":"Abrarrajput27@gmail.com's Account"}}
+---
+
+--- 2026-12-14T16:08:22.315Z debug
+Starting verifyWorkerMatchesCITag() with tag: undefined, name: urgenttaxis-production
+---
+
+--- 2026-12-14T16:08:22.317Z debug
+No WRANGLER_CI_MATCH_TAG variable provided, aborting verifyWorkerMatchesCITag()
+---
+
+--- 2026-12-14T16:08:22.330Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/services/urgenttaxis-production
+---
+
+--- 2026-12-14T16:08:22.330Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:22.332Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:22.332Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:22.332Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:24.412Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:24.412Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:24.412Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:24.412Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:24.417Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/secrets
+---
+
+--- 2026-12-14T16:08:24.417Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:24.417Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:24.417Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:24.417Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:25.634Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:25.635Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:25.635Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:25.635Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:25.641Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/deployments
+---
+
+--- 2026-12-14T16:08:25.641Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:25.641Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:25.641Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:25.641Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:26.632Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:26.632Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:26.632Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:26.632Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:26.633Z info
+🌀 Building list of assets...
+---
+
+--- 2026-12-14T16:08:26.647Z info
+✨ Read 610 files from the assets directory C:\Users\91859\Desktop\urgent-taxis-website\.release-worktree\frontend\.open-next\assets
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/all-urls.txt
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/brand
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/BUILD_ID
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/cta-hero.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/file.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/fleet-brand
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/fleet-hero-bg.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/globe.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/googled9fc2f68a802d19f.html
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/hero-pattern.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/hero-poster.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/hero-video.mp4
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/logo.jpg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/next.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/partners
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/services
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/urls-index.json
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/vercel.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/window.svg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/_next
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/brand\urgent-taxis-logo-transparent.png
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/brand\urgent-taxis-logo.jpg
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\agra.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\ahmedabad.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\ajmer.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\aligarh.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\almora.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\ambala.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\amritsar.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\asansol.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\auli.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\ayodhya.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\badrinath.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\bageshwar.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\bahadurgarh.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\bareilly.webp
+---
+
+--- 2026-12-14T16:08:26.647Z debug
+/destinations\bhagalpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bharatpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bhimtal.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bhiwadi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bhopal.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bikaner.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bir-billing.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\bodh-gaya.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\chail.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\chakrata.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\chandigarh.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\chittorgarh.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\chopta.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\dalhousie.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\darbhanga.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\darjeeling.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\dehradun.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\delhi-airport.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\delhi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\devprayag.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\dhanaulti.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\dharamshala.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\durgapur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\faridabad.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\firozabad.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\food-plaza.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\gangotri.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\gaya.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ghaziabad.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\goa.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\gorakhpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\goverdhan.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\greater-noida.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\gurugram.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\gwalior.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\haldwani.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\hapur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\haridwar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\heritage-stop.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\hotel-resort.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\indore.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jabalpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jaipur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jaisalmer.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jalandhar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jammu.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jhansi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jim-corbett.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\jodhpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\joshimath.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kainchi-dham.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kanatal.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kanpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\karnal.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kasauli.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kashipur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kasol.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kathgodam.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\katra.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kausani.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kedarnath.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\khatu-shyam-ji.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kolkata.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kota.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kotdwar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kufri.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kullu.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\kurukshetra.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\lansdowne.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\lucknow.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ludhiana.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\manali.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mandi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mathura.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\meerut.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\moradabad.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mount-abu.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mukteshwar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mumbai.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\mussoorie.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\muzaffarnagar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\muzaffarpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\nainital.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\nalanda.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\nashik.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\neemrana.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\new-delhi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\noida-international-airport.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\noida.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\palampur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\panipat.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\pantnagar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\patiala.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\patna.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\pauri.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\pithoragarh.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\prayagraj.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\pune.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\pushkar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rajgir.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ramnagar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rampur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ranikhet.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ranthambore.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rishikesh.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rohtak.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\roorkee.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rudraprayag.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\rudrapur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\saharanpur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\salasar-balaji.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\sattal.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\shimla.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\shirdi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\siliguri.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\solan.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\sonipat.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\srinagar.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\surat.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\udaipur.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\ujjain.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\uttarkashi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\vadodara.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\varanasi.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\vrindavan.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/destinations\yamunotri.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Bus.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\crysta-transparent.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\dzire-transparent.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\dzire.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Ertiga.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Etios.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Hatchback.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\hero-transparent.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Hero.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Innova Crysta.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Innova Hycross.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Tempo Traveller.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\Urbania.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/fleet-brand\volvo bus.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\booking.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\easemytrip.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\goibibo.png
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\gozo.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\justdial.png
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\makemytrip.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\megacabs.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\meru.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\ola.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\rapido.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\savaari.png
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\tripadvisor.jpg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/partners\uber.svg
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\airport.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\corporate.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\local.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\oneway.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\railway.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\roundtrip.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/services\wedding.webp
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\css
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\ezH_bnJdCdbqoBVSsu676
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\1966.b8f83f7ba376c962.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\2482.e4d2dcafa435447f.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\3101-16eeb9d735bba1be.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\3597-7d470e970dfa071e.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\3794-1b03b52e3112452e.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\3899.3f761f7e3a944e8c.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\3946-75a7ed55e90b2b2c.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\44530001-1490111d194af5aa.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\4670-7054c625b37926be.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\4bd1b696-e356ca5ba0218e27.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\5270-b3f5957e281e25a9.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\5358-f85af2776d84ec72.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\5474-eba59c4fae98d810.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\5535-134f6fe23919ab70.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\5574-292af8ba3ca9036c.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\57-64ee9c4a306c1f7b.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\6779-dd7804b87f73ab7a.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\6782-6c32e4a4056d49c6.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\7171-11a732ae7113e87c.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\7183-756fa1392d7a8384.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\768-45d6c7de3e880c98.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\840.22985fdd7eb961d2.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\8437-c22443e5fd0e4465.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\8500-f62a38ff68ab7f42.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\8770-c24849157a8e286b.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\8e1d74a4-9f2731e284b774ae.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\9137-a64825fbd55a1935.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\9439-ef6771761da7f9c7.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\9995-a80a63ff16356907.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\framework-711ef29bc66f648c.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\main-app-a35112a499ec6522.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\main-fd6f8edb6c714d36.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\next
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\polyfills-42372ed130431b0a.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\webpack-7e173c9bfe48a756.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\css\2aa72021b4cbf533.css
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\ezH_bnJdCdbqoBVSsu676\_buildManifest.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\ezH_bnJdCdbqoBVSsu676\_ssgManifest.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\api
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\customer
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\driver
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\layout-8398c55f790c6b06.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\not-found-945dde2274482bdb.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\robots.txt
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\sitemap.xml
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\vendor
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\_global-error
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\_not-found
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\next\dist
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\about
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\airport-transfers
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\blog
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\booking-confirmation
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\booking-policy
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\bus-charter
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\cabs
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\cancellation
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\chardham-yatra
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\checkout
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\contact
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\corporate-taxi
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\data-deletion
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\faq
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\fleet
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\layout-706f59725aeb9d8f.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\local-rentals
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\page-05662377aefe7fd5.js
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\payment
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\privacy
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\reviews
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\routes
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\services
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\taxi-service
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\tempo-traveller
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\terms
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\(public)\tour-packages
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\accounts
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\amenities
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\analytics
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\api
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\bookings
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\branches
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\business-overview
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\categories
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\cms
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\commissions
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\customers
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\dashboard
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\data-ops
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\driver-operations
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\drivers
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\fare-management
+---
+
+--- 2026-12-14T16:08:26.648Z debug
+/_next\static\chunks\app\admin\fleet
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\invoices
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\loading-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\login
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\models
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\notifications
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\owner-control
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\payments
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\pricing
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\profitability
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reconciliation
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\recoveries
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reminders
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reports
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\settings
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\staff
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\tolls
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\variants
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendor-hub
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendor-payments
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendors
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\whatsapp
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\admin
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\internal
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\portal
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\public
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\toll
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\webhooks
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\api\whatsapp
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\customer\login
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\customer\page-ceb209aead4d3871.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\driver\login
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\driver\page-fb812b82f5fe8871.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\robots.txt\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\sitemap.xml\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\vendor\login
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\vendor\page-06449ee808b627aa.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\_global-error\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\_not-found\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\next\dist\client
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\about\page-740274ccb576ed0b.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\airport-transfers\page-306cf509cc4a8c90.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\airport-transfers\[slug]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\blog\page-740274ccb576ed0b.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\blog\[slug]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\booking-confirmation\layout-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\booking-confirmation\[reference]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\booking-policy\page-09387de4612276f2.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\bus-charter\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\cabs\page-1c65066df98cd05c.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\cancellation\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\chardham-yatra\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\checkout\layout-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\checkout\page-3ea98d41ce2b92a3.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\contact\page-8b1a4d6e5054f1a8.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\corporate-taxi\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\data-deletion\page-e15843139440475e.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\faq\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\fleet\page-baa9160fdbc1a382.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\fleet\[categorySlug]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\local-rentals\page-5f9aaf28ef6894db.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\payment\page-9a9dad0b4174328d.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\privacy\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\reviews\page-6259e78f2b4252d2.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\routes\page-75c89ee03dfa5c54.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\routes\[slug]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\services\page-d6724307ab95bfaa.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\taxi-service\page-df992f24ace23bb7.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\taxi-service\[locality]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\tempo-traveller\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\terms\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\tour-packages\page-d3230c5d0445d05e.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\(public)\tour-packages\[slug]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\accounts\page-89f958cde25264d5.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\amenities\page-4f12c329072d4a44.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\analytics\page-0bac6cf791f658a7.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\api\export-bookings
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\api\logout
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\bookings\page-5bc11d329a329d7e.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\bookings\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\branches\page-61e8c4b07205a80c.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\business-overview\page-b5783d229d1b2c70.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\categories\page-464155f74c1fe550.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\cms\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\cms\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\commissions\page-4c946cd198d1b25f.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\customers\page-3612d7ebbecf6a3f.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\customers\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\dashboard\page-1b721caeaafdb1d3.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\data-ops\page-ba134bdeebda835d.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\driver-operations\page-d600c2beba437a85.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\drivers\page-6270ea9cdc27c6fd.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\drivers\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\fare-management\page-ca392350da50b31f.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\fleet\page-d281b4836f8cbd51.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\fleet\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\invoices\page-808660e3b75192e8.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\invoices\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\login\page-5af98da7bf7d80d6.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\models\page-947c1b2e37cfedde.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\notifications\page-d0d463817911faed.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\owner-control\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\payments\page-aa91a6c56222cdc6.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\payments\youpi-test
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\pricing\page-d5092a899cd03589.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\pricing\simulator
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\pricing\surge
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\profitability\page-cc62c907ca1e64c4.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reconciliation\page-6f5a94d34222f629.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\recoveries\page-2e5e5af2883de300.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reminders\page-391dd070d680ae5a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\reports\page-5fa2ed581f3b068a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\settings\audit
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\settings\page-1c8e324fc188a05c.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\staff\page-22dc42d5a2697df4.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\tolls\page-c059c7562e74115e.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\variants\page-21c7dcc8b1ad12cd.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendor-hub\page-73bc3b9ddfde967a.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendor-payments\page-fc5e9f707e33bbf7.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendors\page-6b0f71283bade522.js
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\vendors\[id]
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\abandoned
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\abandoned-bookings
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\campaigns
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\communications
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\consents
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\history
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\interests
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\leads
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\live
+---
+
+--- 2026-12-14T16:08:26.649Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\recovery-campaigns
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\reports
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\routes
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\sessions
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\settings
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\visitors
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\whatsapp\page-6d13b8e6327df928.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\whatsapp\[...module]
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\accounts
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\bookings
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\branches
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\business-intelligence
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\command-chat
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\commissions
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\customers
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\data-ops
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\drivers
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\fare-config
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\fleet
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\invoices
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\notifications
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\operations
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\payments
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\portal-accounts
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\reconciliation
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\recoveries
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\reminders
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\reports
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\staff
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\toll-plazas
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\toll-rates
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\toll-verification-queue
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\vendor-payments
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\vendors
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\visitor-intelligence
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\whatsapp
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\internal\fare-config
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\portal\customer
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\portal\driver
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\portal\vendor
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\book
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\bookings
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\calculate-fare
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\consent
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\distances
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\fare-config
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\pay-token
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\test-payment
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\track
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\unsubscribe
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\upload-document
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\public\youpi
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\toll\calculate
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\toll\route
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\toll\vehicle-classes
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\webhooks\youpi
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\whatsapp\data-deletion
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\customer\login\page-e2f92ade8b13ee57.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\driver\login\page-73820c205c99a58d.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\vendor\login\page-40181928ea946afa.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\next\dist\client\components
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\airport-transfers\[slug]\page-562c2da6c9dc149f.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\blog\[slug]\page-8e01c166bb88cf2e.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\booking-confirmation\[reference]\invoice
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\booking-confirmation\[reference]\page-a732c37d13adb913.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\fleet\[categorySlug]\page-55f60b77167d3f1d.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\routes\[slug]\page-9fe5092c78ef3df2.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\taxi-service\[locality]\page-95e013b56261c612.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\(public)\tour-packages\[slug]\page-720359029c2bbfb1.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\api\export-bookings\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\api\logout\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\bookings\[id]\page-ee73d20cb97b70d6.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\cms\[id]\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\customers\[id]\page-a28ec3d9623854c5.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\drivers\[id]\page-7a47107af6cb4680.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\fleet\[id]\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\invoices\[id]\page-9c098a8e4b2f1d8e.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\payments\youpi-test\page-ffbf8380f9175591.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\pricing\simulator\page-9faf509c169ee754.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\pricing\surge\page-d049fb816f196af3.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\settings\audit\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\vendors\[id]\page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\abandoned\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\abandoned-bookings\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\campaigns\page-a9e1224c392430a4.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\communications\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\consents\page-36ee113fc35070f4.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\history\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\interests\page-977f1dbe368441dc.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\leads\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\live\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\recovery-campaigns\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\reports\page-977f1dbe368441dc.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\routes\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\sessions\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\sessions\[id]
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\settings\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\visitors\[id]
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\admin\whatsapp\[...module]\page-d45d812a4acad542.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\accounts\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\bookings\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\bookings\[id]
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\branches\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\business-intelligence\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\command-chat\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\commissions\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\customers\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\data-ops\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\drivers\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\fare-config\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\fleet\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\invoices\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\notifications\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\operations\assign
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\payments\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\payments\verify
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\portal-accounts\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\reconciliation\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\recoveries\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.650Z debug
+/_next\static\chunks\app\api\admin\reminders\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\reports\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\staff\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-plazas\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-rates\update
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-rates\verify
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-verification-queue\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\vendor-payments\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\vendors\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\visitor-intelligence\campaigns
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\visitor-intelligence\suppressions
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\whatsapp\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\whatsapp\sso
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\whatsapp\status
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\internal\fare-config\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\customer\feedback
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\customer\overview
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\driver\trips
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\vendor\overview
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\book\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\bookings\[reference]
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\calculate-fare\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\consent\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\distances\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\fare-config\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\pay-token\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\test-payment\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\track\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\unsubscribe\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\upload-document\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\youpi\create-session
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\youpi\status
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\toll\calculate\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\toll\route\[slug]
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\toll\vehicle-classes\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\webhooks\youpi\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\whatsapp\data-deletion\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\next\dist\client\components\builtin
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\(public)\booking-confirmation\[reference]\invoice\page-15858c7be77016b4.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\sessions\[id]\page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\admin\visitor-intelligence\visitors\[id]\page-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\bookings\[id]\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\operations\assign\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\payments\verify\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-rates\update\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\toll-rates\verify\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\visitor-intelligence\campaigns\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\visitor-intelligence\suppressions\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\whatsapp\sso\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\admin\whatsapp\status\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\customer\feedback\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\customer\overview\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\driver\trips\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\portal\vendor\overview\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\bookings\[reference]\invoice
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\youpi\create-session\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\youpi\status\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\toll\route\[slug]\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\next\dist\client\components\builtin\app-error-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\next\dist\client\components\builtin\forbidden-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\next\dist\client\components\builtin\global-error-a0a87fbb5e583f47.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\next\dist\client\components\builtin\unauthorized-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:26.651Z debug
+/_next\static\chunks\app\api\public\bookings\[reference]\invoice\route-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:27.104Z info
+🌀 Starting asset upload...
+---
+
+--- 2026-12-14T16:08:27.108Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/assets-upload-session
+---
+
+--- 2026-12-14T16:08:27.108Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:27.108Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:27.109Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:27.109Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:29.087Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:29.087Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.087Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.087Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:29.089Z info
+🌀 Found 108 new or modified static assets to upload. Proceeding with upload...
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /BUILD_ID
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/tour-packages/[slug]/page-720359029c2bbfb1.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/whatsapp/page-6d13b8e6327df928.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/fleet/page-baa9160fdbc1a382.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/taxi-service/[locality]/page-95e013b56261c612.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/invoices/[id]/page-9c098a8e4b2f1d8e.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/about/page-740274ccb576ed0b.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/visitor-intelligence/interests/page-977f1dbe368441dc.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/layout-706f59725aeb9d8f.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/customer/login/page-e2f92ade8b13ee57.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/data-ops/page-ba134bdeebda835d.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/not-found-945dde2274482bdb.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/customers/[id]/page-a28ec3d9623854c5.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/reconciliation/page-6f5a94d34222f629.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/reminders/page-391dd070d680ae5a.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/profitability/page-cc62c907ca1e64c4.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/2482.e4d2dcafa435447f.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/drivers/page-6270ea9cdc27c6fd.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/blog/[slug]/page-8e01c166bb88cf2e.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/reports/page-5fa2ed581f3b068a.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/driver-operations/page-d600c2beba437a85.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/visitor-intelligence/campaigns/page-a9e1224c392430a4.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/vendor-hub/page-73bc3b9ddfde967a.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/categories/page-464155f74c1fe550.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/pricing/simulator/page-9faf509c169ee754.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/variants/page-21c7dcc8b1ad12cd.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/pricing/surge/page-d049fb816f196af3.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/bookings/page-5bc11d329a329d7e.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/payment/page-9a9dad0b4174328d.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/fleet/page-d281b4836f8cbd51.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/3946-75a7ed55e90b2b2c.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/pricing/page-d5092a899cd03589.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/8770-c24849157a8e286b.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/cabs/page-1c65066df98cd05c.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/routes/[slug]/page-9fe5092c78ef3df2.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/6779-dd7804b87f73ab7a.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/ezH_bnJdCdbqoBVSsu676/_ssgManifest.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/(public)/tour-packages/page-d3230c5d0445d05e.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/next/dist/client/components/builtin/global-error-a0a87fbb5e583f47.js
+---
+
+--- 2026-12-14T16:08:29.090Z info
++ /_next/static/chunks/app/admin/cms/page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/main-app-a35112a499ec6522.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/taxi-service/page-df992f24ace23bb7.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/fleet/[categorySlug]/page-55f60b77167d3f1d.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/visitor-intelligence/abandoned/page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/routes/page-75c89ee03dfa5c54.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/vendor/login/page-40181928ea946afa.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/branches/page-61e8c4b07205a80c.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/analytics/page-0bac6cf791f658a7.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/840.22985fdd7eb961d2.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/booking-confirmation/[reference]/page-a732c37d13adb913.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/bookings/[id]/page-ee73d20cb97b70d6.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/payments/youpi-test/page-ffbf8380f9175591.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/5358-f85af2776d84ec72.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/3597-7d470e970dfa071e.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/airport-transfers/[slug]/page-562c2da6c9dc149f.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/vendor/page-06449ee808b627aa.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/vendor-payments/page-fc5e9f707e33bbf7.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/amenities/page-4f12c329072d4a44.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/customer/page-ceb209aead4d3871.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/contact/page-8b1a4d6e5054f1a8.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/accounts/page-89f958cde25264d5.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/login/page-5af98da7bf7d80d6.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/models/page-947c1b2e37cfedde.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/7171-11a732ae7113e87c.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/payments/page-aa91a6c56222cdc6.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/tolls/page-c059c7562e74115e.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/5270-b3f5957e281e25a9.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/9995-a80a63ff16356907.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/fare-management/page-ca392350da50b31f.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /brand/urgent-taxis-logo.jpg
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/main-fd6f8edb6c714d36.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /brand/urgent-taxis-logo-transparent.png
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/services/page-d6724307ab95bfaa.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/whatsapp/[...module]/page-d45d812a4acad542.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/data-deletion/page-e15843139440475e.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/dashboard/page-1b721caeaafdb1d3.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/admin/loading-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/booking-policy/page-09387de4612276f2.js
+---
+
+--- 2026-12-14T16:08:29.091Z info
++ /_next/static/chunks/app/(public)/page-05662377aefe7fd5.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/commissions/page-4c946cd198d1b25f.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/driver/login/page-73820c205c99a58d.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/webpack-7e173c9bfe48a756.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/drivers/[id]/page-7a47107af6cb4680.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/(public)/booking-confirmation/[reference]/invoice/page-15858c7be77016b4.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/notifications/page-d0d463817911faed.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/visitor-intelligence/consents/page-36ee113fc35070f4.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/staff/page-22dc42d5a2697df4.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/settings/page-1c8e324fc188a05c.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/(public)/local-rentals/page-5f9aaf28ef6894db.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/ezH_bnJdCdbqoBVSsu676/_buildManifest.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/(public)/airport-transfers/page-306cf509cc4a8c90.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/business-overview/page-b5783d229d1b2c70.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/768-45d6c7de3e880c98.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/vendors/page-6b0f71283bade522.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/customers/page-3612d7ebbecf6a3f.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/layout-8398c55f790c6b06.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/driver/page-fb812b82f5fe8871.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/57-64ee9c4a306c1f7b.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/admin/recoveries/page-2e5e5af2883de300.js
+---
+
+--- 2026-12-14T16:08:29.092Z info
++ /_next/static/chunks/app/(public)/reviews/page-6259e78f2b4252d2.js
+---
+
+--- 2026-12-14T16:08:29.093Z info
+   (truncating changed assets log, set `WRANGLER_LOG=debug` environment variable to see full diff)
+---
+
+--- 2026-12-14T16:08:29.131Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/assets/upload?base64=true
+---
+
+--- 2026-12-14T16:08:29.131Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.131Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.131Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.131Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:29.136Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/assets/upload?base64=true
+---
+
+--- 2026-12-14T16:08:29.136Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.136Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.136Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.136Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:29.148Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/assets/upload?base64=true
+---
+
+--- 2026-12-14T16:08:29.148Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.148Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.148Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:29.148Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+-- START CF API RESPONSE: Accepted 202
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:32.316Z info
+Uploaded 36 of 108 assets
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/ezH_bnJdCdbqoBVSsu676/_ssgManifest.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/tour-packages/page-d3230c5d0445d05e.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/next/dist/client/components/builtin/global-error-a0a87fbb5e583f47.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/cms/page-5bac2b6c6f31aec9.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/main-app-a35112a499ec6522.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/taxi-service/page-df992f24ace23bb7.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/fleet/[categorySlug]/page-55f60b77167d3f1d.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/visitor-intelligence/abandoned/page-f0581e58e742b6cf.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/routes/page-75c89ee03dfa5c54.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/vendor/login/page-40181928ea946afa.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/branches/page-61e8c4b07205a80c.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/analytics/page-0bac6cf791f658a7.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/840.22985fdd7eb961d2.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/booking-confirmation/[reference]/page-a732c37d13adb913.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/bookings/[id]/page-ee73d20cb97b70d6.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/payments/youpi-test/page-ffbf8380f9175591.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/5358-f85af2776d84ec72.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/3597-7d470e970dfa071e.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/airport-transfers/[slug]/page-562c2da6c9dc149f.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/vendor/page-06449ee808b627aa.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/vendor-payments/page-fc5e9f707e33bbf7.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/amenities/page-4f12c329072d4a44.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/customer/page-ceb209aead4d3871.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/(public)/contact/page-8b1a4d6e5054f1a8.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/accounts/page-89f958cde25264d5.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/login/page-5af98da7bf7d80d6.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/models/page-947c1b2e37cfedde.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/7171-11a732ae7113e87c.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/payments/page-aa91a6c56222cdc6.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/tolls/page-c059c7562e74115e.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/5270-b3f5957e281e25a9.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/9995-a80a63ff16356907.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/app/admin/fare-management/page-ca392350da50b31f.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /brand/urgent-taxis-logo.jpg
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /_next/static/chunks/main-fd6f8edb6c714d36.js
+---
+
+--- 2026-12-14T16:08:32.316Z debug
+✨ /brand/urgent-taxis-logo-transparent.png
+---
+
+--- 2026-12-14T16:08:33.772Z debug
+-- START CF API RESPONSE: Accepted 202
+---
+
+--- 2026-12-14T16:08:33.772Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:33.772Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:33.772Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:33.772Z info
+Uploaded 72 of 108 assets
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /BUILD_ID
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/tour-packages/[slug]/page-720359029c2bbfb1.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/whatsapp/page-6d13b8e6327df928.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/fleet/page-baa9160fdbc1a382.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/taxi-service/[locality]/page-95e013b56261c612.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/invoices/[id]/page-9c098a8e4b2f1d8e.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/about/page-740274ccb576ed0b.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/visitor-intelligence/interests/page-977f1dbe368441dc.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/layout-706f59725aeb9d8f.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/customer/login/page-e2f92ade8b13ee57.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/data-ops/page-ba134bdeebda835d.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/not-found-945dde2274482bdb.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/customers/[id]/page-a28ec3d9623854c5.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/reconciliation/page-6f5a94d34222f629.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/reminders/page-391dd070d680ae5a.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/profitability/page-cc62c907ca1e64c4.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/2482.e4d2dcafa435447f.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/drivers/page-6270ea9cdc27c6fd.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/blog/[slug]/page-8e01c166bb88cf2e.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/reports/page-5fa2ed581f3b068a.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/driver-operations/page-d600c2beba437a85.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/visitor-intelligence/campaigns/page-a9e1224c392430a4.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/vendor-hub/page-73bc3b9ddfde967a.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/categories/page-464155f74c1fe550.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/pricing/simulator/page-9faf509c169ee754.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/variants/page-21c7dcc8b1ad12cd.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/pricing/surge/page-d049fb816f196af3.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/bookings/page-5bc11d329a329d7e.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/payment/page-9a9dad0b4174328d.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/fleet/page-d281b4836f8cbd51.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/3946-75a7ed55e90b2b2c.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/admin/pricing/page-d5092a899cd03589.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/8770-c24849157a8e286b.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/cabs/page-1c65066df98cd05c.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/app/(public)/routes/[slug]/page-9fe5092c78ef3df2.js
+---
+
+--- 2026-12-14T16:08:33.773Z debug
+✨ /_next/static/chunks/6779-dd7804b87f73ab7a.js
+---
+
+--- 2026-12-14T16:08:34.108Z debug
+-- START CF API RESPONSE: Created 201
+---
+
+--- 2026-12-14T16:08:34.108Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:34.108Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:34.108Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:34.109Z info
+Uploaded 108 of 108 assets
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/services/page-d6724307ab95bfaa.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/whatsapp/[...module]/page-d45d812a4acad542.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/data-deletion/page-e15843139440475e.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/dashboard/page-1b721caeaafdb1d3.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/loading-d407dc0e78f8f84a.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/booking-policy/page-09387de4612276f2.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/page-05662377aefe7fd5.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/commissions/page-4c946cd198d1b25f.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/driver/login/page-73820c205c99a58d.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/webpack-7e173c9bfe48a756.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/drivers/[id]/page-7a47107af6cb4680.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/booking-confirmation/[reference]/invoice/page-15858c7be77016b4.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/notifications/page-d0d463817911faed.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/visitor-intelligence/consents/page-36ee113fc35070f4.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/staff/page-22dc42d5a2697df4.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/settings/page-1c8e324fc188a05c.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/local-rentals/page-5f9aaf28ef6894db.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/ezH_bnJdCdbqoBVSsu676/_buildManifest.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/airport-transfers/page-306cf509cc4a8c90.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/business-overview/page-b5783d229d1b2c70.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/768-45d6c7de3e880c98.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/vendors/page-6b0f71283bade522.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/customers/page-3612d7ebbecf6a3f.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/layout-8398c55f790c6b06.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/driver/page-fb812b82f5fe8871.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/57-64ee9c4a306c1f7b.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/recoveries/page-2e5e5af2883de300.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/reviews/page-6259e78f2b4252d2.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/5474-eba59c4fae98d810.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/9439-ef6771761da7f9c7.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/5574-292af8ba3ca9036c.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/admin/invoices/page-808660e3b75192e8.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/5535-134f6fe23919ab70.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/app/(public)/checkout/page-3ea98d41ce2b92a3.js
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/css/2aa72021b4cbf533.css
+---
+
+--- 2026-12-14T16:08:34.109Z debug
+✨ /_next/static/chunks/6782-6c32e4a4056d49c6.js
+---
+
+--- 2026-12-14T16:08:34.109Z log
+✨ Success! Uploaded 108 files (297 already uploaded) (5.01 sec)
+
+---
+
+--- 2026-12-14T16:08:34.570Z log
+Total Upload: 23474.22 KiB / gzip: 3802.01 KiB
+---
+
+--- 2026-12-14T16:08:34.576Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/settings
+---
+
+--- 2026-12-14T16:08:34.576Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:34.576Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:34.576Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:34.576Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:35.737Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:35.737Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:35.737Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:35.737Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:35.764Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/versions
+---
+
+--- 2026-12-14T16:08:35.764Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:35.765Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:35.765Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:35.765Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:47.715Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:47.715Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:47.715Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:47.715Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:47.720Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/deployments
+---
+
+--- 2026-12-14T16:08:47.720Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:47.720Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:47.720Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:47.720Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:48.873Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:48.873Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:48.873Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:48.873Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:48.876Z debug
+-- START CF API REQUEST: PATCH https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/script-settings
+---
+
+--- 2026-12-14T16:08:48.876Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:48.876Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:48.876Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:48.876Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:50.110Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:50.110Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:50.110Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:50.110Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:50.111Z log
+Worker Startup Time: 14 ms
+---
+
+--- 2026-12-14T16:08:50.112Z log
+Your Worker has access to the following bindings:
+---
+
+--- 2026-12-14T16:08:50.113Z log
+Binding                                                 Resource                  
+---
+
+--- 2026-12-14T16:08:50.113Z log
+env.WACRM_WORKER (urgent-taxis-wacrm)                   Worker                    
+---
+
+--- 2026-12-14T16:08:50.113Z log
+env.ASSETS                                              Assets                    
+---
+
+--- 2026-12-14T16:08:50.113Z log
+env.WACRM_USE_SERVICE_BINDING ("1")                     Environment Variable      
+---
+
+--- 2026-12-14T16:08:50.113Z log
+
+---
+
+--- 2026-12-14T16:08:50.113Z log
+Uploaded urgenttaxis-production (24.48 sec)
+---
+
+--- 2026-12-14T16:08:50.120Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/workers/urgenttaxis-production
+---
+
+--- 2026-12-14T16:08:50.120Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:50.120Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:50.120Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:50.120Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:51.438Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:51.438Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:51.438Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:51.438Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:51.442Z debug
+-- START CF API REQUEST: POST https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/subdomain
+---
+
+--- 2026-12-14T16:08:51.442Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:51.442Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:51.442Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:51.442Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:52.332Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:52.332Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.332Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.332Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:52.338Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/zones
+---
+
+--- 2026-12-14T16:08:52.338Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.338Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.338Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.338Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:52.882Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:52.882Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.882Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.882Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:52.885Z debug
+-- START CF API REQUEST: GET https://api.cloudflare.com/client/v4/zones/d1cb016860ac4cfb197a054a48054aae/workers/routes
+---
+
+--- 2026-12-14T16:08:52.885Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.885Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.885Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:52.885Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:53.797Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:53.797Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:53.797Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:53.797Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:53.803Z debug
+-- START CF API REQUEST: PUT https://api.cloudflare.com/client/v4/accounts/e829bf3ff7a5853671deaf86d07f67b9/workers/scripts/urgenttaxis-production/routes
+---
+
+--- 2026-12-14T16:08:53.803Z debug
+QUERY STRING: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:53.803Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:53.803Z debug
+INIT: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:53.803Z debug
+-- END CF API REQUEST
+---
+
+--- 2026-12-14T16:08:55.082Z debug
+-- START CF API RESPONSE: OK 200
+---
+
+--- 2026-12-14T16:08:55.082Z debug
+HEADERS: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:55.082Z debug
+RESPONSE: omitted; set WRANGLER_LOG_SANITIZE=false to include sanitized data
+---
+
+--- 2026-12-14T16:08:55.082Z debug
+-- END CF API RESPONSE
+---
+
+--- 2026-12-14T16:08:55.082Z log
+Deployed urgenttaxis-production triggers (4.97 sec)
+---
+
+--- 2026-12-14T16:08:55.083Z log
+  urgenttaxis.com/* (zone name: urgenttaxis.com)
+---
+
+--- 2026-12-14T16:08:55.083Z log
+  www.urgenttaxis.com/* (zone name: urgenttaxis.com)
+---
+
+--- 2026-12-14T16:08:55.083Z log
+Current Version ID: 09fb29f4-67f7-4112-bfb2-681cc281af8e
+---
+
+--- 2026-12-14T16:08:55.091Z debug
+Metrics dispatcher: Posting data {"deviceId":"5daff7db-6a37-48ad-8de9-7f80776671e3","event":"deploy worker script","timestamp":1797264535091,"properties":{"amplitude_session_id":1797264535083,"amplitude_event_id":0,"wranglerVersion":"4.171.0","wranglerMajorVersion":4,"wranglerMinorVersion":171,"wranglerPatchVersion":0,"osPlatform":"Windows","osVersion":"Windows 11 Home Single Language","nodeVersion":26,"packageManager":"npm","isFirstUsage":false,"configFileType":"none","isCI":false,"isPagesCI":false,"isWorkersCI":false,"isInteractive":false,"hasAssets":false,"agent":"antigravity","category":"Workers","os":"win32:x64","usesTypeScript":true,"durationMs":55378,"assetUploadDurationMs":5015,"assetUploadIsBulk":true,"assetUploadFileCount":108,"assetUploadTotalBytes":4920920,"currentAgentSkillsInstalled":null}}
+---
+
+--- 2026-12-14T16:08:55.098Z debug
+Metrics dispatcher: Posting data {"deviceId":"5daff7db-6a37-48ad-8de9-7f80776671e3","event":"wrangler command completed","timestamp":1797264535098,"properties":{"amplitude_session_id":1797264476327,"amplitude_event_id":1,"wranglerVersion":"4.171.0","wranglerMajorVersion":4,"wranglerMinorVersion":171,"wranglerPatchVersion":0,"osPlatform":"Windows","osVersion":"Windows 11 Home Single Language","nodeVersion":26,"packageManager":"npm","isFirstUsage":false,"configFileType":"jsonc","isCI":false,"isPagesCI":false,"isWorkersCI":false,"isInteractive":false,"hasAssets":true,"agent":"antigravity","argsUsed":["c","config"],"argsCombination":"c, config","sanitizedCommand":"deploy","sanitizedArgs":{"path":null},"durationMs":58881,"currentAgentSkillsInstalled":null}}
+---

@@ -39,9 +39,9 @@ export function constructMetadata({
   ogImage = '/logo.jpg',
   keywords,
 }: ConstructMetadataProps = {}): Metadata {
-  // Enforce title: if title is provided, do NOT append brand here because Next.js template (%s | Urgent Taxis) handles it.
-  // If title is not provided, use default brand title.
-  const pageTitle = title || `${SITE_CONFIG.name} - Outstation Cabs & Airport Transfers`;
+  // Enforce title: strip any redundant trailing brand suffix (" | Urgent Taxis") since Next.js template (%s | Urgent Taxis) in layout.tsx appends it
+  const cleanTitle = title ? title.replace(/\s*\|\s*Urgent\s+Taxis\s*$/i, '').trim() : `${SITE_CONFIG.name} - Outstation Cabs & Airport Transfers`;
+  const pageTitle = cleanTitle;
   
   // Truncate description to 155 chars if needed for search engines
   const trimmedDescription = description.length > 155 ? `${description.slice(0, 152).trim()}...` : description;
@@ -126,10 +126,28 @@ export function generateLocalBusinessSchema() {
       postalCode: BUSINESS_CONFIG.headOffice.postalCode,
       addressCountry: BUSINESS_CONFIG.headOffice.country,
     },
-    areaServed: BUSINESS_CONFIG.serviceAreas.map((area) => ({
-      '@type': 'City',
-      name: area,
-    })),
+    areaServed: [
+      ...BUSINESS_CONFIG.serviceAreas.map((area) => ({
+        '@type': 'City',
+        name: area,
+      })),
+      {
+        '@type': 'GeoCircle',
+        geoMidpoint: {
+          '@type': 'GeoCoordinates',
+          latitude: 28.6692,
+          longitude: 77.4538,
+        },
+        geoRadius: '600000',
+      },
+    ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: BUSINESS_CONFIG.phone.primaryRaw,
+      contactType: 'reservations',
+      areaServed: 'IN',
+      availableLanguage: ['English', 'Hindi'],
+    },
     termsOfService: `${BUSINESS_CONFIG.canonicalDomain}/terms`,
     ...(sameAsProfiles.length > 0 ? { sameAs: sameAsProfiles } : {}),
   };

@@ -17,7 +17,7 @@ import { generateWhatsAppLink } from '@/lib/whatsapp';
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export const metadata = constructMetadata({
-  title: 'Airport Taxi Transfer Service | IGI Airport Delhi Cabs',
+  title: 'Airport Taxi Transfers - IGI Delhi Airport Cabs',
   description: 'Book reliable airport taxi transfers to and from IGI Airport Delhi (Terminal 3 / Terminal 1) and Noida International Airport with doorstep pickup and fixed zone rates.',
   canonicalPath: '/airport-transfers',
 });
@@ -76,7 +76,7 @@ export default async function AirportTransfersPage() {
     },
     {
       question: 'Are airport entry fees and toll charges included in the fare?',
-      answer: 'Airport entry fees, parking charges, and toll taxes are excluded from the base transfer fare and are payable at actuals, unless explicitly specified as included in your quotation DTO.',
+      answer: 'Applicable highway tolls and state/border taxes are included and itemized in your airport transfer quotation; airport terminal parking charges, if any, are payable at actuals unless specified.',
     },
     {
       question: 'What happens if my flight is delayed?',

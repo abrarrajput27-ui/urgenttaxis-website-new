@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function DocumentUploadForm({ bookingReference }: { bookingReference: string }) {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [docType, setDocType] = useState('AADHAAR');
   const [isUploading, setIsUploading] = useState(false);
@@ -36,6 +38,7 @@ export default function DocumentUploadForm({ bookingReference }: { bookingRefere
       if (data.success) {
         setUploadStatus({ success: true, message: 'Document uploaded successfully. Thank you!' });
         setFile(null); // Reset form
+        router.refresh();
       } else {
         setUploadStatus({ success: false, message: data.message || 'Failed to upload document.' });
       }
@@ -73,6 +76,8 @@ export default function DocumentUploadForm({ bookingReference }: { bookingRefere
             <option value="AADHAAR">Aadhaar Card</option>
             <option value="PAN">PAN Card</option>
             <option value="PASSPORT">Passport</option>
+            <option value="DRIVING_LICENSE">Driving License</option>
+            <option value="VOTER_ID">Voter ID</option>
           </select>
         </div>
 

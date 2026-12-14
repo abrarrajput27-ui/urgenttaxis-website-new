@@ -1,8 +1,6 @@
-import { getPublicSupabaseClient } from '@/lib/supabase/static-public';
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Link from 'next/link';
-import masterRoutesData from '@/lib/data/processed-master-routes.json';
 import verifiedRoutesData from '@/lib/data/verified-routes.json';
 import { resolveOneWayFare } from '@/lib/pricing';
 import { getLocationState } from '@/lib/location-authority';
@@ -12,62 +10,12 @@ import DirectBookingComparison from '@/components/public/DirectBookingComparison
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export const metadata = constructMetadata({
-  title: 'Outstation Taxi Routes & Intercity Cabs Directory',
-  description: 'Explore verified outstation cab routes from Delhi NCR to Agra, Haridwar, Jaipur, Dehradun, Haldwani, Nainital, and popular North India destinations with transparent pricing.',
+  title: 'Outstation Taxi Routes from Delhi NCR',
+  description: 'Book outstation taxis from Delhi NCR to Agra, Haridwar, Jaipur, Dehradun, Haldwani, Nainital and more. Compare route fares and one-way or round-trip cab options.',
   canonicalPath: '/routes',
 });
 
-function generateSlug(originName: string, destName: string): string {
-  return `${originName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${destName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
-}
-
 export default async function RoutesDirectoryPage() {
-  const supabase = getPublicSupabaseClient();
-
-  const { data: dbRoutes } = await supabase
-    .from('routes')
-    .select('*, origin:locations!routes_origin_location_id_fkey(*), destination:locations!routes_destination_location_id_fkey(*)')
-    .eq('is_active', true)
-    .order('created_at', { ascending: false });
-
-  // Consolidate DB routes and 502 master routes into one unified unique list
-  const routeMap = new Map();
-
-  // Add DB routes first
-  if (dbRoutes) {
-    dbRoutes.forEach((r) => {
-      const originName = r.origin?.name || 'Origin';
-      const destName = r.destination?.name || 'Destination';
-      const slug = generateSlug(originName, destName);
-      routeMap.set(slug, {
-        id: r.id,
-        slug,
-        originName,
-        destName,
-        distanceKm: r.estimated_distance_km,
-        durationText: r.estimated_duration_minutes ? `${Math.floor(r.estimated_duration_minutes / 60)} hrs ${r.estimated_duration_minutes % 60} mins` : 'Flexible',
-        sedanFare: 'From ₹11/KM',
-      });
-    });
-  }
-
-  // Add master routes from legacy consolidation
-  masterRoutesData.forEach((mr) => {
-    if (!routeMap.has(mr.slug)) {
-      routeMap.set(mr.slug, {
-        id: mr.id,
-        slug: mr.slug,
-        originName: mr.originName,
-        destName: mr.destName,
-        distanceKm: mr.estimated_distance_km,
-        durationText: mr.durationText,
-        sedanFare: `Starting ₹${mr.sedanFare}`,
-      });
-    }
-  });
-
-  const allRoutes = Array.from(routeMap.values());
-
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Outstation Routes' },

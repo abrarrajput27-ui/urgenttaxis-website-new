@@ -13,15 +13,46 @@ export default function HeroVideoBackground() {
   const [loadVideo, setLoadVideo] = useState(false);
 
   useEffect(() => {
-    // Only load background video on desktop viewports after page is fully idle
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      if ('requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(() => setLoadVideo(true), { timeout: 2500 });
-        return () => (window as any).cancelIdleCallback(handle);
-      } else {
-        const timer = setTimeout(() => setLoadVideo(true), 1500);
-        return () => clearTimeout(timer);
-      }
+    if (typeof window === 'undefined') return;
+    // Strictly disable video on mobile viewports (<1024px), reduced motion, or data saver
+    const isMobile = window.innerWidth < 1024;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isDataSaver = (navigator as any).connection?.saveData === true;
+
+    if (isMobile || prefersReducedMotion || isDataSaver) {
+      return;
+    }
+
+    let loaded = false;
+    const trigger = () => {
+      if (loaded) return;
+      loaded = true;
+      setLoadVideo(true);
+      window.removeEventListener('pointerdown', trigger);
+      window.removeEventListener('scroll', trigger);
+      window.removeEventListener('keydown', trigger);
+    };
+
+    window.addEventListener('pointerdown', trigger, { passive: true, once: true });
+    window.addEventListener('scroll', trigger, { passive: true, once: true });
+    window.addEventListener('keydown', trigger, { passive: true, once: true });
+
+    if ('requestIdleCallback' in window) {
+      const handle = (window as any).requestIdleCallback(trigger, { timeout: 6500 });
+      return () => {
+        (window as any).cancelIdleCallback(handle);
+        window.removeEventListener('pointerdown', trigger);
+        window.removeEventListener('scroll', trigger);
+        window.removeEventListener('keydown', trigger);
+      };
+    } else {
+      const timer = setTimeout(trigger, 6000);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('pointerdown', trigger);
+        window.removeEventListener('scroll', trigger);
+        window.removeEventListener('keydown', trigger);
+      };
     }
   }, []);
 
@@ -45,6 +76,7 @@ export default function HeroVideoBackground() {
           loop
           muted
           playsInline
+          preload="none"
           className="absolute inset-0 w-full h-full object-cover z-0 transition-opacity duration-1000 animate-in fade-in"
         >
           <source src="/hero-video.mp4" type="video/mp4" />

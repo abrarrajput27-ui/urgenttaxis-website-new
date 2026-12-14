@@ -34,17 +34,26 @@ type GTagEvent = {
  * Safe event dispatcher that checks window.gtag existence before firing.
  */
 export const trackEvent = ({ action, category, label, value, ...customParams }: GTagEvent) => {
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    try {
+  if (typeof window === 'undefined') return;
+  try {
+    if ((window as any).gtag) {
       (window as any).gtag('event', action, {
         event_category: category,
         event_label: label,
         value: value,
         ...customParams,
       });
-    } catch (err) {
-      console.warn('[Analytics] Failed to dispatch event:', action, err);
+    } else if (Array.isArray((window as any).dataLayer)) {
+      (window as any).dataLayer.push({
+        event: action,
+        event_category: category,
+        event_label: label,
+        value: value,
+        ...customParams,
+      });
     }
+  } catch (err) {
+    console.warn('[Analytics] Failed to dispatch event:', action, err);
   }
 };
 
@@ -94,6 +103,39 @@ export const trackFareSearchCompleted = (
   });
 };
 
+const trackedBookingRefs = new Set<string>();
+
+function isBookingAlreadyTracked(bookingReference?: string): boolean {
+  if (!bookingReference) return false;
+  if (trackedBookingRefs.has(bookingReference)) return true;
+  if (typeof window !== 'undefined') {
+    const key = `ga4_tracked_${bookingReference}`;
+    try {
+      if (window.sessionStorage?.getItem(key) || window.localStorage?.getItem(key)) {
+        trackedBookingRefs.add(bookingReference);
+        return true;
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }
+  return false;
+}
+
+function markBookingTracked(bookingReference?: string) {
+  if (!bookingReference) return;
+  trackedBookingRefs.add(bookingReference);
+  if (typeof window !== 'undefined') {
+    const key = `ga4_tracked_${bookingReference}`;
+    try {
+      window.sessionStorage?.setItem(key, 'true');
+      window.localStorage?.setItem(key, 'true');
+    } catch {
+      // Ignore storage quota/privacy restrictions
+    }
+  }
+}
+
 /**
  * 4. Booking Completed
  * Core revenue conversion: Reservation request confirmed by backend API
@@ -105,8 +147,12 @@ export const trackBookingCompleted = (
   estimatedFareInr: number,
   tripType: string,
   originCity?: string,
-  destinationCity?: string
+  destinationCity?: string,
+  bookingReference?: string
 ) => {
+  if (isBookingAlreadyTracked(bookingReference)) return;
+  markBookingTracked(bookingReference);
+
   trackEvent({
     action: 'booking_completed',
     category: 'Conversion',

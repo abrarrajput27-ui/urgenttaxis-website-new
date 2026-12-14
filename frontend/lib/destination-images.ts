@@ -54,7 +54,7 @@ export const DESTINATION_IMAGE_MAP: Record<string, string> = {
   kotdwar: '/destinations/kotdwar.webp',
   lansdowne: '/destinations/lansdowne.webp',
   pauri: '/destinations/pauri.webp',
-  'srinagar-garhwal': '/destinations/devprayag.webp',
+  'srinagar-garhwal': '/destinations/srinagar-garhwal.webp',
   devprayag: '/destinations/devprayag.webp',
   rudraprayag: '/destinations/rudraprayag.webp',
   karnaprayag: '/destinations/rudraprayag.webp',
@@ -313,6 +313,7 @@ export const DESTINATION_IMAGE_MAP: Record<string, string> = {
   banihal: '/destinations/srinagar.webp',
   anantnag: '/destinations/srinagar.webp',
   srinagar: '/destinations/srinagar.webp',
+  'srinagar-jammu-kashmir': '/destinations/srinagar.webp',
   gulmarg: '/destinations/srinagar.webp',
   pahalgam: '/destinations/srinagar.webp',
   sonamarg: '/destinations/srinagar.webp',
@@ -386,7 +387,7 @@ export const DESTINATION_IMAGE_MAP: Record<string, string> = {
   'darbhanga-airport': '/destinations/darbhanga.webp',
   rajgir: '/destinations/rajgir.webp',
   nalanda: '/destinations/nalanda.webp',
-  vaishali: '/destinations/rajgir.webp',
+  'vaishali-bihar': '/destinations/vaishali-bihar.webp',
   purnia: '/destinations/patna.webp',
   begusarai: '/destinations/patna.webp',
   chhapra: '/destinations/patna.webp',
@@ -433,7 +434,7 @@ export const DESTINATION_IMAGE_MAP: Record<string, string> = {
   vadodara: '/destinations/vadodara.webp',
   rajkot: '/destinations/ahmedabad.webp',
   somnath: '/destinations/ujjain.webp',
-  dwarka: '/destinations/ujjain.webp',
+  'dwarka-gujarat': '/destinations/dwarka-gujarat.webp',
   kolkata: '/destinations/kolkata.webp',
   'kolkata-airport': '/destinations/kolkata.webp',
   'kolkata-park-street': '/destinations/kolkata.webp',
@@ -464,11 +465,14 @@ export const DESTINATION_IMAGE_MAP: Record<string, string> = {
   indirapuram: '/destinations/ghaziabad.webp',
   vasundhara: '/destinations/ghaziabad.webp',
   vaishali: '/destinations/ghaziabad.webp',
+  'vaishali-ghaziabad': '/destinations/ghaziabad.webp',
   'crossings-republik': '/destinations/ghaziabad.webp',
   'raj-nagar-ext': '/destinations/ghaziabad.webp',
   'masuri-hq': '/destinations/ghaziabad.webp',
   'new-delhi': '/destinations/delhi.webp',
   'connaught-place': '/destinations/delhi.webp',
+  'dwarka-delhi': '/destinations/delhi.webp',
+  dwarka: '/destinations/delhi.webp',
   'south-delhi': '/destinations/delhi.webp',
   'west-delhi': '/destinations/delhi.webp',
   'north-delhi': '/destinations/delhi.webp',
@@ -591,7 +595,15 @@ const STATE_IMAGE_POOLS: Record<string, string[]> = {
     '/destinations/mumbai.webp', '/destinations/pune.webp'
   ],
   west_bengal: [
-    '/destinations/kolkata.webp'
+    '/destinations/kolkata.webp', '/destinations/darjeeling.webp', '/destinations/siliguri.webp'
+  ],
+  sikkim_northeast: [
+    '/destinations/darjeeling.webp', '/destinations/siliguri.webp', '/destinations/gangotri.webp',
+    '/destinations/chopta.webp'
+  ],
+  south_india: [
+    '/destinations/goa.webp', '/destinations/mumbai.webp', '/destinations/pune.webp',
+    '/destinations/ujjain.webp'
   ],
   other: [
     '/destinations/mumbai.webp', '/destinations/pune.webp', '/destinations/ahmedabad.webp',
@@ -631,9 +643,12 @@ export function getDestinationImage(cityName: string, stateNameOrContext?: strin
     return DESTINATION_IMAGE_MAP[cleanSlug];
   }
 
-  // 3. Substring match for compound names
+  // 3. Whole-token match for compound names (prevents short keys like "aau"/"alipur" matching unrelated cities)
   for (const [key, path] of Object.entries(DESTINATION_IMAGE_MAP)) {
-    if (slug.includes(key) || key.includes(slug) || cleanSlug.includes(key) || key.includes(cleanSlug)) {
+    if (key.length < 4) continue;
+    const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const boundary = new RegExp(`(?:^|-)${escaped}(?:-|$)`);
+    if (boundary.test(slug) || boundary.test(cleanSlug)) {
       return path;
     }
   }
@@ -642,8 +657,14 @@ export function getDestinationImage(cityName: string, stateNameOrContext?: strin
   const state = (stateNameOrContext || '').toLowerCase();
   const rawLower = raw.toLowerCase();
 
-  let pool = STATE_IMAGE_POOLS.delhi;
-  if (state.includes('bihar') || rawLower.includes('bihar')) {
+  let pool = STATE_IMAGE_POOLS.other;
+  if (state.includes('delhi') || state.includes('ncr')) {
+    pool = STATE_IMAGE_POOLS.delhi;
+  } else if (state.includes('sikkim') || state.includes('tripura') || state.includes('assam') || state.includes('meghalaya') || state.includes('arunachal') || state.includes('manipur') || state.includes('mizoram') || state.includes('nagaland')) {
+    pool = STATE_IMAGE_POOLS.sikkim_northeast;
+  } else if (state.includes('puducherry') || state.includes('tamil nadu') || state.includes('telangana') || state.includes('andhra') || state.includes('karnataka') || state.includes('kerala') || state.includes('lakshadweep') || state.includes('andaman')) {
+    pool = STATE_IMAGE_POOLS.south_india;
+  } else if (state.includes('bihar') || rawLower.includes('bihar')) {
     pool = STATE_IMAGE_POOLS.bihar;
   } else if (state.includes('goa') || rawLower.includes('goa')) {
     pool = STATE_IMAGE_POOLS.goa;

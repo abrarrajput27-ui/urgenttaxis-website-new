@@ -1,8 +1,8 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Chardham Yatra Taxi Services | Urgent Taxis',
+  title: 'Chardham Yatra Cab Booking - Kedarnath & Badrinath',
   description: 'Book reliable cabs and tempo travellers for Chardham Yatra. Verified hill drivers for Kedarnath, Badrinath, Gangotri, and Yamunotri.',
   canonicalPath: '/chardham-yatra',
 });
@@ -10,6 +10,7 @@ export const metadata = constructMetadata({
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export default function ChardhamYatraPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Chardham Yatra' },
@@ -17,6 +18,10 @@ export default function ChardhamYatraPage() {
 
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
       </div>

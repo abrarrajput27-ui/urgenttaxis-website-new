@@ -63,23 +63,31 @@ export async function generateMetadata({ params }: DynamicCategoryPageProps) {
   }
 
   return constructMetadata({
-    title: `${category.name} Cab Booking | Outstation & Airport Taxi`,
+    title: `${category.name} Cab Booking - Outstation & Airport Taxi`,
     description: `Book reliable ${category.name} taxis for outstation trips, airport transfers, and local rentals. Transparent per-KM pricing and verified chauffeurs.`,
     canonicalPath: `/fleet/${resolvedParams.categorySlug}`,
   });
 }
 
 export async function generateStaticParams() {
-  const supabase = getPublicSupabaseClient();
-  const { data: categories } = await supabase
-    .from('vehicle_categories')
-    .select('*')
-    .eq('is_active', true);
+  try {
+    const supabase = getPublicSupabaseClient();
+    const { data: categories } = await supabase
+      .from('vehicle_categories')
+      .select('*')
+      .eq('is_active', true);
 
-  if (!categories) return [];
+    if (categories && categories.length > 0) {
+      return categories.map((c) => ({
+        categorySlug: c.slug || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
+      }));
+    }
+  } catch {
+    // Fall back to static categories during build
+  }
 
-  return categories.map((c) => ({
-    categorySlug: c.slug || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  return FALLBACK_CATEGORIES.map((c) => ({
+    categorySlug: c.slug || c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''),
   }));
 }
 
@@ -311,7 +319,9 @@ export default async function DynamicVehicleCategoryPage({ params }: DynamicCate
           {routes?.slice(0, 3).map((r) => {
             const originName = r.origin?.name || 'Origin';
             const destName = r.destination?.name || 'Destination';
-            const routeSlug = `${originName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${destName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
+            const oSlug = originName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const dSlug = destName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const routeSlug = `${oSlug}-to-${dSlug}-taxi`;
 
             return (
               <div key={r.id} className="bg-white border border-slate-200 p-6 rounded-2xl space-y-4 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
@@ -348,7 +358,7 @@ export default async function DynamicVehicleCategoryPage({ params }: DynamicCate
       {/* 10. Final CTA */}
       <section className="py-6 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center border-t border-slate-100">
         <div className="bg-gradient-to-r from-brand-blue to-brand-blue-light border border-slate-800 rounded-3xl p-10 space-y-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute inset-0 opacity-20 bg-[url('/hero-pattern.svg')] bg-center"></div>
+          <div className="absolute inset-0 opacity-20 bg-[url(/hero-pattern.svg)] bg-center"></div>
           <h2 className="text-3xl sm:text-4xl font-black text-white relative z-10">
             Book a {category.name} Cab Now
           </h2>

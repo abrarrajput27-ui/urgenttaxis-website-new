@@ -17,9 +17,9 @@ export default function PublicFooter() {
             <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none rounded-[2rem]" />
             
             <div className="relative z-20 space-y-1 lg:space-y-2 mt-2 lg:mt-0 lg:w-[65%] flex flex-col items-center justify-center">
-              <h3 className="text-white text-[22px] sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-center">
+              <h2 className="text-white text-[22px] sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight text-center">
                 Book your ride in just 2 clicks
-              </h3>
+              </h2>
               <p className="text-blue-100 text-[12px] sm:text-sm lg:text-base font-medium pb-2 lg:pb-0 text-center">
                 Get instant confirmation via WhatsApp
               </p>
@@ -107,9 +107,9 @@ export default function PublicFooter() {
 
           {/* Column 2: Quick Links */}
           <div className="space-y-4 col-span-1">
-            <h4 className="text-white font-bold text-[15px] tracking-wide uppercase">
+            <h3 className="text-white font-bold text-[15px] tracking-wide uppercase">
               Quick links
-            </h4>
+            </h3>
             <ul className="space-y-3 text-[13px] text-slate-400">
               <li><Link href="/" className="hover:text-white transition-colors block">Home</Link></li>
               <li><Link href="/about" className="hover:text-white transition-colors block">About Us</Link></li>
@@ -126,9 +126,9 @@ export default function PublicFooter() {
 
           {/* Column 3: Our Services */}
           <div className="space-y-4 col-span-1">
-            <h4 className="text-white font-bold text-[15px] tracking-wide uppercase">
+            <h3 className="text-white font-bold text-[15px] tracking-wide uppercase">
               Our services
-            </h4>
+            </h3>
             <ul className="space-y-3 text-[13px] text-slate-400">
               <li><Link href="/routes" className="hover:text-white transition-colors block">Outstation Cabs</Link></li>
               <li><Link href="/airport-transfers" className="hover:text-white transition-colors block">Airport Transfers</Link></li>
@@ -143,9 +143,9 @@ export default function PublicFooter() {
 
           {/* Column 4: Contact Us */}
           <div className="space-y-4 col-span-1">
-            <h4 className="text-white font-bold text-[15px] tracking-wide uppercase">
+            <h3 className="text-white font-bold text-[15px] tracking-wide uppercase">
               Contact Us
-            </h4>
+            </h3>
             <div className="space-y-3 text-[13px] text-slate-400">
               <div className="flex items-start gap-3">
                 <FaPhoneAlt className="text-emerald-500 mt-1 shrink-0" />

@@ -1,7 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['localhost', '127.0.0.1'],
+  ...(process.env.WACRM_USE_SERVICE_BINDING === '1' ? { output: 'standalone' } : {}),
   poweredByHeader: false,
   compress: true,
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'react-icons', 'date-fns'],
+  },
   images: {
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
@@ -10,6 +15,43 @@ const nextConfig = {
   },
   typescript: {
     ignoreBuildErrors: true,
+  },
+  async rewrites() {
+    if (process.env.WACRM_USE_SERVICE_BINDING === '1') {
+      return [];
+    }
+    const wacrmOrigin = (process.env.WACRM_INTERNAL_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
+    const wacrmApiPrefixes = [
+      'whatsapp',
+      'ai',
+      'account',
+      'automations',
+      'flows',
+      'quick-replies',
+      'contacts',
+      'invitations',
+      'v1',
+    ];
+    return [
+      {
+        source: '/wacrm-app',
+        destination: `${wacrmOrigin}/wacrm-app`,
+      },
+      {
+        source: '/wacrm-app/:path*',
+        destination: `${wacrmOrigin}/wacrm-app/:path*`,
+      },
+      ...wacrmApiPrefixes.flatMap((prefix) => [
+        {
+          source: `/api/${prefix}`,
+          destination: `${wacrmOrigin}/wacrm-app/api/${prefix}`,
+        },
+        {
+          source: `/api/${prefix}/:path*`,
+          destination: `${wacrmOrigin}/wacrm-app/api/${prefix}/:path*`,
+        },
+      ]),
+    ];
   },
   async headers() {
     return [
@@ -75,18 +117,6 @@ const nextConfig = {
         ],
       },
       {
-        source: '/:path*',
-        has: [
-          {
-            type: 'query',
-            key: 'wpg_token',
-          },
-        ],
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
-      {
         source: '/checkout',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -118,18 +148,6 @@ const nextConfig = {
       },
       {
         source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '([a-zA-Z0-9-]+\\.vercel\\.app)',
-          },
-        ],
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
-      {
-        source: '/:path*',
         headers: [
           { key: 'X-DNS-Prefetch-Control', value: 'on' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
@@ -143,18 +161,6 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // Vercel deployment domain canonical redirect to main domain
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '([a-zA-Z0-9-]+\\.vercel\\.app)',
-          },
-        ],
-        destination: 'https://www.urgenttaxis.in/:path*',
-        permanent: true,
-      },
       // 301 Permanent Redirects: Gurugram Airport (artificial route) -> Delhi Airport (Canonical IGI Airport)
       { source: '/routes/gurugram-airport-to-agra-taxi', destination: '/routes/delhi-airport-to-agra-taxi', permanent: true },
       { source: '/routes/gurugram-airport-to-mathura-taxi', destination: '/routes/delhi-airport-to-mathura-taxi', permanent: true },
@@ -198,6 +204,10 @@ const nextConfig = {
       { source: '/routes/delhi-to-lucknow', destination: '/routes/delhi-to-lucknow-taxi', permanent: true },
       { source: '/routes/delhi-to-ayodhya', destination: '/routes/delhi-to-ayodhya-taxi', permanent: true },
       { source: '/routes/delhi-to-varanasi', destination: '/routes/delhi-to-varanasi-taxi', permanent: true },
+
+      // Legacy / vanity 404 resolution: Delhi to Noida Taxi -> Canonical Noida Taxi Service Hub
+      { source: '/routes/delhi-to-noida-taxi', destination: '/taxi-service/noida', permanent: true },
+      { source: '/delhi-to-noida-taxi', destination: '/taxi-service/noida', permanent: true },
     ];
   },
 };

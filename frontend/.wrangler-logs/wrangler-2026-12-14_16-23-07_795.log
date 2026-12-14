@@ -1,0 +1,10 @@
+
+--- 2026-12-14T16:23:07.795Z debug
+🪵  Writing logs to "C:\Users\91859\Desktop\urgent-taxis-website\.release-worktree\frontend\.wrangler-logs\wrangler-2026-12-14_16-23-07_795.log"
+---
+
+--- 2026-12-14T16:23:07.795Z warn
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+---

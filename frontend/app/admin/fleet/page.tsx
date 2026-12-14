@@ -1,52 +1,40 @@
-import { supabaseServer } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
 import AdminShell from '@/components/admin/AdminShell';
+import { getAdminPageContext } from '@/lib/auth/admin-page';
 import FleetClient from './FleetClient';
 
+export const dynamic = 'force-dynamic';
+
 export default async function ActualFleetPage() {
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, currentUser } = await getAdminPageContext();
 
-  if (!user) {
-    redirect('/admin/login');
-  }
-
-  const { data: profile } = await supabase
-    .from('user_profiles')
-    .select('full_name')
-    .eq('id', user.id)
-    .single();
-
-  const { data: userRoles } = await supabase
-    .from('user_roles')
-    .select('roles(role_code)')
-    .eq('user_id', user.id);
-
-  const rolesList =
-    (userRoles as unknown as Array<{ roles: { role_code: string } | { role_code: string }[] | null }>)
-      ?.map((ur) => (Array.isArray(ur.roles) ? ur.roles[0]?.role_code : ur.roles?.role_code))
-      .filter((role): role is string => Boolean(role)) || [];
-
-  const { data: fleet } = await supabase
-    .from('actual_fleet')
-    .select('*, vehicle_variants(*, vehicle_models(*, vehicle_categories(*))), vendors(*), drivers(*)')
-    .order('created_at', { ascending: false });
-
-  const { data: variants } = await supabase
-    .from('vehicle_variants')
-    .select('*, vehicle_models(*, vehicle_categories(*))')
-    .eq('is_active', true)
-    .order('variant_name', { ascending: true });
-
-  const currentUser = {
-    email: user.email,
-    fullName: profile?.full_name || user.email?.split('@')[0],
-    roles: rolesList,
-  };
+  const [{ data: fleet }, { data: variants }, { data: vendors }, { data: drivers }] = await Promise.all([
+    supabase
+      .from('actual_fleet')
+      .select(`
+        id, variant_id, registration_number, chassis_number, vendor_id, default_driver_id, status, is_active, created_at, updated_at,
+        vehicle_variants ( id, variant_name, fuel_type, vehicle_models ( id, brand_name, model_name, vehicle_categories ( id, name ) ) ),
+        vendors ( id, company_name, phone ),
+        drivers ( id, full_name, phone ),
+        vehicle_documents ( id, document_type, file_url, expiry_date, is_verified, created_at )
+      `)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('vehicle_variants')
+      .select('id, variant_name, fuel_type, vehicle_models(id, brand_name, model_name, vehicle_categories(id, name))')
+      .eq('is_active', true)
+      .order('variant_name', { ascending: true }),
+    supabase.from('vendors').select('id, company_name, phone').eq('is_active', true).order('company_name'),
+    supabase.from('drivers').select('id, full_name, phone, vendor_id').eq('is_active', true).order('full_name'),
+  ]);
 
   return (
     <AdminShell user={currentUser}>
-      <FleetClient initialFleet={fleet || []} variants={variants || []} />
+      <FleetClient
+        initialFleet={fleet || []}
+        variants={variants || []}
+        vendors={vendors || []}
+        drivers={drivers || []}
+      />
     </AdminShell>
   );
 }

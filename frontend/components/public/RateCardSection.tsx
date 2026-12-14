@@ -83,7 +83,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
       seats: '12 Passengers',
       luggage: '8 Bags',
       roundTripRate: '₹24 - ₹26/km',
-      oneWayRate: 'Fixed Corridor',
+      oneWayRate: 'Starts from ₹24/km',
       minKmDay: '300 KM',
       driverAllowance: 'Included (Night: ₹500)',
       ac: 'Included',
@@ -93,7 +93,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
       seats: '16 Passengers',
       luggage: '12 Bags',
       roundTripRate: '₹26 - ₹28/km',
-      oneWayRate: 'Fixed Corridor',
+      oneWayRate: 'Starts from ₹24/km',
       minKmDay: '300 KM',
       driverAllowance: 'Included (Night: ₹500)',
       ac: 'Included',
@@ -103,7 +103,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
       seats: '20 Passengers',
       luggage: '15 Bags',
       roundTripRate: '₹28 - ₹30/km',
-      oneWayRate: 'Fixed Corridor',
+      oneWayRate: 'Starts from ₹24/km',
       minKmDay: '300 KM',
       driverAllowance: 'Included (Night: ₹500)',
       ac: 'Included',
@@ -113,7 +113,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
       seats: '26 Passengers',
       luggage: '20 Bags',
       roundTripRate: '₹32 - ₹34/km',
-      oneWayRate: 'Fixed Corridor',
+      oneWayRate: 'Starts from ₹24/km',
       minKmDay: '300 KM',
       driverAllowance: 'Included (Night: ₹500)',
       ac: 'Included',
@@ -123,7 +123,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
       seats: '12-16 Passengers',
       luggage: '15 Bags',
       roundTripRate: '₹34 - ₹38/km',
-      oneWayRate: 'Fixed Corridor',
+      oneWayRate: 'Starts from ₹24/km',
       minKmDay: '300 KM',
       driverAllowance: 'Included (Night: ₹600)',
       ac: 'Included',
@@ -354,7 +354,7 @@ export default function RateCardSection({ id = 'rate-card', className = '' }: Ra
             <div className="p-4 sm:p-6 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
                 <h3 className="text-base sm:text-lg font-black text-slate-900">
-                  Delhi IGI Airport (T1, T2, T3) Fixed Transfer Corridors
+                  Delhi IGI Airport (T1, T2, T3) Starting Transfer Fares
                 </h3>
                 <p className="text-xs text-slate-500 font-medium">
                   Doorstep pickup or airport flight arrival pickup with 60 minutes complimentary waiting time.

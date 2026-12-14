@@ -22,6 +22,8 @@ import { getRouteSpecificFAQs, getCommonBookingFAQs } from '@/lib/faqs/faq-gener
 import { getDestinationImage } from '@/lib/destination-images';
 import { getLocationState, formatLocationWithState } from '@/lib/location-authority';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
+import { calculateAuthoritativeFare } from '@/lib/pricing/master-fare-engine';
 import { FaRoad, FaArrowRight, FaShieldAlt, FaUserCheck, FaHeadset, FaCheckCircle, FaCar } from 'react-icons/fa';
 
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
@@ -33,7 +35,9 @@ interface DynamicRoutePageProps {
 }
 
 function generateSlug(originName: string, destName: string): string {
-  return `${originName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${destName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
+  const o = originName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const d = destName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${o}-to-${d}-taxi`;
 }
 
 async function resolveRouteBySlug(slug: string) {
@@ -146,7 +150,18 @@ export async function generateMetadata({ params }: DynamicRoutePageProps) {
   const originState = getLocationState(originName);
   const destState = getLocationState(destName);
   const dist = route.estimated_distance_km || 250;
-  const sedanStart = route.sedanFare || Math.round(dist * 12);
+  const fareState = await loadCentralFareState();
+  const authSedanMeta = calculateAuthoritativeFare({
+    serviceType: 'one_way',
+    categoryId: 'sedan',
+    origin: originName,
+    destination: destName,
+    actualDistanceKm: dist,
+    centralConfig: fareState.activeConfig,
+  });
+  const sedanStart = authSedanMeta.ok
+    ? authSedanMeta.finalFare
+    : (route.sedanFare || Math.max(1800, Math.round(dist * 14)));
 
   const keywords = [
     `${originName} to ${destName} taxi service`,
@@ -165,7 +180,7 @@ export async function generateMetadata({ params }: DynamicRoutePageProps) {
   ];
 
   return constructMetadata({
-    title: `${originName} to ${destName} Taxi Service | Cab Fare ₹${sedanStart.toLocaleString('en-IN')} | Urgent Taxis`,
+    title: `${originName} to ${destName} Taxi Service | Cab Fare ₹${sedanStart.toLocaleString('en-IN')}`,
     description: `Book verified doorstep AC taxi from ${originName} (${originState}) to ${destName} (${destState}). Distance ${dist} km, starting ₹${sedanStart.toLocaleString('en-IN')}. One-way & round trip cabs with transparent tolls, verified dhabas & 24/7 dispatch.`,
     canonicalPath: `/routes/${resolvedParams.slug}`,
     image: getDestinationImage(destName),
@@ -227,8 +242,21 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
   // Corridor details (milestones, weather, tips, places, highway)
   const corridor = getRouteCorridorDetails(originName, destName, distance);
 
-  // Unified transparent pricing logic
-  const parseFare = (val: any, fallbackRate: number) => {
+  const fareState = await loadCentralFareState();
+  const getAuthRouteFare = (catId: string, fallbackFare: number) => {
+    const res = calculateAuthoritativeFare({
+      serviceType: 'one_way',
+      categoryId: catId,
+      origin: originName,
+      destination: destName,
+      actualDistanceKm: distance,
+      centralConfig: fareState.activeConfig,
+    });
+    return res.ok ? res.finalFare : fallbackFare;
+  };
+
+  // Unified transparent pricing logic backed by Authoritative Master Fare Engine
+  const parseFare = (val: unknown, fallbackRate: number) => {
     if (typeof val === 'number' && val > 0) return val;
     if (typeof val === 'string') {
       const parsed = parseInt(val.replace(/[^0-9]/g, ''), 10);
@@ -237,12 +265,13 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
     return Math.round(distance * fallbackRate);
   };
 
-  const hatchbackFareTotal = Math.max(1500, Math.round(distance * 12));
-  const sedanFareTotal = parseFare(route.sedanFare, 14);
-  const ertigaFareTotal = parseFare(route.ertigaFare, 16);
-  const innovaFareTotal = Math.max(2800, Math.round(distance * 20));
-  const crystaFareTotal = parseFare(route.crystaFare, 24);
-  const tempoFareTotal = Math.max(3500, Math.round(distance * 26));
+  const baseSedanFallback = parseFare(route.sedanFare, 14);
+  const sedanFareTotal = getAuthRouteFare('sedan', baseSedanFallback);
+  const hatchbackFareTotal = getAuthRouteFare('hatchback', Math.round(baseSedanFallback * 0.88));
+  const ertigaFareTotal = getAuthRouteFare('ertiga', route.ertigaFare || Math.max(2400, Math.round(distance * 16)));
+  const innovaFareTotal = getAuthRouteFare('innova', Math.round(baseSedanFallback * 1.6));
+  const crystaFareTotal = getAuthRouteFare('executive-suv', route.crystaFare || Math.max(3600, Math.round(distance * 24)));
+  const tempoFareTotal = Math.round(baseSedanFallback * 2.5);
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
@@ -559,7 +588,9 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                {originName} to {destName} is one of the most popular travel corridors, offering scenic views, pleasant weather, and a comfortable highway journey. We provide clean, air-conditioned cabs with experienced highway drivers for safe doorstep rides.
+                {route.about && route.about.trim().length > 20
+                  ? route.about
+                  : `${originName} (${originState}) to ${destName} (${destState}) is a primary travel corridor covering ${distance} km via ${corridor.highway}. Urgent Taxis provides dedicated doorstep AC cab service, verified commercial chauffeurs, guaranteed on-time pickup, and transparent fares with no hidden surcharges.`}
               </p>
 
               {/* 2 Stat Boxes */}
@@ -889,18 +920,13 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 '@type': 'Product',
                 name: `${originName} to ${destName} Taxi Service`,
                 description: `Book doorstep AC cab from ${originName} (${originState}) to ${destName} (${destState}). Distance ${distance} km, Travel time ${durationText}. Guaranteed fixed fares.`,
-                image: `https://www.urgenttaxis.in${getDestinationImage(destName)}`,
+                image: `${SITE_CONFIG.domain}${getDestinationImage(destName)}`,
                 offers: {
                   '@type': 'Offer',
                   priceCurrency: 'INR',
                   price: sedanFareTotal,
                   availability: 'https://schema.org/InStock',
-                  url: `https://www.urgenttaxis.in/routes/${resolvedParams.slug}`,
-                },
-                aggregateRating: {
-                  '@type': 'AggregateRating',
-                  ratingValue: '4.9',
-                  reviewCount: '1485',
+                  url: `${SITE_CONFIG.domain}/routes/${resolvedParams.slug}`,
                 },
               },
               {
@@ -909,7 +935,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                   '@type': 'ListItem',
                   position: idx + 1,
                   name: item.label,
-                  item: item.href ? `https://www.urgenttaxis.in${item.href}` : undefined,
+                  item: item.href ? `${SITE_CONFIG.domain}${item.href}` : undefined,
                 })),
               },
               {
@@ -930,7 +956,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                   '@type': 'LocalBusiness',
                   name: 'Urgent Taxis',
                   telephone: '+917310651940',
-                  url: 'https://www.urgenttaxis.in',
+                  url: SITE_CONFIG.domain,
                   priceRange: '₹₹',
                 },
                 areaServed: [
@@ -952,7 +978,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                 provider: {
                   '@type': 'TravelAgency',
                   name: 'Urgent Taxis',
-                  url: 'https://www.urgenttaxis.in',
+                  url: SITE_CONFIG.domain,
                   telephone: '+917310651940',
                 },
               },

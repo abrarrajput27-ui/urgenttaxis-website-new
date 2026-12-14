@@ -1,3 +1,5 @@
+import { SITE_CONFIG } from '@/lib/seo';
+
 interface BreadcrumbItem {
   label: string;
   href?: string;
@@ -13,7 +15,7 @@ interface PublicBreadcrumbsProps {
  * from all public-facing pages, while preserving full SEO BreadcrumbList JSON-LD Schema.
  */
 export default function PublicBreadcrumbs({ items }: PublicBreadcrumbsProps) {
-  const domain = 'https://urgenttaxis.com';
+  const domain = SITE_CONFIG.domain;
 
   const breadcrumbListSchema = {
     '@context': 'https://schema.org',

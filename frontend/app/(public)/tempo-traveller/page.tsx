@@ -1,10 +1,10 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Link from 'next/link';
 
 export const metadata = constructMetadata({
-  title: 'Tempo Traveller on Rent | Urgent Taxis',
+  title: 'Tempo Traveller on Rent (9, 12, 16 Seater AC)',
   description: 'Book 9, 12, 16 seater Tempo Travellers for group travel, family outstation trips, and events with Urgent Taxis.',
   canonicalPath: '/tempo-traveller',
 });
@@ -12,6 +12,7 @@ export const metadata = constructMetadata({
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export default function TempoTravellerPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Tempo Traveller' },
@@ -19,6 +20,10 @@ export default function TempoTravellerPage() {
 
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
       </div>

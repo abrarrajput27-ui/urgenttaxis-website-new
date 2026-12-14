@@ -56,37 +56,62 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
     );
   }
 
-  const adminClient = supabaseAdmin();
+  let adminClient: any;
+  try {
+    adminClient = supabaseAdmin();
+  } catch (err: any) {
+    console.warn('[BOOKING_INVOICE] Supabase admin client unavailable:', err?.message || err);
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="text-center bg-white p-8 rounded-2xl shadow-sm border border-slate-200 max-w-md w-full">
+          <h2 className="text-xl font-bold mb-3 text-slate-900">Invoice Service Unavailable</h2>
+          <p className="text-slate-600 mb-6 text-sm">
+            Our invoice generation service is temporarily connecting. Please contact our 24/7 billing desk at info@urgenttaxis.com or call +91 7310651940.
+          </p>
+          <Link href="/" className="px-6 py-3 bg-brand-blue text-white rounded-xl font-bold inline-block">
+            Return Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Query authoritative booking and fare snapshot on server
-  const { data: booking } = await adminClient
-    .from('bookings')
-    .select(`
-      *,
-      customers (
-        full_name,
-        phone,
-        email
-      ),
-      vehicle_categories (
-        name
-      ),
-      fare_snapshots (
-        customer_payable,
-        token_amount,
-        balance_amount,
-        breakdown_json
-      ),
-      payments (
-        amount,
-        status,
-        payment_mode,
-        transaction_reference,
-        created_at
-      )
-    `)
-    .eq('booking_reference', cleanRef)
-    .single();
+  let booking: any = null;
+  try {
+    const { data } = await adminClient
+      .from('bookings')
+      .select(`
+        *,
+        customers (
+          full_name,
+          phone,
+          email
+        ),
+        vehicle_categories (
+          name
+        ),
+        fare_snapshots (
+          customer_payable,
+          token_amount,
+          balance_amount,
+          breakdown_json
+        ),
+        payments (
+          amount,
+          status,
+          payment_mode,
+          transaction_reference,
+          created_at
+        )
+      `)
+      .eq('booking_reference', cleanRef)
+      .maybeSingle();
+    booking = data;
+  } catch (err: any) {
+    console.warn('[BOOKING_INVOICE] Database query failed or unconfigured:', err?.message || err);
+    booking = null;
+  }
 
   if (!booking) {
     await recordFailedLookup(clientIp);
@@ -116,17 +141,30 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
   const tokenAmount = snapshot.token_amount || 0;
   const balanceAmount = snapshot.balance_amount || 0;
 
-  // Exact GST (5%) itemized calculation
-  // Base fare is inclusive of 5% GST (Ministry of Finance passenger road transport rate)
-  const gstAmount = Math.round((baseVehicleFare * 0.05) / 1.05);
-  const taxableBaseFare = baseVehicleFare - gstAmount;
+  // Authoritative Demand Surge & Tax Breakdown from immutable snapshot
+  const demandSurge = breakdown.demandSurge || null;
+  const taxBreakdown = breakdown.taxBreakdown || null;
+  const surgeAmount = Number(demandSurge?.surgeAmount || 0);
+  const surgePercent = Number(demandSurge?.adjustmentPercent || 0);
+  const preSurgeBaseFare = demandSurge?.originalBaseFare ?? Math.max(0, baseVehicleFare - surgeAmount);
+  const surgeLabel = demandSurge?.matchedFestivalName
+    ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})`
+    : (demandSurge?.tierLabel || '');
+  const surgeConditionText = demandSurge
+    ? `${demandSurge.weekdayName || ''} (${demandSurge.travelDateIST || ''}) • ${String(demandSurge.journeyDirection || '').replace(/_/g, ' ')}`
+    : '';
+
+  // Exact GST (5%) itemized calculation aligned with checkout & /api/public/book
+  const gstAmount = taxBreakdown?.gstAmount ?? breakdown.gstAmount ?? Math.round((baseVehicleFare * 0.05) / 1.05);
+  const taxableBaseFare = taxBreakdown?.gstAmount != null ? preSurgeBaseFare : Math.max(0, baseVehicleFare - gstAmount);
   const cgstAmount = Math.round(gstAmount / 2);
   const sgstAmount = gstAmount - cgstAmount;
 
   // Payments Ledger
   const successfulPayments = booking.payments?.filter((p: any) => p.status === 'success') || [];
   const totalPaid = successfulPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-  const remainingBalance = Math.max(0, customerPayable - totalPaid);
+  const scheduledBalance = balanceAmount || Math.max(0, customerPayable - tokenAmount);
+  const remainingBalance = totalPaid > 0 ? Math.max(0, customerPayable - totalPaid) : scheduledBalance;
 
   // Dynamic trip-type detection
   const rawTripType = String(booking.trip_type || booking.service_type || 'one_way').toLowerCase();
@@ -148,15 +186,13 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
     ? [
         'Commercial AC vehicle hire with verified professional chauffeur',
         'Minimum 250 km/day daily travel quota (garage-to-garage)',
-        'Driver daily allowance for all journey days Included',
-        `Statutory GST (5% - ₹${gstAmount.toLocaleString('en-IN')}) Included in vehicle rental`,
+        'Driver daily allowance for all journey days included',
       ]
     : isRental
     ? [
         'Full city package hours and kilometers included',
         'Unlimited local city stops within package limits',
-        'Chauffeur daily maintenance & fuel charges included',
-        `GST (5% - ₹${gstAmount.toLocaleString('en-IN')}) Included in package fare`,
+        'Chauffeur daily allowance & fuel charges included',
       ]
     : [
         'Direct airport terminal pickup or drop with chauffeur',
@@ -322,8 +358,8 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
           <div className="text-left sm:text-right text-xs text-slate-600 space-y-1 bg-gradient-to-br from-blue-50/70 to-emerald-50/50 p-4 rounded-2xl border border-blue-200/80 shrink-0 shadow-2xs">
             <p><strong className="text-slate-900">24x7 Transport Helpline:</strong> <span className="tabular-nums font-bold text-brand-blue">+91 7310651940</span></p>
             <p><strong className="text-slate-900">WhatsApp Dispatch Desk:</strong> <span className="tabular-nums font-bold text-emerald-700">+91 8595066033</span></p>
-            <p><strong className="text-slate-900">Official Support Email:</strong> <span className="text-slate-700 font-medium">info@urgenttaxis.in</span></p>
-            <p><strong className="text-slate-900">Online Portal:</strong> <span className="text-brand-blue font-bold">www.urgenttaxis.in</span></p>
+            <p><strong className="text-slate-900">Official Support Email:</strong> <span className="text-slate-700 font-medium">info@urgenttaxis.com</span></p>
+            <p><strong className="text-slate-900">Online Portal:</strong> <span className="text-brand-blue font-bold">urgenttaxis.com</span></p>
             <p className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider pt-0.5">Govt. Verified Yellow-Plate Commercial Fleet</p>
           </div>
         </div>
@@ -566,6 +602,24 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
                 </td>
                 <td className="py-2.5 px-3 text-right tabular-nums font-bold">₹{taxableBaseFare.toLocaleString('en-IN')}</td>
               </tr>
+
+              {/* Dynamic Demand Surge & Condition (when applicable) */}
+              {surgeAmount > 0 && (
+                <tr className="bg-amber-50/60">
+                  <td className="py-2.5 px-3">
+                    <strong className="block text-amber-950 font-bold">
+                      Demand Surge (+{surgePercent}% • {surgeLabel})
+                    </strong>
+                    <span className="text-[11px] text-amber-800">
+                      Condition: {surgeConditionText}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 text-center text-amber-800 font-bold">+{surgePercent}% Surge</td>
+                  <td className="py-2.5 px-3 text-right tabular-nums font-bold text-amber-950">
+                    +₹{surgeAmount.toLocaleString('en-IN')}
+                  </td>
+                </tr>
+              )}
 
               {/* FASTag Tolls & Permits */}
               <tr>

@@ -5,14 +5,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, Car, Clock, Search, ChevronDown, ChevronUp, Compass, ChevronLeft, ChevronRight } from 'lucide-react';
 import { resolveOneWayFare, buildWhatsAppBookingLink } from '@/lib/pricing';
+import { useCentralFareConfig } from '@/lib/pricing/use-central-fare-config';
 import { getDestinationImage } from '@/lib/destination-images';
-import allStatesData from '@/lib/data/all-states-destinations.json';
+import stateTabsSummary from '@/lib/data/state-tabs-summary.json';
 
 // -----------------------------------------------------------------------------
 // STRICT STATE-BY-STATE DESTINATION DIRECTORY (ALL 35 STATES & UTs IN INDIA)
-// Official Panchayati Raj LGD Database with 20,455+ verified districts, tehsils and villages
+// Initial bundle carries only summary counts + default state (~10.7 KB).
+// Full 20,455+ destination directory (382 KB) loads dynamically on state switch.
 // -----------------------------------------------------------------------------
-export const STATE_DESTINATIONS: Record<string, string[]> = allStatesData as Record<string, string[]>;
+const STATE_COUNTS: Record<string, number> = stateTabsSummary.counts as Record<string, number>;
+const STATE_NAMES: string[] = Object.keys(STATE_COUNTS).sort((a, b) =>
+  a.localeCompare(b, 'en', { sensitivity: 'base' })
+);
+const INITIAL_VISIBLE_COUNT = 12;
 
 // Primary departure hubs mapped per Indian State / UT for authentic intra-state & outstation route cards
 export const STATE_DEFAULT_ORIGINS: Record<string, string> = {
@@ -98,12 +104,27 @@ interface RoutesTabWidgetProps {
 }
 
 export default function RoutesTabWidget({ initialOrigin, initialActiveState }: RoutesTabWidgetProps = {}) {
+  const centralFareConfig = useCentralFareConfig();
   const [activeState, setActiveState] = useState<string>(initialActiveState || "Delhi NCR");
   const [activeOrigin, setActiveOrigin] = useState<string>(initialOrigin || STATE_DEFAULT_ORIGINS[initialActiveState || "Delhi NCR"] || "Ghaziabad");
   const [hasUserSelectedOrigin, setHasUserSelectedOrigin] = useState<boolean>(Boolean(initialOrigin));
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [visibleCount, setVisibleCount] = useState<number>(24);
+  const [visibleCount, setVisibleCount] = useState<number>(INITIAL_VISIBLE_COUNT);
+  const [allStatesMap, setAllStatesMap] = useState<Record<string, string[]>>(() => ({
+    [stateTabsSummary.initialState]: stateTabsSummary.initialDestinations,
+  }));
   const tabsContainerRef = useRef<HTMLDivElement>(null);
+
+  const ensureAllStatesLoaded = React.useCallback(async () => {
+    if (Object.keys(allStatesMap).length > 1) return;
+    try {
+      const mod = await import('@/lib/data/all-states-destinations.json');
+      const fullData = (mod.default || mod) as Record<string, string[]>;
+      setAllStatesMap(fullData);
+    } catch (err) {
+      console.warn('Failed to load full state destinations:', err);
+    }
+  }, [allStatesMap]);
 
   const scrollStateTabs = (direction: 'left' | 'right') => {
     if (tabsContainerRef.current) {
@@ -112,19 +133,33 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
     }
   };
 
-  // Synchronize state tab if navigated with ?state= in URL
+  // Synchronize state tab if navigated with ?state= in URL or non-default initialActiveState
   React.useEffect(() => {
+    let targetState = initialActiveState || '';
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const stateParam = params.get('state');
-      if (stateParam && STATE_DESTINATIONS[stateParam]) {
-        setActiveState(stateParam);
-        if (!hasUserSelectedOrigin && STATE_DEFAULT_ORIGINS[stateParam]) {
-          setActiveOrigin(STATE_DEFAULT_ORIGINS[stateParam]);
-        }
+      if (stateParam && stateParam in STATE_COUNTS) {
+        targetState = stateParam;
+        queueMicrotask(() => {
+          setActiveState(stateParam);
+          if (!hasUserSelectedOrigin && STATE_DEFAULT_ORIGINS[stateParam]) {
+            setActiveOrigin(STATE_DEFAULT_ORIGINS[stateParam]);
+          }
+        });
       }
     }
-  }, [hasUserSelectedOrigin]);
+    if (targetState && !allStatesMap[targetState]) {
+      import('@/lib/data/all-states-destinations.json')
+        .then((mod) => {
+          const fullData = (mod.default || mod) as Record<string, string[]>;
+          setAllStatesMap(fullData);
+        })
+        .catch((err) => {
+          console.warn('Failed to load full state destinations:', err);
+        });
+    }
+  }, [hasUserSelectedOrigin, initialActiveState, allStatesMap]);
 
   // Dynamic origin chips ensuring state-specific and selected origins are prominent
   const availableChips = useMemo(() => {
@@ -134,9 +169,8 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
   }, [activeState, activeOrigin]);
 
   // Filter destination list strictly within the active state (Zero cross-state mixing!)
-  const stateList = STATE_DESTINATIONS[activeState] || [];
-
   const filteredDestinations = useMemo(() => {
+    const stateList = allStatesMap[activeState] || [];
     let list = stateList.filter(
       (d) => d.toLowerCase() !== activeOrigin.toLowerCase()
     );
@@ -148,18 +182,20 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
 
     // STRICT A-TO-Z ALPHABETICAL SORTING (User Mandate)
     return list.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
-  }, [stateList, activeOrigin, searchQuery]);
+  }, [allStatesMap, activeState, activeOrigin, searchQuery]);
 
   // Compute live verified cards for the current view
   const currentRoutes = useMemo(() => {
     const subset = filteredDestinations.slice(0, visibleCount);
 
     return subset.map((dest, idx) => {
-      const quote = resolveOneWayFare(activeOrigin, dest);
+      const quote = resolveOneWayFare(activeOrigin, dest, undefined, activeState);
       const distance = quote?.distanceKm || 220;
-      const price = quote?.sedanFare || Math.max(1800, Math.round(distance * 14));
+      const price = quote?.sedanFare ?? Math.max(699, Math.round(distance * 14));
       const duration = quote?.durationText || `${Math.round(distance / 55)} hrs`;
-      const slug = quote?.slug || `${activeOrigin.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${dest.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
+      const oSlug = activeOrigin.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const dSlug = dest.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const slug = quote?.slug || `${oSlug}-to-${dSlug}-taxi`;
       const image = getDestinationImage(dest, activeState);
 
       return {
@@ -173,7 +209,7 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
         image,
       };
     });
-  }, [filteredDestinations, visibleCount, activeOrigin]);
+  }, [filteredDestinations, visibleCount, activeOrigin, activeState, centralFareConfig.version]);
 
   const hasMore = filteredDestinations.length > visibleCount;
 
@@ -197,9 +233,9 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
           ref={tabsContainerRef}
           className="flex overflow-x-auto hide-scrollbar gap-2 py-2 px-1 sm:px-8 scroll-smooth snap-x"
         >
-          {Object.keys(STATE_DESTINATIONS).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })).map((state) => {
+          {STATE_NAMES.map((state) => {
             const isActive = activeState === state;
-            const count = STATE_DESTINATIONS[state]?.length || 0;
+            const count = STATE_COUNTS[state] || 0;
 
             return (
               <button
@@ -208,7 +244,10 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
                 onClick={() => {
                   setActiveState(state);
                   setSearchQuery("");
-                  setVisibleCount(24);
+                  setVisibleCount(INITIAL_VISIBLE_COUNT);
+                  if (!allStatesMap[state]) {
+                    ensureAllStatesLoaded();
+                  }
                   if (!hasUserSelectedOrigin && STATE_DEFAULT_ORIGINS[state]) {
                     setActiveOrigin(STATE_DEFAULT_ORIGINS[state]);
                   }
@@ -244,10 +283,10 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
       </div>
 
       {/* 2. SUB-BAR: ORIGIN CHIPS & DESTINATION SEARCH */}
-      <div className="bg-slate-50 rounded-3xl p-4 sm:p-6 border border-slate-200/80">
+      <div className="bg-slate-50 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80">
         
         {/* Origin Selector & Search Input Row */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-200/70">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200/70">
           
           {/* Origin Chips */}
           <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar">
@@ -337,7 +376,7 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
                 origin: route.origin,
                 destination: route.destination,
                 estimatedFare: route.price,
-                pageUrl: `https://www.urgenttaxis.in/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way`,
+                pageUrl: `https://urgenttaxis.com/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way`,
               });
 
               return (
@@ -402,7 +441,7 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
                     {/* Pricing & Booking CTA */}
                     <div className="pt-3 border-t border-slate-100 space-y-2 mt-auto">
                       <div className="flex justify-between items-baseline">
-                        <span className="text-xs font-bold text-slate-500">Starts at</span>
+                        <span className="text-xs font-bold text-slate-500">Starting from</span>
                         <span className="text-lg font-black text-[#1e1b4b] tabular-nums">
                           ₹{route.price.toLocaleString('en-IN')}
                         </span>
@@ -410,7 +449,7 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <Link
-                          href={`/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way`}
+                          href={`/cabs?pickup=${encodeURIComponent(route.origin)}&drop=${encodeURIComponent(route.destination)}&serviceType=one_way&distanceKm=${route.distance}&state=${encodeURIComponent(activeState)}`}
                           prefetch={false}
                           className="bg-[#1e1b4b] hover:bg-slate-800 text-white text-xs text-center font-bold px-3 py-2 rounded-xl shadow-xs transition-all flex items-center justify-center cursor-pointer active:scale-95"
                         >
@@ -461,11 +500,11 @@ export default function RoutesTabWidget({ initialOrigin, initialActiveState }: R
           </div>
         )}
 
-        {visibleCount > 24 && !hasMore && filteredDestinations.length > 24 && (
+        {visibleCount > INITIAL_VISIBLE_COUNT && !hasMore && filteredDestinations.length > INITIAL_VISIBLE_COUNT && (
           <div className="mt-6 text-center">
             <button
               type="button"
-              onClick={() => setVisibleCount(24)}
+              onClick={() => setVisibleCount(INITIAL_VISIBLE_COUNT)}
               className="inline-flex items-center gap-2 bg-white hover:bg-slate-100 text-slate-600 font-bold text-xs px-4 py-2 rounded-full border border-slate-200 transition-all cursor-pointer"
             >
               <span>Show Less</span>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CUSTOMER_REVIEWS, REVIEWS_OVERALL_STATS } from '@/lib/data/reviews-data';
+import { CUSTOMER_REVIEWS } from '@/lib/data/reviews-data';
 import { FaStar, FaGoogle, FaCheckCircle, FaRoute, FaCar, FaArrowRight } from 'react-icons/fa';
 
 export default function HomepageReviewsSection() {
@@ -14,10 +14,10 @@ export default function HomepageReviewsSection() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/60 text-brand-blue text-xs font-bold">
               <FaGoogle className="text-red-500" />
-              <span>Google Verified Customer Reviews • 4.9★ Rating</span>
+              <span>Customer Feedback &amp; Ride Experiences</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-              Trusted by 15,000+ North India Travelers
+              Trusted by North India Travelers
             </h2>
             <p className="text-sm text-slate-500 font-medium max-w-xl">
               Real stories from families, business riders, and pilgrims who choose Urgent Taxis for reliable, transparent outstation travel.
@@ -28,7 +28,7 @@ export default function HomepageReviewsSection() {
             href="/reviews"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-brand-blue hover:text-brand-green transition-colors border border-slate-200 bg-slate-50 hover:bg-white px-5 py-2.5 rounded-xl shadow-xs self-start md:self-auto"
           >
-            <span>Read All {REVIEWS_OVERALL_STATS.totalReviewsCount} Reviews</span>
+            <span>Read Customer Feedback</span>
             <FaArrowRight className="text-xs" />
           </Link>
         </div>

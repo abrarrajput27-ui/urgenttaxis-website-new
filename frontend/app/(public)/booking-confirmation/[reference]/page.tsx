@@ -52,37 +52,62 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
     );
   }
 
-  const adminClient = supabaseAdmin();
+  let adminClient: any;
+  try {
+    adminClient = supabaseAdmin();
+  } catch (err: any) {
+    console.warn('[BOOKING_CONFIRMATION] Supabase admin client unavailable:', err?.message || err);
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="text-center bg-white p-8 rounded-2xl shadow-sm border border-slate-200 max-w-md w-full">
+          <h2 className="text-xl font-bold mb-3 text-slate-900">Service Temporarily Unavailable</h2>
+          <p className="text-slate-600 mb-6 text-sm">
+            Our booking verification service is temporarily connecting. If you have just completed a ride booking, please check your WhatsApp confirmation or contact our 24/7 helpline at +91 7310651940.
+          </p>
+          <Link href="/" className="px-6 py-3 bg-brand-blue hover:bg-brand-blue-hover text-white rounded-xl font-bold inline-block">
+            Return Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Fetch booking details securely on server
-  const { data: booking } = await adminClient
-    .from('bookings')
-    .select(`
-      *,
-      customers (
-        full_name,
-        phone,
-        email
-      ),
-      vehicle_categories (
-        name
-      ),
-      fare_snapshots (
-        customer_payable,
-        token_amount,
-        balance_amount,
-        breakdown_json
-      ),
-      payments (
-        amount,
-        status,
-        payment_mode,
-        transaction_reference,
-        created_at
-      )
-    `)
-    .eq('booking_reference', cleanRef)
-    .single();
+  let booking: any = null;
+  try {
+    const { data } = await adminClient
+      .from('bookings')
+      .select(`
+        *,
+        customers (
+          full_name,
+          phone,
+          email
+        ),
+        vehicle_categories (
+          name
+        ),
+        fare_snapshots (
+          customer_payable,
+          token_amount,
+          balance_amount,
+          breakdown_json
+        ),
+        payments (
+          amount,
+          status,
+          payment_mode,
+          transaction_reference,
+          created_at
+        )
+      `)
+      .eq('booking_reference', cleanRef)
+      .maybeSingle();
+    booking = data;
+  } catch (err: any) {
+    console.warn('[BOOKING_CONFIRMATION] Database query failed or unconfigured:', err?.message || err);
+    booking = null;
+  }
 
   if (!booking) {
     await recordFailedLookup(clientIp);
@@ -110,24 +135,41 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
   const tokenAmount = snapshot.token_amount || 0;
   const balanceAmount = snapshot.balance_amount || 0;
 
-  // Exact GST (5%) itemized calculation
-  const gstAmount = Math.round((baseVehicleFare * 0.05) / 1.05);
-  const taxableBaseFare = baseVehicleFare - gstAmount;
+  // Authoritative Demand Surge & Tax Breakdown from immutable snapshot
+  const demandSurge = breakdown.demandSurge || null;
+  const taxBreakdown = breakdown.taxBreakdown || null;
+  const surgeAmount = Number(demandSurge?.surgeAmount || 0);
+  const surgePercent = Number(demandSurge?.adjustmentPercent || 0);
+  const preSurgeBaseFare = demandSurge?.originalBaseFare ?? Math.max(0, baseVehicleFare - surgeAmount);
+  const surgeLabel = demandSurge?.matchedFestivalName
+    ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})`
+    : (demandSurge?.tierLabel || '');
+  const surgeConditionText = demandSurge
+    ? `${demandSurge.weekdayName || ''} (${demandSurge.travelDateIST || ''}) • ${String(demandSurge.journeyDirection || '').replace(/_/g, ' ')}`
+    : '';
+
+  // Exact GST (5%) itemized calculation aligned with checkout & /api/public/book
+  const gstAmount = taxBreakdown?.gstAmount ?? breakdown.gstAmount ?? Math.round((baseVehicleFare * 0.05) / 1.05);
+  const taxableBaseFare = taxBreakdown?.gstAmount != null ? preSurgeBaseFare : Math.max(0, baseVehicleFare - gstAmount);
 
   // Payments Ledger Calculation
   const payments = booking.payments?.filter((p: any) => p.status === 'success') || [];
   const totalPaid = payments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-  const trueBalance = Math.max(0, customerPayable - totalPaid);
+  const scheduledBalance = balanceAmount || Math.max(0, customerPayable - tokenAmount);
+  const trueBalance = totalPaid > 0 ? Math.max(0, customerPayable - totalPaid) : scheduledBalance;
 
   // Check customer documents via separate safe query
-  let documentsSubmitted = false;
+  let kycDocuments: Array<{ id: string; document_type: string; is_verified: boolean; created_at?: string }> = [];
   if (booking.customer_id) {
     const { data: docs } = await adminClient
       .from('customer_documents')
-      .select('id, is_verified')
-      .eq('customer_id', booking.customer_id);
-    documentsSubmitted = Boolean(docs && docs.length > 0);
+      .select('id, document_type, is_verified, created_at')
+      .eq('customer_id', booking.customer_id)
+      .order('created_at', { ascending: false });
+    kycDocuments = docs || [];
   }
+  const documentsSubmitted = kycDocuments.length > 0;
+  const isKycVerified = kycDocuments.some((d) => Boolean(d.is_verified));
 
   // Customer and journey details faithfully preserved for traveler confirmation
   const actualName = booking.customers?.full_name || breakdown.customerFullName || 'Valued Passenger';
@@ -458,6 +500,23 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                 <span className="font-bold text-slate-900 tabular-nums shrink-0 text-sm">₹{taxableBaseFare.toLocaleString('en-IN')}</span>
               </div>
 
+              {/* Dynamic Demand Surge & Condition (when applicable) */}
+              {surgeAmount > 0 && (
+                <div className="flex justify-between items-start gap-4 pt-2 border-t border-slate-100 bg-amber-50/70 px-2.5 py-2 rounded-lg border border-amber-200/70">
+                  <div>
+                    <span className="font-bold text-amber-950 block">
+                      Demand Surge (+{surgePercent}% • {surgeLabel})
+                    </span>
+                    <span className="text-[11px] text-amber-800">
+                      Condition: {surgeConditionText}
+                    </span>
+                  </div>
+                  <span className="font-bold text-amber-950 tabular-nums shrink-0 text-sm">
+                    +₹{surgeAmount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+
               {/* Highway Fastag Tolls */}
               <div className="flex justify-between items-start gap-4 pt-2 border-t border-slate-100">
                 <div>
@@ -572,23 +631,77 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
             </div>
           </div>
 
-          {/* KYC Identity Verification Notice */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left mb-6 flex gap-3.5 items-start">
-            <svg className={`w-5 h-5 flex-shrink-0 mt-0.5 ${documentsSubmitted ? 'text-brand-green' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {documentsSubmitted ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              )}
-            </svg>
-            <div>
-              <p className="text-xs sm:text-sm font-bold text-slate-900 mb-0.5">Identity Verification (KYC)</p>
-              <p className="text-xs text-slate-600">
-                {documentsSubmitted 
-                  ? 'Your identity document has been securely received.'
-                  : 'Action Required: Please upload your Aadhaar, PAN, or Passport to verify your identity before the trip.'}
-              </p>
+          {/* KYC Identity Verification Notice & Listed KYC Items */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-left mb-6 space-y-3">
+            <div className="flex gap-3.5 items-start">
+              <svg className={`w-5 h-5 flex-shrink-0 mt-0.5 ${isKycVerified ? 'text-brand-green' : documentsSubmitted ? 'text-amber-500' : 'text-slate-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {documentsSubmitted ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                )}
+              </svg>
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">Identity Verification (KYC)</p>
+                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                    isKycVerified
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : documentsSubmitted
+                      ? 'bg-amber-100 text-amber-800 border-amber-200'
+                      : 'bg-slate-200 text-slate-700 border-slate-300'
+                  }`}>
+                    {isKycVerified ? 'Verified ✓' : documentsSubmitted ? 'Pending Verification' : 'Not Uploaded'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  {isKycVerified
+                    ? 'Your KYC identity document has been verified by our dispatch desk.'
+                    : documentsSubmitted
+                    ? 'Your identity document has been securely received and queued for verification.'
+                    : 'Action Required: Please upload your Aadhaar, PAN, Passport, Driving License, or Voter ID to verify your identity before the trip.'}
+                </p>
+              </div>
             </div>
+
+            {kycDocuments.length > 0 && (
+              <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 block">
+                  Submitted KYC Documents ({kycDocuments.length})
+                </span>
+                <div className="space-y-1.5">
+                  {kycDocuments.map((doc) => {
+                    const labelMap: Record<string, string> = {
+                      AADHAAR: 'Aadhaar Card',
+                      PAN: 'PAN Card',
+                      PASSPORT: 'Passport',
+                      DRIVING_LICENSE: 'Driving License',
+                      VOTER_ID: 'Voter ID',
+                    };
+                    const label = labelMap[String(doc.document_type || '').toUpperCase()] || doc.document_type || 'Identity Document';
+                    return (
+                      <div key={doc.id} className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs">
+                        <div>
+                          <span className="font-bold text-slate-900 block">{label}</span>
+                          {doc.created_at && (
+                            <span className="text-[10px] text-slate-400">
+                              Uploaded {new Date(doc.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                          )}
+                        </div>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                          doc.is_verified
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {doc.is_verified ? 'Verified ✓' : 'Pending Verification'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           
           {booking.status === 'pending' && (
@@ -605,14 +718,14 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
             </div>
           )}
 
-          {!documentsSubmitted && (
+          {!isKycVerified && (
             <div className="mb-6">
               <DocumentUploadForm bookingReference={booking.booking_reference} />
             </div>
           )}
 
-          {/* Action CTAs: Invoice Download, WhatsApp Payment & Return Home */}
-          <div className="flex flex-col sm:flex-row gap-3 justify-center items-stretch pt-2">
+          {/* Action CTAs: Invoice Download, WhatsApp Token Payment & Return Home */}
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center items-stretch pt-2">
             <Link
               href={`/booking-confirmation/${booking.booking_reference}/invoice`}
               className="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-sm shadow-sm"
@@ -622,6 +735,15 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
               </svg>
               Download {isPaid ? 'Tax Invoice (PDF)' : 'Quotation & Invoice (PDF)'}
             </Link>
+
+            {!isPaid && tokenAmount > 0 && (
+              <Link
+                href={`/payment?booking=${encodeURIComponent(booking.booking_reference)}&amount=${tokenAmount}`}
+                className="px-6 py-3.5 bg-brand-blue hover:bg-blue-900 text-white font-bold rounded-xl shadow-lg shadow-brand-blue/20 transition-all flex items-center justify-center gap-2 text-sm"
+              >
+                Pay Token via UPI (YouPI-PG)
+              </Link>
+            )}
 
             <a 
               href={`https://wa.me/${SITE_CONFIG.whatsappRaw || '918595066033'}?text=${encodeURIComponent([
@@ -644,12 +766,12 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                 `• ⚪ *70% Driver Balance:* *₹${trueBalance.toLocaleString('en-IN')}* (At Pickup)`,
                 '',
                 '🧾 *DIGITAL INVOICE & RECEIPT:*',
-                `https://www.urgenttaxis.in/booking-confirmation/${booking.booking_reference}/invoice`,
+                `${SITE_CONFIG.domain}/booking-confirmation/${booking.booking_reference}/invoice`,
                 '',
                 '📞 *24x7 Helpline:* +91 7310651940 | Masuri, Ghaziabad',
                 '💬 *WhatsApp Desk:* +91 8595066033',
                 '',
-                'Please share UPI payment details / QR code to dispatch cab! ✨'
+                'Please share token payment details to dispatch cab! ✨'
               ].filter(Boolean).join('\n'))}`} 
               target="_blank" 
               rel="noopener noreferrer"

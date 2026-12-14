@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { FaUser, FaSuitcase, FaSnowflake, FaMusic, FaMapMarkerAlt, FaRoute } from 'react-icons/fa';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
-import { buildWhatsAppBookingLink } from '@/lib/pricing';
+import LocalRentalsViewer from '@/components/public/LocalRentalsViewer';
 import RoutesTabWidget from '@/components/public/RoutesTabWidget';
 import TrustSection from '@/components/public/TrustSection';
 import PageFAQSection from '@/components/public/PageFAQSection';
@@ -24,7 +24,20 @@ export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 5
 
 export const metadata = constructMetadata({
   title: 'Taxi Service in Ghaziabad & Outstation Cabs',
-  description: 'Book reliable taxi service in Ghaziabad, Noida & Delhi NCR. Verified AC cabs for outstation trips, IGI airport transfers & local rentals. Call 24/7.',
+  description: 'Book reliable taxi service in Ghaziabad, Noida & Delhi NCR. Verified AC cabs for Haldwani, Nainital, Dehradun, Haridwar, Rishikesh & outstation. Call 24/7.',
+  keywords: [
+    'Taxi Service in Ghaziabad',
+    'Outstation Cabs Delhi NCR',
+    'Delhi to Haldwani Taxi',
+    'Delhi to Nainital Cab',
+    'Delhi to Ramnagar Jim Corbett Taxi',
+    'Delhi to Rudrapur Kashipur Cab',
+    'Delhi to Dehradun Mussoorie Taxi',
+    'Delhi to Muzaffarnagar Haridwar Rishikesh Cab',
+    'Ghaziabad to Haridwar Rishikesh Taxi',
+    'Noida to Nainital Dehradun Cab',
+    '24x7 Outstation Cab Booking',
+  ],
 });
 
 export default async function HomePage() {
@@ -162,10 +175,10 @@ export default async function HomePage() {
           <div className="overflow-hidden relative w-full pb-8">
             <div className="flex gap-6 w-max animate-slow-slide hover:[animation-play-state:paused]">
             {[
-              { image: "/fleet-brand/Hatchback.webp", title: "Hatchback", models: "(WagonR, Swift, Celerio)", seats: "4 Seats", bags: "2 Bags", ac: true, music: true, outstationPrice: "₹12/km", localPrice: "₹1200", href: "/fleet/hatchback" },
-              { image: "/fleet-brand/dzire.webp", title: "Sedan", models: "(Dzire, Etios, Amaze)", seats: "4 Seats", bags: "2 Bags", ac: true, music: true, outstationPrice: "₹14/km", localPrice: "₹1500", href: "/fleet/sedan" },
-              { image: "/fleet-brand/Ertiga.webp", title: "SUV / MPV", models: "(Ertiga, Triber, Carens)", seats: "6/7 Seats", bags: "4 Bags", ac: true, music: true, outstationPrice: "₹16/km", localPrice: "₹2000", href: "/fleet/suv-muv" },
-              { image: "/fleet-brand/Innova Crysta.webp", title: "Premium SUV", models: "(Innova Crysta, Hycross)", seats: "6/7 Seats", bags: "4 Bags", ac: true, music: true, outstationPrice: "₹24/km", localPrice: "₹2500", href: "/fleet/executive-suv" },
+              { image: "/fleet-brand/Hatchback.webp", title: "Hatchback", models: "(WagonR, Swift, Celerio)", seats: "4 Seats", bags: "2 Bags", ac: true, music: true, outstationPrice: "₹12/km", localPrice: "₹1,299", href: "/fleet/hatchback" },
+              { image: "/fleet-brand/dzire.webp", title: "Sedan", models: "(Dzire, Etios, Amaze)", seats: "4 Seats", bags: "2 Bags", ac: true, music: true, outstationPrice: "₹14/km", localPrice: "₹1,499", href: "/fleet/sedan" },
+              { image: "/fleet-brand/Ertiga.webp", title: "SUV / MPV", models: "(Ertiga, Triber, Carens)", seats: "6/7 Seats", bags: "4 Bags", ac: true, music: true, outstationPrice: "₹16/km", localPrice: "₹1,799", href: "/fleet/suv-muv" },
+              { image: "/fleet-brand/Innova Crysta.webp", title: "Premium SUV", models: "(Innova Crysta, Hycross)", seats: "6/7 Seats", bags: "4 Bags", ac: true, music: true, outstationPrice: "₹24/km", localPrice: "₹2,499", href: "/fleet/executive-suv" },
               { image: "/fleet-brand/Tempo Traveller.webp", title: "12 Seater Traveller", models: "Force Traveller 1x1", seats: "12 Seats", bags: "10 Bags", ac: true, music: true, outstationPrice: "₹24/km", localPrice: "₹3500", href: "/tempo-traveller" },
               { image: "/fleet-brand/Tempo Traveller.webp", title: "16 Seater Traveller", models: "Force Traveller 2x1", seats: "16 Seats", bags: "12 Bags", ac: true, music: true, outstationPrice: "₹26/km", localPrice: "₹4500", href: "/tempo-traveller" },
               { image: "/fleet-brand/Tempo Traveller.webp", title: "20 Seater Traveller", models: "Force Traveller 2x1", seats: "20 Seats", bags: "15 Bags", ac: true, music: true, outstationPrice: "₹28/km", localPrice: "₹5500", href: "/tempo-traveller" },
@@ -203,11 +216,11 @@ export default async function HomePage() {
                   <div className="grid grid-cols-2 gap-2 mb-4 mt-auto">
                     <div className="bg-blue-50 rounded-xl p-2.5 text-center border border-blue-100">
                       <div className="text-[9px] text-brand-blue font-bold uppercase tracking-wider mb-0.5">Outstation</div>
-                      <div className="text-xs font-black text-slate-800">{v.outstationPrice}</div>
+                      <div className="text-xs font-black text-slate-800">Starts from {v.outstationPrice}</div>
                     </div>
                     <div className="bg-emerald-50 rounded-xl p-2.5 text-center border border-emerald-100">
                       <div className="text-[9px] text-emerald-600 font-bold uppercase tracking-wider mb-0.5">Local Rentals</div>
-                      <div className="text-xs font-black text-slate-800">{v.localPrice}</div>
+                      <div className="text-xs font-black text-slate-800">Starts from {v.localPrice}</div>
                     </div>
                   </div>
 
@@ -254,7 +267,7 @@ export default async function HomePage() {
       {/* 6. AIRPORT TRANSFERS SECTION */}
       <section id="airport-transfers" className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-100">
         <div className="bg-gradient-to-r from-brand-blue to-brand-blue-light rounded-3xl p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center shadow-lg relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10 bg-[url('/hero-pattern.svg')] bg-center mix-blend-overlay"></div>
+          <div className="absolute inset-0 opacity-10 bg-[url(/hero-pattern.svg)] bg-center mix-blend-overlay"></div>
           <div className="space-y-5 relative z-10">
             <span className="inline-block px-4 py-1.5 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold tracking-wide shadow-sm">
               Punctual & Doorstep Pickups
@@ -279,15 +292,15 @@ export default async function HomePage() {
             <ul className="space-y-4 text-sm text-slate-700 font-medium">
               <li className="flex justify-between items-center border-b border-slate-50 pb-2">
                 <span>IGI Airport T3 ↔ Gurgaon Cyber City</span>
-                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Fixed Rate</span>
+                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Starts from ₹1,399</span>
               </li>
               <li className="flex justify-between items-center border-b border-slate-50 pb-2">
                 <span>IGI Airport T3 ↔ Noida Sector 62</span>
-                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Fixed Rate</span>
+                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Starts from ₹1,399</span>
               </li>
               <li className="flex justify-between items-center">
                 <span>IGI Airport T3 ↔ Greater Noida</span>
-                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Fixed Rate</span>
+                <span className="text-brand-green font-bold bg-brand-green/10 px-2.5 py-1 rounded-md text-xs">Starts from ₹1,599</span>
               </li>
             </ul>
           </div>
@@ -403,102 +416,76 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-          {[
-            {
-              id: 'sedan-8h',
-              name: 'Sedan (Dzire / Etios)',
-              badge: 'Most Popular',
-              hours: 8,
-              km: 80,
-              price: 1500,
-              extraKm: 11,
-              extraHour: 180,
-              vehicle: 'Sedan',
-            },
-            {
-              id: 'ertiga-8h',
-              name: 'SUV / MPV (Ertiga)',
-              badge: 'Family Ride',
-              hours: 8,
-              km: 80,
-              price: 2000,
-              extraKm: 15,
-              extraHour: 220,
-              vehicle: 'SUV / Ertiga',
-            },
-            {
-              id: 'crysta-8h',
-              name: 'Innova Crysta',
-              badge: 'Premium Luxury',
-              hours: 8,
-              km: 80,
-              price: 2500,
-              extraKm: 20,
-              extraHour: 250,
-              vehicle: 'Innova Crysta',
-            },
-          ].map((pkg) => {
-            const waUrl = buildWhatsAppBookingLink({
-              serviceType: 'Local rental',
-              vehicleName: pkg.vehicle,
-              origin: 'Ghaziabad / Delhi NCR',
-              destination: '8h/80km Local Rental Package',
-              estimatedFare: pkg.price,
-              pageUrl: 'https://www.urgenttaxis.in/local-rentals',
-            });
-
-            return (
-              <div
-                key={pkg.id}
-                className="bg-white rounded-3xl overflow-hidden border border-slate-200 p-8 space-y-4 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between w-full"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-black px-3 py-1.5 rounded-lg bg-blue-50 text-brand-blue border border-blue-100 block w-fit">
-                      {pkg.name}
-                    </span>
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 uppercase">
-                      {pkg.badge}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-2xl font-black text-slate-900">
-                      {pkg.hours} Hours / {pkg.km} KM
-                    </h3>
-                    <span className="text-2xl text-emerald-800 tabular-nums font-black block mt-2">
-                      ₹{pkg.price.toLocaleString('en-IN')}
-                    </span>
-                    <span className="text-xs text-slate-500 font-medium block">30% Advance Token: ₹{Math.round(pkg.price * 0.30)}</span>
-                  </div>
-
-                  <p className="text-xs text-slate-600 font-medium bg-slate-50 p-3 rounded-2xl border border-slate-100 mt-4 space-y-1">
-                    <span className="block">Extra KM: <strong>₹{pkg.extraKm}/km</strong></span>
-                    <span className="block">Extra Hour: <strong>₹{pkg.extraHour}/hr</strong></span>
-                  </p>
-                </div>
-
-                <div className="pt-2">
-                  <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full bg-[#1e1b4b] hover:bg-slate-800 text-white text-sm font-bold py-3.5 rounded-2xl transition-all shadow-md"
-                  >
-                    💬 Book Package
-                  </a>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <LocalRentalsViewer carsOnly />
       </section>
 
 
 
       {/* 8.5. GOOGLE VERIFIED CUSTOMER REVIEWS SECTION */}
       <HomepageReviewsSection />
+
+      {/* 8.7. PRIORITY 600 KM RADIUS CITIES & DIRECT CALL/QUOTE HUB */}
+      <section className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-100">
+        <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-800 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                Direct North India Taxi Network • 600 km Radius Coverage
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
+                24×7 Outstation Cabs Across Uttarakhand, UP &amp; Delhi NCR
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                Direct operator dispatch from Masuri, Ghaziabad &amp; Delhi NCR to major hill, pilgrimage &amp; business hubs. Call or WhatsApp for instant written quotations.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <a
+                href={`tel:${SITE_CONFIG.phoneRaw}`}
+                className="px-5 py-3 rounded-xl bg-brand-blue hover:bg-blue-700 text-white font-bold text-sm transition-colors shadow-sm"
+              >
+                📞 Call {SITE_CONFIG.phoneDisplay}
+              </a>
+              <a
+                href={generateWhatsAppLink(SITE_CONFIG.whatsapp, {
+                  tripType: 'Outstation Cab',
+                  customMessage: 'Hello Urgent Taxis! Please share an instant cab fare quotation.',
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl bg-brand-green hover:bg-brand-green-hover text-white font-bold text-sm transition-colors shadow-sm"
+              >
+                💬 Instant WhatsApp Quote
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
+            {[
+              { label: 'Haldwani Taxi', href: '/taxi-service/haldwani' },
+              { label: 'Nainital Cabs', href: '/taxi-service/nainital' },
+              { label: 'Ramnagar / Corbett', href: '/taxi-service/ramnagar' },
+              { label: 'Rudrapur SIDCUL', href: '/taxi-service/rudrapur' },
+              { label: 'Kashipur Cabs', href: '/taxi-service/kashipur' },
+              { label: 'Dehradun Taxi', href: '/taxi-service/dehradun' },
+              { label: 'Muzaffarnagar Cab', href: '/taxi-service/muzaffarnagar' },
+              { label: 'Mussoorie Taxi', href: '/taxi-service/mussoorie' },
+              { label: 'Rishikesh Cabs', href: '/taxi-service/rishikesh' },
+              { label: 'Haridwar Taxi', href: '/taxi-service/haridwar' },
+              { label: 'Ghaziabad Taxi', href: '/taxi-service/ghaziabad' },
+              { label: 'Delhi NCR Cabs', href: '/taxi-service/delhi' },
+            ].map((hub) => (
+              <Link
+                key={hub.href}
+                href={hub.href}
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 font-semibold text-slate-100 text-center transition-colors"
+              >
+                {hub.label} →
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* 9. VISIBLE FAQS SECTION */}
       {/* 9. VISIBLE FAQS SECTION (Migrated to shared PageFAQSection component) */}

@@ -1,167 +1,164 @@
-import { supabaseServer } from '@/lib/supabase/server';
-import { notFound, redirect } from 'next/navigation';
-import AdminShell from '@/components/admin/AdminShell';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { notFound } from 'next/navigation';
+import AdminShell from '@/components/admin/AdminShell';
+import { getAdminPageContext } from '@/lib/auth/admin-page';
+import CustomerDetailClient from './CustomerDetailClient';
 
-export default async function CustomerProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = await params;
-  const supabase = await supabaseServer();
-  
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/admin/login');
+export default async function CustomerProfilePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const { supabase, currentUser } = await getAdminPageContext();
 
-  const { data: profile } = await supabase.from('user_profiles').select('full_name').eq('id', user.id).single();
+  const [custRes, commsRes, docsRes] = await Promise.all([
+    supabase
+      .from('customers')
+      .select(
+        `
+        *,
+        bookings (
+          id, booking_reference, status, payment_status, pickup_address, drop_address,
+          pickup_datetime, created_at,
+          fare_snapshots ( customer_payable, token_amount, balance_amount ),
+          payments ( id, amount, payment_mode, transaction_reference, status, created_at )
+        )
+      `
+      )
+      .eq('id', id)
+      .single(),
+    supabase
+      .from('customer_communications')
+      .select('id, channel, message_summary, created_at')
+      .eq('customer_id', id)
+      .order('created_at', { ascending: false })
+      .limit(20),
+    supabase
+      .from('customer_documents')
+      .select('id, document_type, file_url, is_verified, created_at')
+      .eq('customer_id', id)
+      .order('created_at', { ascending: false }),
+  ]);
 
-  const currentUser = {
-    email: user.email,
-    fullName: profile?.full_name || user.email?.split('@')[0],
-    roles: ['admin'],
-  };
+  if (custRes.error || !custRes.data) {
+    notFound();
+  }
 
-  const { data: customer, error } = await supabase
-    .from('customers')
-    .select(`
-      *,
-      bookings ( 
-        id, reference_number, status, total_fare, created_at, 
-        pickup_location, drop_location, pickup_datetime,
-        vehicles:actual_fleet(registration_number),
-        drivers(full_name)
-      ),
-      enquiries ( id, status, trip_type, created_at )
-    `)
-    .eq('id', resolvedParams.id)
-    .single();
-
-  if (error || !customer) notFound();
-
-  // Basic aggregation
-  const completedTrips = customer.bookings?.filter((b: any) => b.status === 'completed') || [];
-  const cancelledTrips = customer.bookings?.filter((b: any) => b.status === 'cancelled') || [];
-  const totalRevenue = completedTrips.reduce((acc: number, b: any) => acc + (b.total_fare || 0), 0);
-  
-  const totalEnquiries = customer.enquiries?.length || 0;
-  const convertedEnquiries = customer.enquiries?.filter((e: any) => e.status === 'converted').length || 0;
+  const customer = custRes.data;
+  const bookings = customer.bookings || [];
+  const documents = docsRes.data || [];
+  const allPayments = bookings.flatMap((b: any) => b.payments || []);
+  const totalPaid = allPayments
+    .filter((p: any) => p.status === 'success')
+    .reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
 
   return (
     <AdminShell user={currentUser}>
-      <div className="space-y-6 max-w-7xl mx-auto">
-        <div className="flex justify-between items-center bg-slate-950 p-6 rounded-xl border border-slate-800 shadow-sm">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex items-center justify-between bg-white p-5 rounded-xl border border-slate-200">
           <div>
-            <div className="flex items-center gap-3">
-              <Link href="/admin/customers" className="text-slate-400 hover:text-white">&larr; Back</Link>
-              <h1 className="text-2xl font-bold text-white tracking-tight">{customer.full_name}</h1>
+            <Link href="/admin/customers" className="text-xs font-bold text-blue-700 hover:underline">
+              &larr; Back to Customers
+            </Link>
+            <h1 className="text-2xl font-extrabold text-slate-900 mt-1">{customer.full_name}</h1>
+            <p className="text-sm text-slate-500">
+              {customer.phone} {customer.email ? `• ${customer.email}` : ''}
+            </p>
+          </div>
+          <div className="flex gap-4 text-right">
+            <div>
+              <p className="text-xs uppercase font-bold text-slate-400">Total Trips</p>
+              <p className="text-2xl font-extrabold text-blue-700">{bookings.length}</p>
             </div>
-            <p className="text-sm text-slate-400 mt-2">
-              Customer since {format(new Date(customer.created_at), 'PPP')}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
-              Send Email
-            </button>
-            <button className="bg-brand-blue hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm">
-              Create Booking
-            </button>
+            <div>
+              <p className="text-xs uppercase font-bold text-slate-400">Total Paid</p>
+              <p className="text-2xl font-extrabold text-emerald-600">₹{totalPaid.toLocaleString('en-IN')}</p>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Total Revenue (LTV)</p>
-            <p className="text-3xl font-extrabold text-brand-green mt-2">₹{totalRevenue}</p>
-          </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Total Rides</p>
-            <p className="text-3xl font-extrabold text-white mt-2">{completedTrips.length}</p>
-          </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Cancelled Rides</p>
-            <p className="text-3xl font-extrabold text-red-500 mt-2">{cancelledTrips.length}</p>
-          </div>
-          <div className="bg-slate-950 border border-slate-800 p-5 rounded-xl">
-            <p className="text-xs font-semibold uppercase text-slate-400">Enquiries / Conversion</p>
-            <p className="text-xl font-extrabold text-brand-blue mt-2 truncate">
-              {convertedEnquiries} / {totalEnquiries} ({totalEnquiries > 0 ? Math.round((convertedEnquiries/totalEnquiries)*100) : 0}%)
-            </p>
-          </div>
-        </div>
+        <CustomerDetailClient customer={customer} notes={commsRes.data || []} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* Booking History */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50 flex justify-between items-center">
-                <h3 className="font-bold text-white">Ride History</h3>
-              </div>
-              <div className="p-0">
-                <table className="w-full text-left border-collapse">
-                  <tbody className="divide-y divide-slate-800/50">
-                    {customer.bookings?.map((b: any) => (
-                      <tr key={b.id} className="hover:bg-slate-900/40">
-                        <td className="p-4">
-                          <div className="text-sm font-bold text-brand-blue">{b.reference_number}</div>
-                          <div className="text-xs text-slate-500">{format(new Date(b.created_at), 'PPP')}</div>
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="p-4 border-b border-slate-200 font-bold text-slate-900">Booking & Payment History</div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="p-3">Reference</th>
+                  <th className="p-3">Route</th>
+                  <th className="p-3">Fare</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">View</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {bookings.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-6 text-center text-slate-500">
+                      No bookings for this customer yet.
+                    </td>
+                  </tr>
+                ) : (
+                  bookings.map((b: any) => {
+                    const snap = Array.isArray(b.fare_snapshots) ? b.fare_snapshots[0] : b.fare_snapshots;
+                    return (
+                      <tr key={b.id}>
+                        <td className="p-3 font-bold text-blue-700">{b.booking_reference}</td>
+                        <td className="p-3 text-xs">
+                          {b.pickup_address} &rarr; {b.drop_address || 'Local'}
                         </td>
-                        <td className="p-4">
-                          <div className="text-xs text-slate-300 truncate max-w-[200px]"><span className="text-slate-500">From:</span> {b.pickup_location}</div>
-                          <div className="text-xs text-slate-300 truncate max-w-[200px] mt-1"><span className="text-slate-500">To:</span> {b.drop_location || 'Local'}</div>
-                        </td>
-                        <td className="p-4">
-                          <div className="text-sm text-white font-bold">₹{b.total_fare}</div>
-                          <div className="text-[10px] uppercase font-bold text-slate-400 mt-1">{b.status}</div>
-                        </td>
-                        <td className="p-4 text-right">
-                          <Link href={`/admin/bookings/${b.id}`} className="text-xs font-bold text-slate-400 hover:text-white">View</Link>
+                        <td className="p-3 font-bold">₹{Number(snap?.customer_payable || 0).toLocaleString('en-IN')}</td>
+                        <td className="p-3 uppercase text-xs font-bold">{b.status}</td>
+                        <td className="p-3 text-right">
+                          <Link href={`/admin/bookings/${b.id}`} className="text-xs font-bold text-blue-700">
+                            Open
+                          </Link>
                         </td>
                       </tr>
-                    ))}
-                    {(!customer.bookings || customer.bookings.length === 0) && (
-                      <tr><td colSpan={4} className="p-6 text-center text-slate-500 text-sm">No rides booked yet.</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
+        </div>
 
-          <div className="space-y-6">
-            
-            {/* Customer Details */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Contact Information</h3>
-              </div>
-              <div className="p-6 space-y-4">
-                <div>
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-1">Phone Number</p>
-                  <p className="text-sm text-white font-medium">{customer.phone}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-slate-500 uppercase mb-1">Email Address</p>
-                  <p className="text-sm text-white font-medium">{customer.email || 'Not Provided'}</p>
-                </div>
-              </div>
+        {/* Uploaded Customer Documents (Aadhaar / PAN / Passport / Other) */}
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">Customer Documents (Aadhaar / ID / Other)</h2>
+              <p className="text-xs text-slate-500">Private documents uploaded by or for this customer.</p>
             </div>
-
-            {/* Wallet & Credits (Placeholder for future Wallet Module) */}
-            <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-800 bg-slate-900/50">
-                <h3 className="font-bold text-white">Wallet & Credits</h3>
-              </div>
-              <div className="p-6">
-                <div className="text-center p-4 border border-slate-800 border-dashed rounded-lg bg-slate-900/20">
-                  <p className="text-sm text-slate-400">Available Credits</p>
-                  <p className="text-2xl font-extrabold text-white mt-1">₹0.00</p>
-                  <button className="mt-4 text-xs font-bold text-brand-blue hover:text-blue-400">Add Credit &rarr;</button>
-                </div>
-              </div>
-            </div>
-
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              {documents.length} Document(s)
+            </span>
           </div>
+          {documents.length === 0 ? (
+            <p className="text-sm text-slate-500 py-3">No documents uploaded yet.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {documents.map((doc: any) => (
+                <div key={doc.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 flex items-center justify-between">
+                  <div>
+                    <div className="font-bold text-slate-900 uppercase">{doc.document_type || 'Document'}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      Uploaded: {new Date(doc.created_at).toLocaleDateString('en-IN')}
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      doc.is_verified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {doc.is_verified ? 'Verified' : 'Pending Verification'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </AdminShell>

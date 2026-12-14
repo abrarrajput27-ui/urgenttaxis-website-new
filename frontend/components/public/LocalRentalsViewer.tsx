@@ -138,13 +138,31 @@ const FLEET_CLASSES: FleetCardInfo[] = [
   },
 ];
 
-export default function LocalRentalsViewer() {
+export default function LocalRentalsViewer({ carsOnly = false }: { carsOnly?: boolean }) {
   const [selectedPackage, setSelectedPackage] = useState<HourlyRentalPackageId>('8h80km');
   const [activeGroup, setActiveGroup] = useState<'all' | 'cabs' | 'suvs' | 'tempo' | 'bus'>('all');
 
-  const filteredFleet = FLEET_CLASSES.filter(
+  const baseFleet = carsOnly
+    ? FLEET_CLASSES.filter((car) => car.group === 'cabs' || car.group === 'suvs')
+    : FLEET_CLASSES;
+
+  const filteredFleet = baseFleet.filter(
     (car) => activeGroup === 'all' || car.group === activeGroup
   );
+
+  const filterTabs = carsOnly
+    ? [
+        { id: 'all', label: `All Cars (${baseFleet.length})` },
+        { id: 'cabs', label: 'Sedan & Hatchback' },
+        { id: 'suvs', label: 'SUVs & Innova' },
+      ]
+    : [
+        { id: 'all', label: 'All Fleet (12 Models)' },
+        { id: 'cabs', label: 'Sedan & Hatchback' },
+        { id: 'suvs', label: 'SUVs & Innova' },
+        { id: 'tempo', label: 'Tempo & Urbania' },
+        { id: 'bus', label: 'Deluxe Buses' },
+      ];
 
   return (
     <div className="space-y-8 font-sans">
@@ -173,13 +191,7 @@ export default function LocalRentalsViewer() {
 
       {/* 2. FLEET CATEGORY FILTER CHIPS */}
       <div className="flex overflow-x-auto justify-start sm:justify-center gap-2 pb-1 no-scrollbar">
-        {[
-          { id: 'all', label: 'All Fleet (12 Models)' },
-          { id: 'cabs', label: 'Sedan & Hatchback' },
-          { id: 'suvs', label: 'SUVs & Innova' },
-          { id: 'tempo', label: 'Tempo & Urbania' },
-          { id: 'bus', label: 'Deluxe Buses' },
-        ].map((tab) => (
+        {filterTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -196,7 +208,7 @@ export default function LocalRentalsViewer() {
       </div>
 
       {/* 3. PACKAGE CARDS GRID */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={`grid gap-6 ${carsOnly ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'}`}>
         {filteredFleet.map((car) => {
           const config = LOCAL_RENTAL_CONFIG[car.key] || LOCAL_RENTAL_CONFIG['sedan'];
           const pkg = config[selectedPackage];
@@ -207,9 +219,9 @@ export default function LocalRentalsViewer() {
             serviceType: 'Local rental',
             vehicleName: car.name,
             origin: 'Ghaziabad / Delhi NCR',
-            destination: selectedPackage === '8h80km' ? '8h/80km Local Package' : '12h/120km Local Package',
+            destination: `${pkg.hours}h/${pkg.km}km Local Package`,
             estimatedFare: pkg.basePrice,
-            pageUrl: 'https://www.urgenttaxis.in/local-rentals',
+            pageUrl: 'https://urgenttaxis.com/local-rentals',
           });
 
           return (
@@ -230,14 +242,14 @@ export default function LocalRentalsViewer() {
 
                 <p className="text-xs text-slate-500 font-semibold mb-3">{car.models}</p>
 
-                {/* Car Image */}
-                <div className="relative h-32 w-full my-2 flex items-center justify-center">
+                {/* Car Image (Full View) */}
+                <div className="relative aspect-[16/10] w-full my-2 rounded-2xl bg-slate-50/70 overflow-hidden flex items-center justify-center">
                   <Image
                     src={car.image}
                     alt={car.name}
                     fill
-                    className="object-contain"
-                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-contain p-2"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
                   />
                 </div>
 
@@ -251,7 +263,7 @@ export default function LocalRentalsViewer() {
                 {/* Pricing Box */}
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2.5 text-xs">
                   <div className="flex justify-between items-baseline border-b border-slate-200 pb-2">
-                    <span className="font-bold text-slate-700">Package Fare ({pkg.hours}H / {pkg.km}KM):</span>
+                    <span className="font-bold text-slate-700">Starts from ({pkg.hours}H / {pkg.km}KM):</span>
                     <span className="tabular-nums text-xl font-black text-slate-900">
                       ₹{pkg.basePrice.toLocaleString('en-IN')}
                     </span>

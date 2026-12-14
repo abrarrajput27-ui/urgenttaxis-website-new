@@ -1,4 +1,4 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
 import { BUSINESS_CONFIG } from '@/lib/config';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
@@ -7,7 +7,7 @@ import { FaPhoneAlt, FaWhatsapp, FaCar, FaRoute, FaUserCheck } from 'react-icons
 import Link from 'next/link';
 
 export const metadata = constructMetadata({
-  title: 'About Us | Urgent Taxis - Verified North India Cab Service',
+  title: 'About Us - Verified North India Cab Service',
   description: 'Learn about Urgent Taxis, India’s trusted outstation cab provider offering verified drivers, transparent per-KM pricing, and 24/7 customer support from Masuri, Ghaziabad.',
   canonicalPath: '/about',
 });
@@ -15,6 +15,7 @@ export const metadata = constructMetadata({
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export default function AboutUsPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'About Us' },
@@ -22,6 +23,10 @@ export default function AboutUsPage() {
 
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900 font-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
       </div>
@@ -45,7 +50,7 @@ export default function AboutUsPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs sm:text-sm font-semibold text-blue-200">
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">
-              ⭐ 15,000+ Happy Riders
+              ⭐ Direct Operator Support
             </span>
             <span>•</span>
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">
@@ -53,7 +58,7 @@ export default function AboutUsPage() {
             </span>
             <span>•</span>
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">
-              🛡️ 15 Lakh+ Safe KM
+              🛡️ Verified Commercial Fleet
             </span>
             <span>•</span>
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">
@@ -77,7 +82,7 @@ export default function AboutUsPage() {
             </h2>
 
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-medium">
-              Founded with the objective to eliminate middleman commissions, hidden toll markups, and unexpected surge shocks through transparent upfront pricing, <strong>Urgent Taxis</strong> has grown into the preferred outstation travel partner for thousands of families, solo professionals, and spiritual pilgrims.
+              Founded with the objective to eliminate middleman commissions, hidden toll markups, and unexpected fare surprises through transparent upfront pricing, <strong>Urgent Taxis</strong> serves families, solo professionals, and spiritual pilgrims across North India.
             </p>
 
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed font-medium">

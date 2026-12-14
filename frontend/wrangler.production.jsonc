@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "cloudflare-worker.ts",
+  "name": "urgenttaxis-production",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "keep_vars": true,
+  "routes": [
+    {
+      "pattern": "urgenttaxis.com/*",
+      "zone_name": "urgenttaxis.com"
+    },
+    {
+      "pattern": "www.urgenttaxis.com/*",
+      "zone_name": "urgenttaxis.com"
+    }
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "WACRM_USE_SERVICE_BINDING": "1"
+  },
+  "services": [
+    {
+      "binding": "WACRM_WORKER",
+      "service": "urgent-taxis-wacrm"
+    }
+  ]
+}

@@ -1,15 +1,14 @@
 import { constructMetadata } from '@/lib/seo';
 import { BUSINESS_CONFIG } from '@/lib/config';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
-import { ShieldCheck, CheckCircle2, MessageSquare, HeartHandshake, Phone } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, MessageSquare, Phone } from 'lucide-react';
 import ReviewsViewer from '@/components/public/ReviewsViewer';
-import { REVIEWS_OVERALL_STATS, CUSTOMER_REVIEWS } from '@/lib/data/reviews-data';
 import { FaGoogle, FaStar } from 'react-icons/fa';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
 
 export const metadata = constructMetadata({
-  title: 'Customer Reviews & Ratings (4.9★ Google Verified) | Urgent Taxis',
-  description: 'Read authentic customer reviews & Google ratings for Urgent Taxis outstation cabs, IGI airport transfers, and one-way drops across Ghaziabad, Delhi NCR & North India.',
+  title: 'Customer Reviews & Rider Feedback',
+  description: 'Read customer feedback and trip experiences for Urgent Taxis outstation cabs, IGI airport transfers, and one-way drops across Ghaziabad, Delhi NCR & North India.',
   canonicalPath: '/reviews',
 });
 
@@ -18,52 +17,11 @@ export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 5
 export default function ReviewsPage() {
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
-    { label: 'Customer Reviews & Ratings' },
+    { label: 'Customer Reviews & Feedback' },
   ];
-
-  // Schema.org AggregateRating and Review Schema for Rich Snippets
-  const reviewsSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: BUSINESS_CONFIG.brandName,
-    image: `${BUSINESS_CONFIG.canonicalDomain}/logo.jpg`,
-    telephone: BUSINESS_CONFIG.phone.primaryRaw,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: `${BUSINESS_CONFIG.headOffice.shopNumber}, ${BUSINESS_CONFIG.headOffice.building}, ${BUSINESS_CONFIG.headOffice.street}`,
-      addressLocality: `${BUSINESS_CONFIG.headOffice.locality}, ${BUSINESS_CONFIG.headOffice.city}`,
-      addressRegion: BUSINESS_CONFIG.headOffice.state,
-      postalCode: BUSINESS_CONFIG.headOffice.postalCode,
-      addressCountry: BUSINESS_CONFIG.headOffice.country,
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: REVIEWS_OVERALL_STATS.averageRating.toString(),
-      reviewCount: '1250',
-      bestRating: '5',
-      worstRating: '1',
-    },
-    review: CUSTOMER_REVIEWS.slice(0, 5).map((rev) => ({
-      '@type': 'Review',
-      author: {
-        '@type': 'Person',
-        name: rev.name,
-      },
-      reviewRating: {
-        '@type': 'Rating',
-        ratingValue: rev.rating.toString(),
-        bestRating: '5',
-      },
-      reviewBody: rev.comment,
-    })),
-  };
 
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900 font-sans">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewsSchema) }}
-      />
 
       <div className="bg-white border-b border-slate-200">
         <PublicBreadcrumbs items={breadcrumbItems} />
@@ -75,7 +33,7 @@ export default function ReviewsPage() {
         <div className="max-w-5xl mx-auto text-center space-y-4 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-bold shadow-xs">
             <FaGoogle className="text-red-400 text-xs" />
-            <span>Google Verified • 4.9★ Average Rating</span>
+            <span>Direct Commercial Operator • Customer Feedback</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight drop-shadow-sm">
@@ -89,11 +47,11 @@ export default function ReviewsPage() {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs sm:text-sm font-semibold text-blue-200">
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15 flex items-center gap-1.5">
               <span className="text-amber-400 flex"><FaStar /><FaStar /><FaStar /><FaStar /><FaStar /></span>
-              <span>4.9 / 5.0 Rating</span>
+              <span>Verified Rider Experiences</span>
             </span>
             <span>•</span>
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">
-              ⭐ 1,250+ Verified Google Reviews
+              ⭐ Transparent Fare Policy
             </span>
             <span>•</span>
             <span className="bg-white/10 backdrop-blur-xs px-3.5 py-1.5 rounded-full border border-white/15">

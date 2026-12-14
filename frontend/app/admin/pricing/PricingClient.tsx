@@ -343,29 +343,29 @@ export default function PricingClient({
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Admin Pricing Console</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Admin Pricing Console</h1>
+          <p className="text-xs text-slate-600 mt-1">
             Single Source of Truth for base fares, rates, and packages across all four trip service types.
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+          className="bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
         >
           + Add New Pricing Rule
         </button>
       </div>
 
       {/* Service Type Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-1 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-slate-200 pb-1 overflow-x-auto">
         <button
           onClick={() => { setActiveTab('one_way'); setSearchTerm(''); }}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'one_way'
-              ? 'text-amber-400 border-amber-500 bg-slate-950/60'
-              : 'text-slate-400 border-transparent hover:text-white'
+              ? 'text-amber-700 border-amber-500 bg-white'
+              : 'text-slate-600 border-transparent hover:text-slate-900'
           }`}
         >
           One-Way Outstation ({oneWayList.length})
@@ -374,8 +374,8 @@ export default function PricingClient({
           onClick={() => { setActiveTab('round_trip'); setSearchTerm(''); }}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'round_trip'
-              ? 'text-amber-400 border-amber-500 bg-slate-950/60'
-              : 'text-slate-400 border-transparent hover:text-white'
+              ? 'text-amber-700 border-amber-500 bg-white'
+              : 'text-slate-600 border-transparent hover:text-slate-900'
           }`}
         >
           Round-Trip Outstation ({roundTripList.length})
@@ -384,8 +384,8 @@ export default function PricingClient({
           onClick={() => { setActiveTab('local_rental'); setSearchTerm(''); }}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'local_rental'
-              ? 'text-amber-400 border-amber-500 bg-slate-950/60'
-              : 'text-slate-400 border-transparent hover:text-white'
+              ? 'text-amber-700 border-amber-500 bg-white'
+              : 'text-slate-600 border-transparent hover:text-slate-900'
           }`}
         >
           Local Packages ({localPkgList.length})
@@ -394,8 +394,8 @@ export default function PricingClient({
           onClick={() => { setActiveTab('airport_transfer'); setSearchTerm(''); }}
           className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition-colors border-b-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'airport_transfer'
-              ? 'text-amber-400 border-amber-500 bg-slate-950/60'
-              : 'text-slate-400 border-transparent hover:text-white'
+              ? 'text-amber-700 border-amber-500 bg-white'
+              : 'text-slate-600 border-transparent hover:text-slate-900'
           }`}
         >
           Airport Transfers ({airportList.length})
@@ -403,22 +403,22 @@ export default function PricingClient({
       </div>
 
       {/* Toolbar & Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Filter rules by category, route, or location..."
-          className="w-full sm:w-72 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+          className="w-full sm:w-72 bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600"
         />
-        <p className="text-xs text-slate-400 font-mono">
-          Active Tab: <strong className="text-amber-400 uppercase">{activeTab.replace('_', ' ')}</strong>
+        <p className="text-xs text-slate-600 font-mono">
+          Active Tab: <strong className="text-amber-700 uppercase">{activeTab.replace('_', ' ')}</strong>
         </p>
       </div>
 
       {/* TAB 1: ONE-WAY OUTSTATION TABLE */}
       {activeTab === 'one_way' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
           {oneWayList.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
               No One-Way pricing rules found in database. Click above to create one.
@@ -426,7 +426,7 @@ export default function PricingClient({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                   <tr>
                     <th className="py-3.5 px-4 font-semibold">Route (Origin → Destination)</th>
                     <th className="py-3.5 px-4 font-semibold">Vehicle Category</th>
@@ -438,28 +438,28 @@ export default function PricingClient({
                     <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {oneWayList.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-white">
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900">
                         {item.routes?.origin?.name || 'Origin'} → {item.routes?.destination?.name || 'Destination'}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="bg-slate-900 text-amber-400 px-2 py-0.5 rounded border border-slate-800 font-medium">
+                        <span className="bg-white text-amber-700 px-2 py-0.5 rounded border border-slate-200 font-medium">
                           {item.vehicle_categories?.name || 'Category'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-emerald-400 font-bold">₹{item.base_fare}</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">{item.included_km} KM</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.extra_km_rate}/KM</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.driver_allowance}</td>
+                      <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold">₹{item.base_fare}</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">{item.included_km} KM</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.extra_km_rate}/KM</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.driver_allowance}</td>
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => setConfirmToggle({ type: 'one_way', item })}
                           className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                             item.is_active
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                              : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -469,7 +469,7 @@ export default function PricingClient({
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => openEditModal(item)}
-                          className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                          className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                         >
                           Edit
                         </button>
@@ -485,7 +485,7 @@ export default function PricingClient({
 
       {/* TAB 2: ROUND-TRIP OUTSTATION TABLE (NO BASE FARE!) */}
       {activeTab === 'round_trip' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
           {roundTripList.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
               No Round-Trip pricing rules found in database. Click above to create one.
@@ -493,7 +493,7 @@ export default function PricingClient({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                   <tr>
                     <th className="py-3.5 px-4 font-semibold">Vehicle Category</th>
                     <th className="py-3.5 px-4 font-semibold">Daily Min KM Guarantee</th>
@@ -504,25 +504,25 @@ export default function PricingClient({
                     <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {roundTripList.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-white">
-                        <span className="bg-slate-900 text-amber-400 px-2 py-0.5 rounded border border-slate-800 font-medium">
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900">
+                        <span className="bg-white text-amber-700 px-2 py-0.5 rounded border border-slate-200 font-medium">
                           {item.vehicle_categories?.name || 'Category'}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-cyan-400 font-bold">{item.min_km_per_day} KM/day</td>
-                      <td className="py-3.5 px-4 font-mono text-emerald-400 font-bold">₹{item.per_km_rate}/KM</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.driver_allowance_per_day}/day</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.night_halt_charge}/night</td>
+                      <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold">₹{item.per_km_rate}/KM</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.driver_allowance_per_day}/day</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.night_halt_charge}/night</td>
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => setConfirmToggle({ type: 'round_trip', item })}
                           className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                             item.is_active
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                              : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -532,7 +532,7 @@ export default function PricingClient({
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => openEditModal(item)}
-                          className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                          className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                         >
                           Edit
                         </button>
@@ -548,7 +548,7 @@ export default function PricingClient({
 
       {/* TAB 3: LOCAL HOURLY RENTAL TABLE */}
       {activeTab === 'local_rental' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
           {localPkgList.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
               No Local Packages found in database. Click above to create one.
@@ -556,7 +556,7 @@ export default function PricingClient({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                   <tr>
                     <th className="py-3.5 px-4 font-semibold">Package Name</th>
                     <th className="py-3.5 px-4 font-semibold">Vehicle Category</th>
@@ -568,28 +568,28 @@ export default function PricingClient({
                     <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {localPkgList.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-white">{item.package_name}</td>
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900">{item.package_name}</td>
                       <td className="py-3.5 px-4">
-                        <span className="bg-slate-900 text-amber-400 px-2 py-0.5 rounded border border-slate-800 font-medium">
+                        <span className="bg-white text-amber-700 px-2 py-0.5 rounded border border-slate-200 font-medium">
                           {item.vehicle_categories?.name || 'Category'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-emerald-400 font-bold">₹{item.package_price}</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">
+                      <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold">₹{item.package_price}</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">
                         {item.included_hours} Hrs / {item.included_km} KM
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.extra_hour_rate}/Hr</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.extra_km_rate}/KM</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.extra_hour_rate}/Hr</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.extra_km_rate}/KM</td>
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => setConfirmToggle({ type: 'local_rental', item })}
                           className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                             item.is_active
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                              : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -599,7 +599,7 @@ export default function PricingClient({
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => openEditModal(item)}
-                          className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                          className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                         >
                           Edit
                         </button>
@@ -615,7 +615,7 @@ export default function PricingClient({
 
       {/* TAB 4: AIRPORT TRANSFERS TABLE */}
       {activeTab === 'airport_transfer' && (
-        <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
           {airportList.length === 0 ? (
             <div className="p-12 text-center text-slate-500 text-sm">
               No Airport Transfer rules found in database. Click above to create one.
@@ -623,7 +623,7 @@ export default function PricingClient({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                   <tr>
                     <th className="py-3.5 px-4 font-semibold">Airport Location</th>
                     <th className="py-3.5 px-4 font-semibold">City Zone</th>
@@ -635,26 +635,26 @@ export default function PricingClient({
                     <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                <tbody className="divide-y divide-slate-200 text-slate-700">
                   {airportList.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-white">{item.airport_location?.name || 'Airport'}</td>
-                      <td className="py-3.5 px-4 text-slate-300">{item.city_zone_location?.name || 'City Zone'}</td>
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-slate-900">{item.airport_location?.name || 'Airport'}</td>
+                      <td className="py-3.5 px-4 text-slate-700">{item.city_zone_location?.name || 'City Zone'}</td>
                       <td className="py-3.5 px-4">
-                        <span className="bg-slate-900 text-amber-400 px-2 py-0.5 rounded border border-slate-800 font-medium">
+                        <span className="bg-white text-amber-700 px-2 py-0.5 rounded border border-slate-200 font-medium">
                           {item.vehicle_categories?.name || 'Category'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-emerald-400 font-bold">₹{item.base_fare}</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">{item.included_km} KM</td>
-                      <td className="py-3.5 px-4 font-mono text-slate-300">₹{item.extra_km_rate}/KM</td>
+                      <td className="py-3.5 px-4 font-mono text-emerald-700 font-bold">₹{item.base_fare}</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">{item.included_km} KM</td>
+                      <td className="py-3.5 px-4 font-mono text-slate-700">₹{item.extra_km_rate}/KM</td>
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => setConfirmToggle({ type: 'airport_transfer', item })}
                           className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                             item.is_active
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                              : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                           }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -664,7 +664,7 @@ export default function PricingClient({
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => openEditModal(item)}
-                          className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                          className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                         >
                           Edit
                         </button>
@@ -680,14 +680,14 @@ export default function PricingClient({
 
       {/* Confirmation Modal for Active/Inactive Toggle */}
       {confirmToggle && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900">
               {confirmToggle.item.is_active ? 'Deactivate Pricing Rule?' : 'Activate Pricing Rule?'}
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Are you sure you want to mark this pricing rule as{' '}
-              <strong className={confirmToggle.item.is_active ? 'text-red-400' : 'text-emerald-400'}>
+              <strong className={confirmToggle.item.is_active ? 'text-red-600' : 'text-emerald-700'}>
                 {confirmToggle.item.is_active ? 'Inactive' : 'Active'}
               </strong>
               ? Soft-disabling preserves historic snapshot calculation references.
@@ -696,7 +696,7 @@ export default function PricingClient({
               <button
                 type="button"
                 onClick={() => setConfirmToggle(null)}
-                className="px-3.5 py-1.5 bg-slate-800 text-slate-300 text-xs rounded-lg font-medium cursor-pointer"
+                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 text-xs rounded-lg font-medium cursor-pointer"
               >
                 Cancel
               </button>
@@ -718,14 +718,14 @@ export default function PricingClient({
 
       {/* CREATE / EDIT FORM MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-            <h2 className="text-lg font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
+            <h2 className="text-lg font-bold text-slate-900">
               {editingItem ? `Edit ${activeTab.replace('_', ' ').toUpperCase()} Rule` : `Create ${activeTab.replace('_', ' ').toUpperCase()} Rule`}
             </h2>
 
             {errorMsg && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg">
+              <div className="bg-red-500/10 border border-red-500/30 text-red-600 text-xs p-3 rounded-lg">
                 {errorMsg}
               </div>
             )}
@@ -735,11 +735,11 @@ export default function PricingClient({
               {activeTab === 'one_way' && (
                 <>
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Target Route</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Target Route</label>
                     <select
                       value={owRouteId}
                       onChange={(e) => setOwRouteId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {routes.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -750,11 +750,11 @@ export default function PricingClient({
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
                     <select
                       value={owCategoryId}
                       onChange={(e) => setOwCategoryId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -766,32 +766,32 @@ export default function PricingClient({
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Base Fare (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Base Fare (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={owBaseFare}
                         onChange={(e) => setOwBaseFare(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Included KM</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Included KM</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={owIncludedKm}
                         onChange={(e) => setOwIncludedKm(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
                       <input
                         type="number"
                         required
@@ -799,18 +799,18 @@ export default function PricingClient({
                         step="0.5"
                         value={owExtraKmRate}
                         onChange={(e) => setOwExtraKmRate(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Driver Allowance (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Driver Allowance (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={owDriverAllowance}
                         onChange={(e) => setOwDriverAllowance(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
@@ -821,11 +821,11 @@ export default function PricingClient({
               {activeTab === 'round_trip' && (
                 <>
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
                     <select
                       value={rtCategoryId}
                       onChange={(e) => setRtCategoryId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -837,18 +837,18 @@ export default function PricingClient({
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Min KM Guarantee / Day</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Min KM Guarantee / Day</label>
                       <input
                         type="number"
                         required
                         min="1"
                         value={rtMinKmPerDay}
                         onChange={(e) => setRtMinKmPerDay(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Per KM Rate (₹/KM)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Per KM Rate (₹/KM)</label>
                       <input
                         type="number"
                         required
@@ -856,32 +856,32 @@ export default function PricingClient({
                         step="0.5"
                         value={rtPerKmRate}
                         onChange={(e) => setRtPerKmRate(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Driver Allowance / Day (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Driver Allowance / Day (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={rtDriverAllowancePerDay}
                         onChange={(e) => setRtDriverAllowancePerDay(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Night Halt Charge / Night (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Night Halt Charge / Night (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={rtNightHaltCharge}
                         onChange={(e) => setRtNightHaltCharge(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
@@ -892,11 +892,11 @@ export default function PricingClient({
               {activeTab === 'local_rental' && (
                 <>
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
                     <select
                       value={lpCategoryId}
                       onChange={(e) => setLpCategoryId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -907,67 +907,67 @@ export default function PricingClient({
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Package Name</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Package Name</label>
                     <input
                       type="text"
                       required
                       value={lpPackageName}
                       onChange={(e) => setLpPackageName(e.target.value)}
                       placeholder="e.g. 8 Hours / 80 KM"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     />
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Included Hours</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Included Hours</label>
                       <input
                         type="number"
                         required
                         min="1"
                         value={lpIncludedHours}
                         onChange={(e) => setLpIncludedHours(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Included KM</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Included KM</label>
                       <input
                         type="number"
                         required
                         min="1"
                         value={lpIncludedKm}
                         onChange={(e) => setLpIncludedKm(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Package Price (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Package Price (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={lpPackagePrice}
                         onChange={(e) => setLpPackagePrice(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Extra Hour Rate (₹/Hr)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Extra Hour Rate (₹/Hr)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={lpExtraHourRate}
                         onChange={(e) => setLpExtraHourRate(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
                       <input
                         type="number"
                         required
@@ -975,7 +975,7 @@ export default function PricingClient({
                         step="0.5"
                         value={lpExtraKmRate}
                         onChange={(e) => setLpExtraKmRate(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
@@ -986,11 +986,11 @@ export default function PricingClient({
               {activeTab === 'airport_transfer' && (
                 <>
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Airport Location</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Airport Location</label>
                     <select
                       value={apAirportLocId}
                       onChange={(e) => setApAirportLocId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {locations.map((l) => (
                         <option key={l.id} value={l.id}>
@@ -1001,11 +1001,11 @@ export default function PricingClient({
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">City Zone Location</label>
+                    <label className="block text-slate-600 font-semibold mb-1">City Zone Location</label>
                     <select
                       value={apCityZoneLocId}
                       onChange={(e) => setApCityZoneLocId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {locations.map((l) => (
                         <option key={l.id} value={l.id}>
@@ -1016,11 +1016,11 @@ export default function PricingClient({
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 font-semibold mb-1">Vehicle Category</label>
+                    <label className="block text-slate-600 font-semibold mb-1">Vehicle Category</label>
                     <select
                       value={apCategoryId}
                       onChange={(e) => setApCategoryId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                     >
                       {categories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -1032,29 +1032,29 @@ export default function PricingClient({
 
                   <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Base Transfer Fare (₹)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Base Transfer Fare (₹)</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={apBaseFare}
                         onChange={(e) => setApBaseFare(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Included KM</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Included KM</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={apIncludedKm}
                         onChange={(e) => setApIncludedKm(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
+                      <label className="block text-slate-600 font-semibold mb-1">Extra KM Rate (₹/KM)</label>
                       <input
                         type="number"
                         required
@@ -1062,7 +1062,7 @@ export default function PricingClient({
                         step="0.5"
                         value={apExtraKmRate}
                         onChange={(e) => setApExtraKmRate(Number(e.target.value))}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500 font-mono"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
                       />
                     </div>
                   </div>
@@ -1070,29 +1070,29 @@ export default function PricingClient({
               )}
 
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Active Status</label>
+                <label className="block text-slate-600 font-semibold mb-1">Active Status</label>
                 <select
                   value={isActive ? 'true' : 'false'}
                   onChange={(e) => setIsActive(e.target.value === 'true')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 >
-                  <option value="true font-semibold text-emerald-400">Active</option>
+                  <option value="true font-semibold text-emerald-700">Active</option>
                   <option value="false">Inactive</option>
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-700 text-slate-700 rounded-lg font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {loading && <span className="w-3 h-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>}
                   <span>{loading ? 'Saving...' : 'Save Pricing Rule'}</span>

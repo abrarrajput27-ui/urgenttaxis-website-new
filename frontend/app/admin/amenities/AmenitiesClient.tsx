@@ -148,39 +148,39 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Vehicle Amenities</h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Vehicle Amenities</h1>
+          <p className="text-xs text-slate-600 mt-1">
             Manage features taggable to vehicle master catalog (AC, Music System, Charging Port, etc.)
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+          className="bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold text-xs px-4 py-2.5 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
         >
           + Add New Amenity
         </button>
       </div>
 
       {/* Toolbar & Search Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200">
         <div className="w-full sm:w-72 relative">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search amenity name or icon..."
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+            className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600"
           />
         </div>
-        <p className="text-xs text-slate-400 font-mono">
+        <p className="text-xs text-slate-600 font-mono">
           Showing {filteredAmenities.length} of {amenities.length} amenities
         </p>
       </div>
 
       {/* Table List */}
-      <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xl">
         {filteredAmenities.length === 0 ? (
           <div className="p-12 text-center text-slate-500 text-sm">
             {amenities.length === 0
@@ -190,7 +190,7 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] border-b border-slate-200">
                 <tr>
                   <th className="py-3.5 px-4 font-semibold">Amenity Name</th>
                   <th className="py-3.5 px-4 font-semibold">Icon Code</th>
@@ -198,13 +198,13 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
                   <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+              <tbody className="divide-y divide-slate-200 text-slate-700">
                 {filteredAmenities.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
-                    <td className="py-3.5 px-4 font-semibold text-white">
+                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900">
                       {item.name}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400">
+                    <td className="py-3.5 px-4 font-mono text-slate-600">
                       {item.icon_name || 'default'}
                     </td>
                     <td className="py-3.5 px-4">
@@ -212,8 +212,8 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
                         onClick={() => setConfirmAmenity(item)}
                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer border transition-colors ${
                           item.is_active
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                            : 'bg-slate-800 text-slate-500 border-slate-700 hover:bg-slate-700'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-500 border-slate-300 hover:bg-slate-700'
                         }`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${item.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`}></span>
@@ -223,7 +223,7 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => openEditModal(item)}
-                        className="text-amber-400 hover:text-amber-300 font-medium text-xs cursor-pointer px-2.5 py-1 bg-slate-900 hover:bg-slate-800 rounded border border-slate-800"
+                        className="text-[#1e1b4b] hover:text-blue-700 font-medium text-xs cursor-pointer px-2.5 py-1 bg-white hover:bg-slate-100 rounded border border-slate-200"
                       >
                         Edit
                       </button>
@@ -238,14 +238,14 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
 
       {/* Confirmation Modal for Active/Inactive Toggle */}
       {confirmAmenity && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-bold text-slate-900">
               {confirmAmenity.is_active ? 'Deactivate Amenity?' : 'Activate Amenity?'}
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed">
               Are you sure you want to mark <strong>{confirmAmenity.name}</strong> as{' '}
-              <strong className={confirmAmenity.is_active ? 'text-red-400' : 'text-emerald-400'}>
+              <strong className={confirmAmenity.is_active ? 'text-red-600' : 'text-emerald-700'}>
                 {confirmAmenity.is_active ? 'Inactive' : 'Active'}
               </strong>
               ? Soft-disabling preserves variant amenity mappings.
@@ -254,7 +254,7 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
               <button
                 type="button"
                 onClick={() => setConfirmAmenity(null)}
-                className="px-3.5 py-1.5 bg-slate-800 text-slate-300 text-xs rounded-lg font-medium cursor-pointer"
+                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 text-xs rounded-lg font-medium cursor-pointer"
               >
                 Cancel
               </button>
@@ -276,66 +276,66 @@ export default function AmenitiesClient({ initialAmenities }: AmenitiesClientPro
 
       {/* Modal Dialog */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
-            <h2 className="text-lg font-bold text-white">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <h2 className="text-lg font-bold text-slate-900">
               {editingAmenity ? 'Edit Amenity' : 'Create Amenity'}
             </h2>
 
             {errorMsg && (
-              <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg">
+              <div className="bg-red-500/10 border border-red-500/30 text-red-600 text-xs p-3 rounded-lg">
                 {errorMsg}
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Amenity Name</label>
+                <label className="block text-slate-600 font-semibold mb-1">Amenity Name</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Air Conditioner (AC)"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Icon Identifier</label>
+                <label className="block text-slate-600 font-semibold mb-1">Icon Identifier</label>
                 <input
                   type="text"
                   value={iconName}
                   onChange={(e) => setIconName(e.target.value)}
                   placeholder="ac / music / bottle / luggage"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-blue-600"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Active Status</label>
+                <label className="block text-slate-600 font-semibold mb-1">Active Status</label>
                 <select
                   value={isActive ? 'true' : 'false'}
                   onChange={(e) => setIsActive(e.target.value === 'true')}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                 >
                   <option value="true">Active</option>
                   <option value="false">Inactive</option>
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-700 text-slate-700 rounded-lg font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                  className="px-4 py-2 bg-[#1e1b4b] hover:bg-[#312e81] text-white font-bold rounded-lg cursor-pointer disabled:opacity-50 flex items-center gap-2"
                 >
                   {loading && <span className="w-3 h-3 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>}
                   <span>{loading ? 'Saving...' : 'Save Amenity'}</span>

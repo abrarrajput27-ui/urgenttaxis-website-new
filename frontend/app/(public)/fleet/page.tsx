@@ -1,4 +1,5 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
+import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FaUser, FaSuitcase, FaSnowflake, FaMusic, FaMapMarkerAlt, FaRoute } from 'react-icons/fa';
@@ -86,7 +87,7 @@ const VehicleCard = ({
             vehicleModel: models,
             capacity: seats,
             customMessage: `Hello Urgent Taxis! 👋\n\nI want to inquire about booking a *${title}* (${models}).\n• Seating Capacity: ${seats}\n• Outstation Rate: ${outstationPrice}\n• Local Package: ${localPrice}\n\nPlease check availability and confirm booking details.`,
-            pageUrl: 'https://www.urgenttaxis.in/fleet',
+            pageUrl: 'https://urgenttaxis.com/fleet',
           })}
           target="_blank"
           rel="noopener noreferrer"
@@ -100,8 +101,21 @@ const VehicleCard = ({
 );
 
 export default function FleetPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
+  const breadcrumbItems = [
+    { label: 'Home', href: '/' },
+    { label: 'Our Fleet' },
+  ];
+
   return (
     <div className="min-h-screen bg-white pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
+      <div className="bg-white border-b border-slate-100">
+        <PublicBreadcrumbs items={breadcrumbItems} />
+      </div>
       {/* 1. Hero Section */}
       <section className="relative text-white py-32 px-4 text-center overflow-hidden">
         {/* Background Image & Overlay */}

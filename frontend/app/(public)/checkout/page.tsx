@@ -11,6 +11,7 @@
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { trackVisitorEvent } from '@/lib/visitor-intelligence/client';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -37,9 +38,10 @@ import { SITE_CONFIG } from '@/lib/seo';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
 import { BOOKING_ADDONS, isAddOnSupported } from '@/lib/pricing/add-ons';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
-import { calculateAdvanceToken, isGroupVehicleCategory, calculateLocalRentalFare, LOCAL_RENTAL_CONFIG, HourlyRentalPackageId, calculateRoundTripFare } from '@/lib/pricing';
+import { calculateAdvanceToken, isGroupVehicleCategory, calculateLocalRentalFare, LOCAL_RENTAL_CONFIG, HourlyRentalPackageId, calculateRoundTripFare, calculateOneWayAllInclusiveFare, getActiveCentralConfig } from '@/lib/pricing';
+import { evaluateDemandSurge } from '@/lib/pricing/demand-surge';
 import { trackBookingCompleted } from '@/lib/analytics';
-import { formatTime12Hour, formatDateReadable, calculateRoundTripDays, calculateReturnTimeline } from '@/lib/date-utils';
+import { formatTime12Hour, formatDateReadable, calculateRoundTripDays, calculateReturnTimeline, getAvailableTimeSlots } from '@/lib/date-utils';
 
 // Vehicle Display Profiles
 const VEHICLE_INFO: Record<string, { name: string; models: string; seats: string; bags: string; image: string; perKm: string; baseRate: number }> = {
@@ -96,6 +98,8 @@ function CheckoutContent() {
   const [passengerCount, setPassengerCount] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [selectedAddOns, setSelectedAddOns] = useState<string[]>(initialAddOns);
+  const [kycDocType, setKycDocType] = useState('AADHAAR');
+  const [kycFile, setKycFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -168,8 +172,12 @@ function CheckoutContent() {
         isFromMasterData: true,
       };
     }
-    return resolveAccurateRoute(effectivePickup, effectiveDrop, initialKm);
-  }, [effectivePickup, effectiveDrop, initialKm, isRental, packageId]);
+    return resolveAccurateRoute(
+      effectivePickup,
+      effectiveDrop,
+      serviceType === 'round_trip' ? rawOutboundKm : initialKm
+    );
+  }, [effectivePickup, effectiveDrop, initialKm, rawOutboundKm, serviceType, isRental, packageId]);
 
   // Outbound and Return Road Distances
   const outboundDistanceKm = useMemo(() => {
@@ -232,29 +240,48 @@ function CheckoutContent() {
   const calculatedFare = useMemo(() => {
     const dist = routeData.distanceKm;
     let base = 0;
+    let preSurgeBaseFare = 0;
+    let surgePercent = 0;
+    let surgeAmount = 0;
+    let surgeLabel = '';
+    let preAddOnTotal = 0;
+    let tollAmount = 0;
+    let stateTaxAmount = 0;
+    let nightCharge = 0;
+    let gstAmount = 0;
+    let taxableBaseFare = 0;
 
-    if (passedFare > 0 && !pickupAddressDetail && !dropAddressDetail && !finalDropAddressDetail) {
-      base = passedFare;
+    if (serviceType === 'local_rental') {
+      const rentalQuote = calculateLocalRentalFare(packageId, categoryId, {
+        pickup: effectivePickup,
+        travelDate: rawDate,
+      });
+      base = rentalQuote.basePrice;
+      preAddOnTotal = base;
+      taxableBaseFare = base;
     } else if (serviceType === 'one_way') {
-      if (vehicle.name === 'Sedan') {
-        base = routeData.sedanFare || Math.max(1800, Math.round(dist * 14.5));
-      } else if (vehicle.name === 'Hatchback') {
-        base = routeData.sedanFare ? Math.round(routeData.sedanFare * 0.88) : Math.max(1500, Math.round(dist * 12.5));
-      } else if (vehicle.name === 'Maruti Ertiga' || vehicle.name === 'SUV / MUV') {
-        base = routeData.ertigaFare || Math.max(2600, Math.round(dist * 18.5));
-      } else if (vehicle.name === 'Innova Crysta') {
-        base = routeData.crystaFare || Math.max(4200, Math.round(dist * 25.0));
-      } else if (vehicle.name === 'Toyota Innova') {
-        base = Math.max(3400, Math.round(dist * 21.0));
-      } else if (vehicle.name === 'Tempo Traveller') {
-        base = Math.max(5800, Math.round(dist * 29.0));
-      } else if (vehicle.name === 'Force Urbania') {
-        base = Math.max(7800, Math.round(dist * 36.0));
-      } else if (vehicle.name.includes('Bus')) {
-        base = Math.max(11500, Math.round(dist * 52.0));
-      } else {
-        base = Math.max(1800, Math.round(dist * 14.5));
-      }
+      const ow = calculateOneWayAllInclusiveFare({
+        categoryId,
+        distanceKm: dist,
+        pickup: effectivePickup,
+        drop: effectiveDrop,
+        pickupTime: rawTime,
+        travelDate: rawDate,
+        masterSedanFare: routeData.sedanFare,
+        masterErtigaFare: routeData.ertigaFare,
+        masterCrystaFare: routeData.crystaFare,
+      });
+      base = ow.baseFare;
+      preSurgeBaseFare = ow.preSurgeBaseFare ?? ow.baseFare;
+      surgePercent = ow.surgePercent ?? 0;
+      surgeAmount = ow.surgeAmount ?? 0;
+      surgeLabel = ow.surgeLabel ?? '';
+      tollAmount = ow.tollAmount;
+      stateTaxAmount = ow.stateTaxAmount;
+      nightCharge = ow.nightCharge;
+      gstAmount = ow.gstAmount;
+      preAddOnTotal = ow.totalFare;
+      taxableBaseFare = ow.baseFare;
     } else if (serviceType === 'round_trip') {
       const rt = calculateRoundTripFare({
         pickupDate: rawDate,
@@ -272,30 +299,90 @@ function CheckoutContent() {
         vehicleRate: vehicle.baseRate,
       });
       base = rt.baseFare;
-    } else if (serviceType === 'local_rental') {
-      const rentalQuote = calculateLocalRentalFare(packageId, categoryId);
-      base = rentalQuote.basePrice;
-    } else {
-      // Airport default
-      base = vehicle.name === 'Sedan' ? 1599 : vehicle.name === 'Hatchback' ? 1399 : 2199;
+      preSurgeBaseFare = rt.preSurgeBaseFare ?? rt.baseFare;
+      surgePercent = rt.surgePercent ?? 0;
+      surgeAmount = rt.surgeAmount ?? 0;
+      surgeLabel = rt.surgeLabel ?? '';
+      nightCharge = rt.nightCharges;
+      preAddOnTotal = rt.totalFare;
+      taxableBaseFare = base;
+    } else if (serviceType === 'airport_transfer') {
+      const catLower = (categoryId || '').toLowerCase();
+      const rawAirportBase = catLower.includes('hatch')
+        ? 1200
+        : catLower.includes('ertiga') || catLower.includes('suv')
+          ? 1800
+          : catLower.includes('crysta') || catLower.includes('exec')
+            ? 2500
+            : catLower.includes('innova')
+              ? 2200
+              : 1400;
+      const airSurge = evaluateDemandSurge({
+        baseFare: rawAirportBase,
+        pickupLocation: effectivePickup,
+        dropLocation: effectiveDrop,
+        pickupDateTime: rawDate,
+        serviceType: 'airport_transfer',
+        config: getActiveCentralConfig(),
+      });
+      base = passedFare > 0 && !pickupAddressDetail && !dropAddressDetail
+        ? passedFare
+        : airSurge.regularFare;
+      preSurgeBaseFare = rawAirportBase;
+      surgePercent = airSurge.adjustmentPercent;
+      surgeAmount = airSurge.surgeAmount;
+      surgeLabel = airSurge.tierLabel;
+      preAddOnTotal = base;
+      gstAmount = Math.round((base * 0.05) / 1.05);
+      taxableBaseFare = base - gstAmount;
     }
 
     // Add-ons total & list
     const validAddOnIds = selectedAddOns.filter((id) => isAddOnSupported(id as any, categoryId));
     const selectedAddOnsList = validAddOnIds.map((id) => BOOKING_ADDONS[id]).filter(Boolean);
     const addOnTotal = selectedAddOnsList.reduce((sum, item) => sum + (item.price || 300), 0);
-    const grandTotal = base + addOnTotal;
+
+    // Prefer authoritative server fare when returned by /api/public/calculate-fare
+    if (serverFare && typeof serverFare.customerPayable === 'number' && serverFare.customerPayable > 0) {
+      const srvTotal = serverFare.customerPayable;
+      const srvToken = serverFare.tokenAmount ?? calculateAdvanceToken(srvTotal);
+      const srvBalance = serverFare.balanceAmount ?? Math.max(0, srvTotal - srvToken);
+      const srvSurge = serverFare.demandSurge;
+      const srvGst = serverFare.taxBreakdown?.gstAmount ?? gstAmount;
+      return {
+        baseFare: serverFare.baseVehicleFare ?? base,
+        preSurgeBaseFare: srvSurge?.originalBaseFare ?? (preSurgeBaseFare || base),
+        surgePercent: srvSurge?.adjustmentPercent ?? surgePercent,
+        surgeAmount: srvSurge?.surgeAmount ?? surgeAmount,
+        surgeLabel: srvSurge?.tierLabel ?? surgeLabel,
+        taxableBaseFare: serverFare.taxBreakdown?.discountedBaseFare ?? taxableBaseFare,
+        tollAmount,
+        stateTaxAmount,
+        nightCharge: serverFare.nightCharge ?? nightCharge,
+        gstAmount: srvGst,
+        addOnTotal: serverFare.addOnTotal ?? addOnTotal,
+        selectedAddOnsList,
+        grandTotal: srvTotal,
+        tokenAmount: srvToken,
+        balanceAmount: srvBalance,
+      };
+    }
+
+    const grandTotal = preAddOnTotal + addOnTotal;
 
     const token = calculateAdvanceToken(grandTotal);
     const balance = Math.max(0, grandTotal - token);
 
-    // Exact GST (5%) itemized calculation
-    const gstAmount = Math.round((base * 0.05) / 1.05);
-    const taxableBaseFare = base - gstAmount;
-
     return {
       baseFare: base,
+      preSurgeBaseFare: preSurgeBaseFare || base,
+      surgePercent,
+      surgeAmount,
+      surgeLabel,
       taxableBaseFare,
+      tollAmount,
+      stateTaxAmount,
+      nightCharge,
       gstAmount,
       addOnTotal,
       selectedAddOnsList,
@@ -303,7 +390,7 @@ function CheckoutContent() {
       tokenAmount: token,
       balanceAmount: balance,
     };
-  }, [routeData, vehicle, serviceType, selectedAddOns, categoryId]);
+  }, [routeData, vehicle, serviceType, selectedAddOns, categoryId, packageId, effectivePickup, effectiveDrop, effectiveFinalDrop, rawDate, rawTime, rawReturnDate, returnTime, outboundDistanceKm, returnDistanceKm, actualRoundTripKm, tripDays, passedFare, pickupAddressDetail, dropAddressDetail, serverFare]);
 
   // Background server fare verification
   useEffect(() => {
@@ -320,6 +407,10 @@ function CheckoutContent() {
         serviceType,
         categoryId,
         routeId,
+        origin: effectivePickup,
+        destination: effectiveDrop,
+        pickupAddress: pickupAddressDetail.trim() ? `${pickupAddressDetail.trim()}, ${pickupCity}` : effectivePickup,
+        dropAddress: dropAddressDetail.trim() ? `${dropAddressDetail.trim()}, ${dropCity}` : effectiveDrop,
         pickupDateTime: travelDateTime,
         actualDistanceKm: routeData.distanceKm,
         selectedAddOns,
@@ -348,9 +439,32 @@ function CheckoutContent() {
     e.preventDefault();
     setError(null);
 
-    if (!customerFullName.trim() || !customerPhone.trim()) {
-      setError('Please provide your full name and valid 10-digit mobile number.');
+    if (!customerFullName.trim()) {
+      setError('Please enter passenger full name (as per Govt ID).');
       return;
+    }
+
+    const cleanPhone = customerPhone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())) {
+      setError('Please enter a valid email address or leave it blank.');
+      return;
+    }
+
+    if (kycFile) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+      if (!allowedTypes.includes(kycFile.type)) {
+        setError('KYC file must be JPG, PNG, or PDF.');
+        return;
+      }
+      if (kycFile.size > 5 * 1024 * 1024) {
+        setError('KYC document file size must be under 5MB.');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -406,19 +520,66 @@ function CheckoutContent() {
         }),
       });
 
-      const data = await response.json();
-      if (data.success && data.bookingReference) {
+      let data: any = null;
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+      } else {
+        try {
+          const text = await response.text();
+          if (text) {
+            try {
+              data = JSON.parse(text);
+            } catch {
+              data = null;
+            }
+          }
+        } catch {
+          data = null;
+        }
+      }
+
+      if (response.ok && data && data.success && data.bookingReference) {
+        // Upload optional KYC document if attached on details page
+        if (kycFile) {
+          try {
+            const kycFormData = new FormData();
+            kycFormData.append('file', kycFile);
+            kycFormData.append('documentType', kycDocType);
+            kycFormData.append('bookingReference', data.bookingReference);
+            await fetch('/api/public/upload-document', {
+              method: 'POST',
+              body: kycFormData,
+            });
+          } catch (kycErr) {
+            console.warn('Non-fatal KYC upload error during checkout:', kycErr);
+          }
+        }
         if (typeof window !== 'undefined') {
           sessionStorage.setItem(`ga4_tracked_${data.bookingReference}`, 'true');
         }
         try {
+          trackVisitorEvent({
+            eventName: 'booking_completed',
+            pagePath: '/checkout',
+            tripType: serviceType,
+            originCity: routeData.origin || null,
+            destinationCity: routeData.destination || null,
+            quotedFare: calculatedFare.baseFare,
+            idempotencyKey: `booking_completed:${data.bookingReference}`,
+          });
           if (typeof trackBookingCompleted === 'function') {
             trackBookingCompleted(
               vehicle.name,
               calculatedFare.baseFare,
               serviceType,
               routeData.origin || 'Delhi NCR',
-              routeData.destination || 'Outstation'
+              routeData.destination || 'Outstation',
+              data.bookingReference
             );
           }
         } catch (analyticsErr) {
@@ -426,58 +587,17 @@ function CheckoutContent() {
         }
         router.push(`/booking-confirmation/${data.bookingReference}`);
       } else {
-        // Authoritative WhatsApp fallback with complete detailed itinerary
-        const fallbackWaUrl = generateWhatsAppLink({
-          tripType: isRental ? 'Local Rental' : serviceType === 'round_trip' ? 'Round-trip' : 'One-way',
-          pickup: fullPickup,
-          drop: isRental ? undefined : fullDrop,
-          destination: isRental ? routeData.destination : undefined,
-          stops: stops.length > 0 ? stops : undefined,
-          journeyDate: formattedDate,
-          pickupTime: formattedTime,
-          returnDate: serviceType === 'round_trip' ? formattedReturnDate : undefined,
-          returnTime: serviceType === 'round_trip' ? formattedReturnTime : undefined,
-          durationDays: serviceType === 'round_trip' ? tripDays : undefined,
-          distance: isRental ? `${routeData.distanceKm} KM (Package Limit)` : serviceType === 'round_trip' ? Math.max(actualRoundTripKm, tripDays * 250) : routeData.distanceKm,
-          customerName: `${customerTitle} ${customerFullName.trim()}`,
-          customerPhone: customerPhone.trim(),
-          passengerCount,
-          vehicleCategory: vehicle.name,
-          vehicleModel: vehicle.models,
-          capacity: `${vehicle.seats} • ${vehicle.bags}`,
-          totalFare: calculatedFare.grandTotal,
-          tokenAmount: calculatedFare.tokenAmount,
-          balanceAmount: calculatedFare.balanceAmount,
-        });
-        window.location.href = fallbackWaUrl;
+        const errorMessage =
+          data?.message ||
+          (response.status >= 500
+            ? 'Booking service is temporarily unavailable. Please retry in a moment, or contact our 24/7 desk.'
+            : 'Unable to confirm booking. Please review your details and try again.');
+        setError(errorMessage);
       }
     } catch {
-      setError('Connection interrupted. Connecting to dispatch desk via WhatsApp...');
-      setTimeout(() => {
-        const fallbackWaUrl = generateWhatsAppLink({
-          tripType: isRental ? 'Local Rental' : serviceType === 'round_trip' ? 'Round-trip' : 'One-way',
-          pickup: fullPickup,
-          drop: isRental ? undefined : fullDrop,
-          destination: isRental ? routeData.destination : undefined,
-          stops: stops.length > 0 ? stops : undefined,
-          journeyDate: formattedDate,
-          pickupTime: formattedTime,
-          returnDate: serviceType === 'round_trip' ? formattedReturnDate : undefined,
-          returnTime: serviceType === 'round_trip' ? formattedReturnTime : undefined,
-          durationDays: serviceType === 'round_trip' ? tripDays : undefined,
-          distance: isRental ? `${routeData.distanceKm} KM (Package Limit)` : serviceType === 'round_trip' ? Math.max(actualRoundTripKm, tripDays * 250) : routeData.distanceKm,
-          customerName: `${customerTitle} ${customerFullName.trim()}`,
-          customerPhone: customerPhone.trim(),
-          passengerCount,
-          vehicleCategory: vehicle.name,
-          vehicleModel: vehicle.models,
-          capacity: `${vehicle.seats} • ${vehicle.bags}`,
-          totalFare: calculatedFare.grandTotal,
-          tokenAmount: calculatedFare.tokenAmount,
-          balanceAmount: calculatedFare.balanceAmount,
-        });
-        window.location.href = fallbackWaUrl;
-      }, 1000);
+      setError(
+        'Connection interrupted or network timeout. Your booking details are preserved. Please click Confirm & Book Ride again to retry.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -496,7 +616,7 @@ function CheckoutContent() {
       vehicleCategory: vehicle.name,
       vehicleModel: vehicle.models,
       capacity: `${vehicle.seats} • ${vehicle.bags}`,
-      pageUrl: `https://www.urgenttaxis.in/cabs?${new URLSearchParams({ pickup: pickupCity, drop: dropCity, serviceType }).toString()}`,
+      pageUrl: `https://urgenttaxis.com/cabs?${new URLSearchParams({ pickup: pickupCity, drop: dropCity, serviceType }).toString()}`,
       customMessage: 'Need luxury group vehicle quotation and route clearance',
     });
   }, [vehicle, effectivePickup, effectiveDrop, routeData, formattedDate, formattedTime, pickupCity, dropCity, serviceType, stops, tripDays]);
@@ -511,7 +631,7 @@ function CheckoutContent() {
         : serviceType === 'local_rental'
         ? 'Local Rental'
         : 'Airport Transfer';
-    const pageUrl = `https://www.urgenttaxis.in/cabs?${new URLSearchParams({
+    const pageUrl = `https://urgenttaxis.com/cabs?${new URLSearchParams({
       pickup: pickupCity,
       drop: dropCity,
       serviceType,
@@ -665,7 +785,7 @@ function CheckoutContent() {
                     : 'Cab Booking'}
                 </span>
                 <span className="text-xs text-slate-300 font-semibold">
-                  {isGroupVehicle ? 'Customized Quotation & Manual Dispatch' : 'Step 3 of 4: Enter Passenger &amp; Pickup Address'}
+                  {isGroupVehicle ? 'Customized Quotation & Manual Dispatch' : 'Step 3 of 4: Enter Passenger & Pickup Address'}
                 </span>
               </div>
               <h1 className="text-base sm:text-2xl font-black text-white tracking-tight leading-snug flex items-center gap-2 flex-wrap break-words">
@@ -796,10 +916,10 @@ function CheckoutContent() {
             </div>
           </div>
         ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
           
           {/* ── LEFT COLUMN: MMT TRIP & PASSENGER FORMS (8 COLS) ── */}
-          <div className="lg:col-span-8 space-y-5 sm:space-y-6">
+          <div className="lg:col-span-8 space-y-4">
 
             {/* Mobile Quick Fare Strip (Visible only on mobile / lg:hidden) */}
             <div className="lg:hidden bg-gradient-to-r from-[#1e1b4b] to-[#161b33] text-white rounded-2xl p-4 shadow-sm border border-slate-700/50 flex items-center justify-between gap-3">
@@ -824,8 +944,8 @@ function CheckoutContent() {
             </div>
             
             {/* Card 1: Selected Cab Review Card (MakeMyTrip Style) */}
-            <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 shadow-sm border border-slate-200">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
                 <div className="flex items-center gap-2">
                   <FaCarSide className="text-brand-blue w-4 h-4" />
                   <h2 className="text-base sm:text-lg font-black text-slate-900">
@@ -840,14 +960,14 @@ function CheckoutContent() {
                 </Link>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-                <div className="relative w-32 h-20 sm:w-36 sm:h-24 rounded-2xl overflow-hidden bg-slate-50 border border-slate-100 shrink-0 flex items-center justify-center">
+              <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+                <div className="relative w-full aspect-[16/10] sm:w-64 md:w-72 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100/80 border border-slate-200/80 shrink-0 flex items-center justify-center">
                   <Image
                     src={vehicle.image}
                     alt={vehicle.name}
                     fill
                     className="object-contain p-2"
-                    sizes="150px"
+                    sizes="(max-width: 640px) 100vw, 288px"
                     priority
                   />
                 </div>
@@ -868,16 +988,18 @@ function CheckoutContent() {
                     <span className="bg-slate-100 px-2.5 py-1 rounded-md flex items-center gap-1">
                       <FaSnowflake className="text-sky-500" /> Chilled AC
                     </span>
-                    <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-md flex items-center gap-1">
-                      <FaCheckCircle className="text-emerald-600" /> Highway Tolls &amp; Permits Included
-                    </span>
+                    {(serviceType === 'one_way' || serviceType === 'airport_transfer') && (
+                      <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-md flex items-center gap-1">
+                        <FaCheckCircle className="text-emerald-600" /> Highway Tolls &amp; Permits Included
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Card 2: Doorstep Pickup & Drop Address Details */}
-            <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3.5">
               <div className="border-b border-slate-100 pb-3">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                   <FaMapMarkerAlt className="text-emerald-600 w-4 h-4" />
@@ -962,12 +1084,21 @@ function CheckoutContent() {
                         <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
                           Return Departure Time
                         </label>
-                        <input
-                          type="time"
+                        <select
                           value={returnTime}
                           onChange={(e) => setReturnTime(e.target.value)}
-                          className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-blue"
-                        />
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-blue cursor-pointer"
+                        >
+                          {getAvailableTimeSlots(
+                            rawReturnDate || rawDate,
+                            rawReturnDate === rawDate ? rawTime : undefined,
+                            true
+                          ).map((slot) => (
+                            <option key={slot.value} value={slot.value}>
+                              {slot.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div>
                         <div className="flex items-center justify-between mb-1">
@@ -1048,7 +1179,7 @@ function CheckoutContent() {
             </div>
 
             {/* Card 3: Passenger Contact Details (MakeMyTrip Style) */}
-            <form id="passenger-form" onSubmit={handleSubmit} className="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+            <form id="passenger-form" noValidate onSubmit={handleSubmit} className="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
               <div className="border-b border-slate-100 pb-3">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
                   <FaUser className="text-brand-blue w-4 h-4" />
@@ -1131,17 +1262,35 @@ function CheckoutContent() {
               {/* Passengers & Special Instructions */}
               <div className="grid grid-cols-12 gap-3 pt-1">
                 <div className="col-span-4 sm:col-span-3">
-                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">
+                  <label htmlFor="passenger-count-select" className="block text-[11px] font-bold uppercase text-slate-500 mb-1.5">
                     Passengers
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
+                  <select
+                    id="passenger-count-select"
                     value={passengerCount}
-                    onChange={(e) => setPassengerCount(Math.max(1, Number(e.target.value)))}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-blue text-center"
-                  />
+                    onChange={(e) => setPassengerCount(Number(e.target.value))}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-blue cursor-pointer"
+                  >
+                    {Array.from(
+                      {
+                        length: (() => {
+                          const k = categoryId.toLowerCase();
+                          if (k.includes('hatch') || k === 'sedan') return 4;
+                          if (k.includes('ertiga')) return 6;
+                          if (k.includes('suv') || k.includes('muv') || k.includes('innova') || k.includes('crysta') || k.includes('exec')) return 7;
+                          if (k.includes('urbania')) return 16;
+                          if (k.includes('tempo')) return 26;
+                          if (k.includes('bus')) return 45;
+                          return 7;
+                        })(),
+                      },
+                      (_, i) => i + 1
+                    ).map((num) => (
+                      <option key={num} value={num}>
+                        {num} {num === 1 ? 'Passenger' : 'Passengers'}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="col-span-8 sm:col-span-9">
@@ -1157,8 +1306,78 @@ function CheckoutContent() {
                   />
                 </div>
 
+                {/* Customer Identity Verification (KYC) Field */}
+                <div className="col-span-12 pt-3 border-t border-slate-100">
+                  <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-black uppercase tracking-wider text-slate-800 block">
+                          🪪 Customer KYC Verification (Optional Now)
+                        </span>
+                        <span className="text-[11px] text-slate-500 block">
+                          Upload Aadhaar, PAN, Passport, Driving License, or Voter ID (JPG, PNG, PDF up to 5MB).
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                        Encrypted &amp; Private
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="checkout-kyc-type" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                          Document Type
+                        </label>
+                        <select
+                          id="checkout-kyc-type"
+                          value={kycDocType}
+                          onChange={(e) => setKycDocType(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-brand-blue cursor-pointer"
+                        >
+                          <option value="AADHAAR">Aadhaar Card</option>
+                          <option value="PAN">PAN Card</option>
+                          <option value="PASSPORT">Passport</option>
+                          <option value="DRIVING_LICENSE">Driving License</option>
+                          <option value="VOTER_ID">Voter ID</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="checkout-kyc-file" className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                          Upload Document
+                        </label>
+                        <input
+                          id="checkout-kyc-file"
+                          type="file"
+                          accept="image/jpeg, image/png, application/pdf"
+                          onChange={(e) => setKycFile(e.target.files?.[0] || null)}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-brand-blue file:mr-2.5 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-brand-blue hover:file:bg-blue-100 cursor-pointer"
+                        />
+                        {kycFile && (
+                          <div className="mt-1.5 flex items-center justify-between text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                            <span className="truncate pr-2">✓ {kycFile.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => setKycFile(null)}
+                              className="text-rose-600 hover:underline shrink-0 cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Mobile Direct Action Button (Visible directly inside Passenger form on mobile) */}
                 <div className="lg:hidden col-span-12 pt-3 border-t border-slate-100 space-y-2">
+                  {error && (
+                    <div className="bg-red-50 text-red-700 p-3 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                      <FaInfoCircle className="w-4 h-4 text-red-500 shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={isSubmitting}
@@ -1177,79 +1396,6 @@ function CheckoutContent() {
               </div>
             </form>
 
-            {/* Card 4: Optional Trip Add-ons */}
-            <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                <div>
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
-                    <span>✨</span> Optional Trip Add-ons
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Custom travel preferences & verified add-on services.
-                  </p>
-                </div>
-                <span className="text-xs font-bold bg-brand-green/10 text-brand-green px-2.5 py-1 rounded-full border border-brand-green/20 shrink-0">
-                  Transparent Rates
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {Object.values(BOOKING_ADDONS).map((addon) => {
-                  const isCompatible = isAddOnSupported(addon.id, categoryId);
-                  const isChecked = selectedAddOns.includes(addon.id);
-
-                  return (
-                    <div
-                      key={addon.id}
-                      onClick={() => {
-                        if (!isCompatible) return;
-                        setSelectedAddOns((prev) =>
-                          prev.includes(addon.id) ? prev.filter((id) => id !== addon.id) : [...prev, addon.id]
-                        );
-                      }}
-                      className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
-                        !isCompatible
-                          ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                          : isChecked
-                          ? 'bg-blue-50/70 border-brand-blue ring-1 ring-brand-blue/30 cursor-pointer'
-                          : 'bg-white border-slate-200 hover:border-slate-300 cursor-pointer'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <label className="flex items-start gap-3 cursor-pointer pointer-events-none">
-                          <input
-                            type="checkbox"
-                            checked={isChecked && isCompatible}
-                            disabled={!isCompatible}
-                            readOnly
-                            className="w-4 h-4 mt-0.5 text-brand-blue rounded border-slate-300 focus:ring-brand-blue cursor-pointer"
-                          />
-                          <div>
-                            <span className="font-bold text-xs sm:text-sm text-slate-900 block">
-                              {addon.name}
-                            </span>
-                            <span className="text-xs text-slate-500 block mt-0.5">
-                              {addon.shortDescription}
-                            </span>
-                          </div>
-                        </label>
-                        <span className="tabular-nums font-bold text-xs text-slate-800 bg-slate-100 px-2 py-1 rounded-md shrink-0">
-                          +₹{addon.price}
-                        </span>
-                      </div>
-                      {!isCompatible ? (
-                        <p className="text-[11px] text-rose-600 font-semibold pl-7 mt-1.5">
-                          ⚠️ {addon.ineligibleMessage || 'Not compatible with selected vehicle.'}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] text-slate-400 italic pl-7 mt-1">{addon.disclaimer}</p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Card 5: Safety & Dispatch Policy */}
             <div className="bg-slate-50 rounded-3xl p-5 border border-slate-200 text-xs text-slate-600 space-y-2">
               <div className="flex items-center gap-2 text-slate-900 font-bold">
@@ -1267,7 +1413,7 @@ function CheckoutContent() {
 
           {/* ── RIGHT COLUMN: MMT STICKY FARE & PAYMENT CARD (4 COLS) ── */}
           <div className="lg:col-span-4">
-            <div id="fare-summary-card" className="bg-white rounded-3xl p-5 sm:p-6 shadow-lg border border-slate-200 sticky top-24 space-y-5 scroll-mt-24">
+            <div id="fare-summary-card" className="bg-white rounded-2xl p-4 sm:p-5 shadow-lg border border-slate-200 sticky top-20 space-y-4 scroll-mt-20">
               
               <div className="border-b border-slate-100 pb-3">
                 <span className="text-[10px] font-black uppercase text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full tracking-wider">
@@ -1350,32 +1496,56 @@ function CheckoutContent() {
 
               {/* Price Line Items (MakeMyTrip Style Dynamic Breakdown) */}
               <div className="space-y-2.5 text-xs">
-                {/* Dynamic Distance Badge for Doorstep Addresses */}
+                {/* Dynamic Distance / Package Badge */}
                 <div className="p-2.5 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-center justify-between text-xs mb-1">
                   <div>
                     <span className="font-bold text-slate-900 block">
-                      {serviceType === 'round_trip' ? 'Round-Trip Billable Distance' : 'Doorstep Highway Distance'}
+                      {serviceType === 'local_rental'
+                        ? 'Hourly Package Limit'
+                        : serviceType === 'round_trip'
+                        ? 'Round-Trip Billable Distance'
+                        : 'Doorstep Highway Distance'}
                     </span>
                     <span className="text-[10px] text-slate-500">
-                      {serviceType === 'round_trip' ? `Higher of actual (${actualRoundTripKm} km) or ${tripDays * 250} km quota` : pickupAddressDetail || dropAddressDetail ? 'Auto-calculated for your exact address' : 'Standard city center corridor'}
+                      {serviceType === 'local_rental'
+                        ? `Extra usage: ₹${calculateLocalRentalFare(packageId, categoryId).extraKmRate}/km • ₹${calculateLocalRentalFare(packageId, categoryId).extraHourRate}/hr`
+                        : serviceType === 'round_trip'
+                        ? `Higher of actual (${actualRoundTripKm} km) or ${tripDays * 250} km quota`
+                        : pickupAddressDetail || dropAddressDetail
+                        ? 'Auto-calculated for your exact address'
+                        : 'Standard city center corridor'}
                     </span>
                   </div>
                   <span className="font-black text-brand-blue tabular-nums bg-white px-2.5 py-1 rounded-lg border border-blue-200 shadow-2xs">
-                    {serviceType === 'round_trip' ? `${Math.max(actualRoundTripKm, tripDays * 250)} km` : `${routeData.distanceKm} km`}
+                    {serviceType === 'local_rental'
+                      ? `${calculateLocalRentalFare(packageId, categoryId).hours}H / ${calculateLocalRentalFare(packageId, categoryId).km}KM`
+                      : serviceType === 'round_trip'
+                      ? `${Math.max(actualRoundTripKm, tripDays * 250)} km`
+                      : `${routeData.distanceKm} km`}
                   </span>
                 </div>
 
-                {/* Base Taxable Vehicle Fare */}
+                {/* Base Vehicle Fare (Matches Total Line-by-Line) */}
                 <div className="flex justify-between items-center text-slate-700">
                   <span className="font-medium">
                     {serviceType === 'local_rental'
-                      ? 'Taxable Hourly Package'
+                      ? `Local Rental Package (${calculateLocalRentalFare(packageId, categoryId).hours}H / ${calculateLocalRentalFare(packageId, categoryId).km}KM)`
                       : serviceType === 'airport_transfer'
                       ? 'Taxable Airport Transfer Base'
-                      : `Taxable Base Vehicle Hire (${serviceType === 'round_trip' ? Math.max(actualRoundTripKm, tripDays * 250) : routeData.distanceKm} km)`}
+                      : serviceType === 'round_trip'
+                      ? `Round-Trip Cab & Driver Fare (${Math.max(actualRoundTripKm, tripDays * 250)} km)`
+                      : `Base Vehicle Hire (${routeData.distanceKm} km)`}
                   </span>
                   <span className="font-bold text-slate-900 tabular-nums">
-                    ₹{calculatedFare.taxableBaseFare.toLocaleString('en-IN')}
+                    ₹{(serviceType === 'airport_transfer' ? calculatedFare.taxableBaseFare : calculatedFare.baseFare).toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                {/* Direct Operator Zero Convenience Fee */}
+                <div className="flex justify-between items-center text-slate-700">
+                  <span className="font-medium text-slate-800">Platform / Convenience Fee</span>
+                  <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200/60">
+                    ₹0 (Direct Operator)
                   </span>
                 </div>
 
@@ -1386,8 +1556,8 @@ function CheckoutContent() {
                     <span className="text-[10px] text-slate-400">Electronic toll plaza charges</span>
                   </div>
                   {serviceType === 'one_way' ? (
-                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200/60">
-                      ✓ Included
+                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200/60 tabular-nums">
+                      ₹{calculatedFare.tollAmount.toLocaleString('en-IN')} (Included)
                     </span>
                   ) : serviceType === 'round_trip' ? (
                     <span className="font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded text-[11px] border border-amber-200">
@@ -1407,8 +1577,8 @@ function CheckoutContent() {
                     <span className="text-[10px] text-slate-400">Interstate passenger transport permits</span>
                   </div>
                   {serviceType === 'one_way' ? (
-                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200/60">
-                      ✓ Included
+                    <span className="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded text-[11px] border border-emerald-200/60 tabular-nums">
+                      ₹{calculatedFare.stateTaxAmount.toLocaleString('en-IN')} (Included)
                     </span>
                   ) : serviceType === 'round_trip' ? (
                     <span className="font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded text-[11px] border border-amber-200">
@@ -1421,6 +1591,31 @@ function CheckoutContent() {
                   )}
                 </div>
 
+                {/* Explicit Demand Surge Breakdown (when active) */}
+                {calculatedFare.surgeAmount > 0 && (
+                  <div className="flex justify-between items-center text-amber-900 bg-amber-50/80 px-2.5 py-1.5 rounded-lg border border-amber-200/70">
+                    <div>
+                      <span className="font-bold block">Demand Surge (+{calculatedFare.surgePercent}%)</span>
+                      <span className="text-[10px] text-amber-700">
+                        Base ₹{calculatedFare.preSurgeBaseFare.toLocaleString('en-IN')} • {calculatedFare.surgeLabel || 'Active Demand Rule'}
+                      </span>
+                    </div>
+                    <span className="font-black tabular-nums text-xs">
+                      +₹{calculatedFare.surgeAmount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+
+                {/* Night Allowance (if applicable) */}
+                {calculatedFare.nightCharge > 0 && (
+                  <div className="flex justify-between items-center text-indigo-800 bg-indigo-50/70 px-2 py-1 rounded-lg">
+                    <span className="font-semibold">Driver Night Allowance (10 PM – 6 AM)</span>
+                    <span className="font-black tabular-nums">
+                      ₹{calculatedFare.nightCharge.toLocaleString('en-IN')} {serviceType === 'one_way' ? '(Included)' : ''}
+                    </span>
+                  </div>
+                )}
+
                 {/* 3. Driver Allowance & Fuel */}
                 <div className="flex justify-between items-center text-slate-700">
                   <span className="font-medium text-slate-800">Chauffeur Daily Allowance &amp; Fuel</span>
@@ -1429,16 +1624,18 @@ function CheckoutContent() {
                   </span>
                 </div>
 
-                {/* Explicit Goods & Services Tax (GST 5%) Itemization */}
-                <div className="flex justify-between items-center text-slate-700 pt-1">
-                  <div>
-                    <span className="font-bold text-slate-900 block">Goods &amp; Services Tax (GST 5%)</span>
-                    <span className="text-[10px] text-slate-400">Statutory transport levy (CGST + SGST)</span>
+                {/* Explicit Goods & Services Tax (GST 5%) Itemization (Only for One-Way & Airport) */}
+                {(serviceType === 'one_way' || serviceType === 'airport_transfer') && (
+                  <div className="flex justify-between items-center text-slate-700 pt-1">
+                    <div>
+                      <span className="font-bold text-slate-900 block">Goods &amp; Services Tax (GST 5%)</span>
+                      <span className="text-[10px] text-slate-400">Statutory transport levy (CGST + SGST)</span>
+                    </div>
+                    <span className="font-black text-emerald-800 tabular-nums bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200/70 text-xs">
+                      ₹{calculatedFare.gstAmount.toLocaleString('en-IN')}
+                    </span>
                   </div>
-                  <span className="font-black text-emerald-800 tabular-nums bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200/70 text-xs">
-                    ₹{calculatedFare.gstAmount.toLocaleString('en-IN')}
-                  </span>
-                </div>
+                )}
 
                 {/* Itemized Selected Add-ons (MMT Dynamic Line Items) */}
                 {calculatedFare.selectedAddOnsList && calculatedFare.selectedAddOnsList.length > 0 && (
@@ -1504,6 +1701,12 @@ function CheckoutContent() {
 
               {/* Booking CTA Buttons */}
               <div className="space-y-2 pt-2">
+                {error && (
+                  <div className="bg-red-50 text-red-700 p-3 rounded-xl border border-red-200 text-xs font-bold flex items-center gap-2">
+                    <FaInfoCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
                 <button
                   type="submit"
                   form="passenger-form"

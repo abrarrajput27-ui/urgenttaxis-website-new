@@ -88,6 +88,13 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'For small families of 2 to 4 passengers, a comfortable sedan like the Maruti Dzire or Toyota Etios handles the Kathgodam-Nainital curves effortlessly. For larger families or groups carrying significant luggage, a 6-seater Maruti Ertiga or a rugged 7-seater Toyota Innova Crysta provides ample cabin room, superior suspension, and effortless hill climbing power.',
         ],
       },
+      {
+        heading: 'December 2026 & Christmas–New Year Nainital Planning',
+        paragraphs: [
+          'During late December and the Christmas–New Year 2026–27 week, Mall Road vehicle entry near Tallital/Mallital is regulated during peak hours. Starting early from Delhi NCR or Ghaziabad around 5:30 AM helps you clear Moradabad–Haldwani fog before noon.',
+          'Many families combine Nainital with Neem Karoli Baba Ashram (Kainchi Dham), Bhimtal, and Sattal in a 3 Nights / 4 Days private cab loop so everyone travels together comfortably with winter luggage.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -102,6 +109,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Nainital Taxi Fare & Booking', href: '/routes/delhi-to-nainital-taxi' },
       { label: 'Delhi to Haldwani Taxi', href: '/routes/delhi-to-haldwani-taxi' },
+      { label: 'Nainital, Kainchi Dham & Bhimtal 3N/4D Cab Package', href: '/tour-packages/nainital-kainchi-dham-bhimtal-sattal-3n4d' },
     ],
   },
 
@@ -254,6 +262,13 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'If traveling with elderly family members, ask your driver to drop you as close to the pedestrian entry bridge as possible to minimize walking.',
         ],
       },
+      {
+        heading: 'December 2026 & New Year Haridwar–Rishikesh Cab Trips',
+        paragraphs: [
+          'Winter mornings along the Delhi–Meerut Expressway and NH-334 can experience light fog before 7:30 AM, while riverside ghats at Har Ki Pauri and Triveni Ghat turn chilly after 5:00 PM. Carry warm layers for evening Ganga Aarti.',
+          'For families and senior citizens planning a 2 Nights / 3 Days spiritual getaway over Christmas or New Year 2026–27, our dedicated Haridwar–Rishikesh private cab package keeps one Sedan, Ertiga, Innova Crysta, or Tempo Traveller with you from doorstep pickup to return.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -264,6 +279,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Haridwar Taxi', href: '/routes/delhi-to-haridwar-taxi' },
       { label: 'Delhi to Rishikesh Taxi', href: '/routes/delhi-to-rishikesh-taxi' },
+      { label: 'Haridwar & Rishikesh 2N/3D Cab Package', href: '/tour-packages/delhi-ncr-haridwar-rishikesh-2n3d' },
     ],
   },
 
@@ -307,6 +323,12 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'Remember that the Taj Mahal is closed to tourists every Friday. Please plan your trip between Saturday and Thursday.',
         ],
       },
+      {
+        heading: 'Winter Golden Triangle Option (Agra + Jaipur)',
+        paragraphs: [
+          'December is peak sightseeing weather for Taj Mahal and Rajasthan forts. If you have 4 to 5 days during the Christmas–New Year holidays, extend your Agra cab trip via Fatehpur Sikri to Jaipur on our private Golden Triangle circuit.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -317,6 +339,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Agra Taxi', href: '/routes/delhi-to-agra-taxi' },
       { label: 'Delhi to Mathura Taxi', href: '/routes/delhi-to-mathura-taxi' },
+      { label: 'Delhi–Agra–Jaipur Golden Triangle 4N/5D Cab Package', href: '/tour-packages/delhi-agra-jaipur-golden-triangle-4n5d' },
     ],
   },
 
@@ -349,6 +372,12 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'Our verified drivers are seasoned hill operators with extensive mountain driving experience. They navigate the ascent smoothly while you enjoy panoramic views of the Doon Valley.',
         ],
       },
+      {
+        heading: 'Christmas & New Year 2026–27 Mussoorie Advisory',
+        paragraphs: [
+          'Between 24 December and 1 January, Mussoorie enforces one-way traffic near Picture Palace and Library Chowk. Travelling in a dedicated private cab from Delhi NCR or Ghaziabad lets you start sightseeing by 8:30 AM and cover Kempty Falls, Company Garden, and Landour without local union wait times.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -359,6 +388,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Dehradun Taxi', href: '/routes/delhi-to-dehradun-taxi' },
       { label: 'Delhi to Mussoorie Taxi', href: '/routes/delhi-to-mussoorie-taxi' },
+      { label: 'Dehradun & Mussoorie 2N/3D Cab Package', href: '/tour-packages/delhi-ncr-dehradun-mussoorie-2n3d' },
     ],
   },
 
@@ -441,6 +471,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Mathura Taxi', href: '/routes/delhi-to-mathura-taxi' },
       { label: 'Delhi to Agra Taxi', href: '/routes/delhi-to-agra-taxi' },
+      { label: 'Mathura, Vrindavan & Bharatpur 2N/3D Cab Package', href: '/tour-packages/delhi-ncr-mathura-vrindavan-bharatpur-2n3d' },
     ],
   },
 
@@ -466,6 +497,12 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'For long mountain journeys, choosing a robust vehicle like a Toyota Innova Crysta or Maruti Ertiga ensures passenger comfort, ample luggage storage, and confident handling of steep gradients.',
         ],
       },
+      {
+        heading: 'December 2026 Snow & 4x4 Local Advisory',
+        paragraphs: [
+          'During late-December snowfall in Manali and Kufri, local administration restricts 2WD highway vehicles beyond Solang Valley or Palchan, requiring licensed local 4x4 snow-chain cabs for snow-bound stretches. Booking a 6N/7D private cab from Delhi NCR keeps your family comfortable across Shimla, Kullu, and Manali town with full luggage space.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -476,6 +513,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Shimla Taxi', href: '/routes/delhi-to-shimla-taxi' },
       { label: 'Delhi to Manali Taxi', href: '/routes/delhi-to-manali-taxi' },
+      { label: 'Shimla & Manali 6N/7D Winter Cab Package', href: '/tour-packages/delhi-shimla-manali-6n7d' },
     ],
   },
 
@@ -570,6 +608,12 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'The ideal route follows Delhi → Moradabad → Rampur → Haldwani → Kathgodam → Bhowali → Kainchi Dham.',
         ],
       },
+      {
+        heading: 'Combining Kainchi Dham with Nainital & Bhimtal in Winter',
+        paragraphs: [
+          'Weekend and holiday queues at Kainchi Dham grow rapidly after 9:30 AM. Staying overnight in Bhimtal or Nainital as part of a 3N/4D cab tour lets your family reach the ashram by 7:30 AM and explore Naini Lake and Sattal peacefully.',
+        ],
+      },
     ],
     faqs: [
       {
@@ -580,6 +624,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Delhi to Haldwani Taxi', href: '/routes/delhi-to-haldwani-taxi' },
       { label: 'Delhi to Nainital Taxi', href: '/routes/delhi-to-nainital-taxi' },
+      { label: 'Nainital, Kainchi Dham & Bhimtal 3N/4D Cab Package', href: '/tour-packages/nainital-kainchi-dham-bhimtal-sattal-3n4d' },
     ],
   },
 
@@ -604,6 +649,12 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
           'Jim Corbett National Park in Uttarakhand is situated approximately 245 kilometers from Delhi NCR. Known for royal Bengal tigers, wild elephants, and lush sal forests, it is an easy 5-hour drive via NH-9 and Moradabad-Kashipur road.',
         ],
       },
+      {
+        heading: 'December 2026 Winter Resort Transfers',
+        paragraphs: [
+          'December is a popular winter travel window for Bijrani, Jhirna, Dhela, and Dhikala zones. Urgent Taxis provides direct doorstep-to-resort cab transfers from Delhi NCR & Ghaziabad (2N/3D), while travellers book forest-registered Gypsy permits independently through official park portals or their resort (safari permits and wildlife sightings are regulated by the forest department and are not guaranteed).',
+        ],
+      },
     ],
     faqs: [
       {
@@ -613,6 +664,7 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     ],
     relatedRoutes: [
       { label: 'Delhi to Ramnagar Taxi', href: '/routes/delhi-to-ramnagar-taxi' },
+      { label: 'Jim Corbett 2N/3D Private Cab Package', href: '/tour-packages/delhi-ncr-jim-corbett-ramnagar-2n3d' },
     ],
   },
 
@@ -691,6 +743,374 @@ export const BLOG_ARTICLES: Record<string, BlogArticle> = {
     relatedRoutes: [
       { label: 'Booking & Fare Policy', href: '/booking-policy' },
       { label: 'Explore Fleet Rates', href: '/fleet' },
+    ],
+  },
+
+  'delhi-to-jaipur-ajmer-pushkar-winter-circuit': {
+    slug: 'delhi-to-jaipur-ajmer-pushkar-winter-circuit',
+    title: 'Delhi to Jaipur, Ajmer & Pushkar Winter Cab Guide (December 2026–27)',
+    metaTitle: 'Delhi to Jaipur, Ajmer & Pushkar Cab Guide (Winter 2026–27) | Urgent Taxis',
+    metaDescription:
+      'Plan a 3N/4D winter road trip by private cab from Delhi NCR to Jaipur, Ajmer Sharif Dargah & Pushkar Lake. Route via NE-4/NH-48, timings, and 250 km/day fare tips.',
+    excerpt:
+      'Complete December 2026 family & pilgrimage road-trip guide covering Jaipur forts, Ajmer Sharif Dargah, and Pushkar Brahma Temple via the Delhi–Mumbai Expressway (NE-4).',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 5,
+    image: '/destinations/pushkar.webp',
+    imageAlt: 'Pushkar Lake and Ajmer Jaipur winter road trip cab from Delhi NCR',
+    category: 'Destination Guides',
+    tags: ['Jaipur', 'Ajmer', 'Pushkar', 'Rajasthan Winter', 'Tour Package'],
+    content: [
+      {
+        heading: 'Why Jaipur, Ajmer & Pushkar Is Ideal in December 2026',
+        paragraphs: [
+          'While North India hill stations see heavy holiday traffic in late December, Rajasthan typically offers cooler winter daytime weather suited for fort walks, heritage sightseeing, and spiritual visits at Ajmer Sharif Dargah and Pushkar Lake (actual weather varies by date).',
+          'Using the Delhi–Mumbai Expressway (NE-4 via Sohna–Dausa) cuts Delhi NCR to Jaipur driving time to roughly 4.5–5 hours, making a 3 Nights / 4 Days round trip comfortable for both families and senior citizens.',
+        ],
+      },
+      {
+        heading: 'Suggested 4-Day Private Cab Routing',
+        paragraphs: [
+          'Day 1–2 focus on Jaipur’s Amber Fort, Jal Mahal, Hawa Mahal, and City Palace. On Day 3, a 2.5-hour NH-48 drive brings you to Ajmer Sharif Dargah and Ana Sagar Lake before crossing Nag Pahar into Pushkar for Brahma Temple and sunset at Pushkar Lake ghats.',
+          'On Day 4, depart Pushkar after breakfast for a smooth return via Kishangarh, Jaipur bypass, and NE-4 back to Gurugram, Delhi, Noida, or Ghaziabad.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'How many kilometres does the Delhi–Jaipur–Ajmer–Pushkar–Delhi cab loop cover?',
+        answer:
+          'The complete loop including normal local sightseeing is approximately 860 to 940 km, which fits comfortably within Urgent Taxis’ 4-day 1,000 km round-trip allowance (250 km/day).',
+      },
+      {
+        question: 'Which cab is best for a family trip to Jaipur and Pushkar?',
+        answer:
+          'An AC Sedan works well for 2–4 passengers, while a 6-seater Ertiga, Toyota Innova Crysta, or 12-seater Tempo Traveller is recommended for larger families with winter luggage.',
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Jaipur, Ajmer & Pushkar 3N/4D Cab Package', href: '/tour-packages/delhi-jaipur-ajmer-pushkar-3n4d' },
+      { label: 'Delhi to Jaipur Taxi', href: '/routes/delhi-to-jaipur-taxi' },
+      { label: 'Delhi to Pushkar Taxi', href: '/routes/delhi-to-pushkar-taxi' },
+    ],
+  },
+
+  'delhi-to-jibhi-tirthan-valley-travel-guide': {
+    slug: 'delhi-to-jibhi-tirthan-valley-travel-guide',
+    title: 'Delhi to Jibhi & Tirthan Valley Cab Guide: Winter Road & Jalori Pass Advisory',
+    metaTitle: 'Delhi to Jibhi & Tirthan Valley Travel Guide (2026–27) | Urgent Taxis',
+    metaDescription:
+      'Plan a road trip from Delhi NCR to Jibhi & Tirthan Valley by private cab via Chandigarh–Kiratpur–Aut. Covers winter driving time, Jalori Pass snow advisory, and custom cab quotes.',
+    excerpt:
+      'Practical road-trip and winter feasibility guide for Delhi NCR travellers planning Jibhi and Tirthan Valley via Aut Tunnel.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/kullu.webp',
+    imageAlt: 'Tirthan Valley and Kullu Himachal road trip cab from Delhi NCR',
+    category: 'Hill Station Guides',
+    tags: ['Jibhi', 'Tirthan Valley', 'Jalori Pass', 'Himachal Cab', 'Winter Advisory'],
+    content: [
+      {
+        heading: 'Reaching Jibhi & Tirthan Valley from Delhi NCR',
+        paragraphs: [
+          'Jibhi and Tirthan Valley sit off the Chandigarh–Manali four-lane highway after Pandoh and Aut Tunnel (~500 km from Delhi NCR, typically 11–13 hours of driving). Because of the long mountain approach, Urgent Taxis recommends at least 4 to 5 nights for a relaxed private cab itinerary.',
+          'In winter (December–February), Jalori Pass and Serolsar Lake approaches are frequently snow-bound or closed to standard 2WD highway cabs. Always check local road status and request a custom WhatsApp quotation rather than rushing a 3-night schedule.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'Can a private cab from Delhi reach Jalori Pass in December?',
+        answer:
+          'Cab access to Jalori Pass in winter depends entirely on snowfall and local police advisories and is not guaranteed; when snow accumulates, vehicles stop at Shoja or Jibhi.',
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Delhi to Manali Taxi', href: '/routes/delhi-to-manali-taxi' },
+      { label: 'Custom Multi-Day Cab Tour Packages', href: '/tour-packages' },
+    ],
+  },
+
+  'delhi-to-chakrata-taxi-guide': {
+    slug: 'delhi-to-chakrata-taxi-guide',
+    title: 'Delhi to Chakrata Taxi Guide: Tiger Falls, Kalsi Route & Winter Tips',
+    metaTitle: 'Delhi to Chakrata Taxi Guide | Tiger Falls Route & Cab Booking',
+    metaDescription:
+      'Travel from Delhi NCR to Chakrata and Tiger Falls by private cab via Saharanpur–Herbertpur–Kalsi. Route overview, travel time, and 2N/3D cab package.',
+    excerpt:
+      'Complete weekend road-trip guide to Chakrata and Tiger Falls from Delhi NCR, Noida, and Ghaziabad.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/chakrata.webp',
+    imageAlt: 'Chakrata hills and Tiger Falls cab route from Delhi NCR',
+    category: 'Hill Station Guides',
+    tags: ['Chakrata', 'Tiger Falls', 'Uttarakhand', 'Offbeat Hills'],
+    content: [
+      {
+        heading: 'Delhi NCR to Chakrata Route via Kalsi',
+        paragraphs: [
+          'Located roughly 315–330 km from Delhi NCR in the Jaunsar-Bawar region, Chakrata is reached via Saharanpur/Dehradun, Herbertpur, Vikas Nagar, and Kalsi. It is a peaceful 2N/3D weekend alternative to busy Mussoorie.',
+          'Private cabs drop travellers at the Tiger Falls trailhead parking, Chilmiri Neck, and Deoban approach (access beyond Deoban depends on forest/weather conditions).',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Chakrata & Tiger Falls 2N/3D Cab Package', href: '/tour-packages/delhi-ncr-chakrata-tiger-falls-2n3d' },
+      { label: 'Delhi to Dehradun Taxi', href: '/routes/delhi-to-dehradun-taxi' },
+    ],
+  },
+
+  'delhi-to-auli-joshimath-road-trip': {
+    slug: 'delhi-to-auli-joshimath-road-trip',
+    title: 'Delhi to Auli & Joshimath Road Trip Guide: NH-7 Route & Winter Advisory',
+    metaTitle: 'Delhi to Auli & Joshimath Road Trip Guide (2026–27) | Urgent Taxis',
+    metaDescription:
+      'Plan a 4N/5D cab trip from Delhi NCR to Joshimath & Auli via Haridwar, Devprayag & Rudraprayag. Covers daylight pacing, ropeway/4x4 notes, and WhatsApp cab quotes.',
+    excerpt:
+      'Detailed Garhwal mountain driving guide from Delhi NCR to Joshimath and Auli with realistic transit halts.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 5,
+    image: '/destinations/auli.webp',
+    imageAlt: 'Auli and Joshimath Garhwal highway cab trip from Delhi NCR',
+    category: 'Hill Station Guides',
+    tags: ['Auli', 'Joshimath', 'Garhwal', 'Uttarakhand Winter'],
+    content: [
+      {
+        heading: 'Why Auli Needs a 4N/5D Pacing from Delhi NCR',
+        paragraphs: [
+          'Joshimath is roughly 490–510 km from Delhi NCR along NH-7 past Haridwar, Rishikesh, Devprayag, Srinagar, and Rudraprayag. Breaking the drive with a foothills/valley halt keeps mountain driving safely inside daylight hours.',
+          'During heavy winter snow or frost, local authorities may restrict 2WD vehicles above Joshimath; travellers then use the ropeway (when operational) or local 4x4 cabs. Snowfall and ropeway operation depend on weather and cannot be guaranteed.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Auli & Joshimath 4N/5D Cab Package', href: '/tour-packages/delhi-ncr-auli-joshimath-4n5d' },
+      { label: 'Haridwar to Auli Taxi', href: '/routes/haridwar-to-auli-taxi' },
+    ],
+  },
+
+  'delhi-to-chopta-tungnath-itinerary': {
+    slug: 'delhi-to-chopta-tungnath-itinerary',
+    title: 'Delhi to Chopta & Tungnath Itinerary: Winter Road & Trekking Advisory',
+    metaTitle: 'Delhi to Chopta & Tungnath Cab Itinerary (Winter Advisory) | Urgent Taxis',
+    metaDescription:
+      'Understand road conditions, winter Tungnath temple closure, and private cab options from Delhi NCR or Haridwar to Chopta and Deoriatal.',
+    excerpt:
+      'Honest planning guide for Chopta, Deoriatal, and Tungnath road travel from Delhi NCR and Haridwar.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/chopta.webp',
+    imageAlt: 'Chopta meadows and Garhwal winter road trip from Haridwar',
+    category: 'Hill Station Guides',
+    tags: ['Chopta', 'Tungnath', 'Deoriatal', 'Garhwal'],
+    content: [
+      {
+        heading: 'Seasonal Reality for Chopta & Tungnath in December',
+        paragraphs: [
+          'Chopta lies along the Rudraprayag–Ukhimath–Mandal road. While Tungnath Temple closes for winter (typically November to April), trekkers still visit Sari Village (Deoriatal base) and Chopta meadows when roads remain open.',
+          'Because winter snowfall can block the Duggalbitta–Chopta stretch unexpectedly, Urgent Taxis handles Chopta requests via custom WhatsApp route checks rather than a fixed-guarantee holiday package.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Haridwar to Chopta Taxi', href: '/routes/haridwar-to-chopta-taxi' },
+      { label: 'Custom Tour Package Enquiry', href: '/tour-packages' },
+    ],
+  },
+
+  'delhi-to-lansdowne-weekend-getaway': {
+    slug: 'delhi-to-lansdowne-weekend-getaway',
+    title: 'Delhi to Lansdowne Weekend Getaway: Route via Kotdwar & Sightseeing',
+    metaTitle: 'Delhi to Lansdowne Weekend Getaway Cab Guide | Urgent Taxis',
+    metaDescription:
+      'Plan a calm 2N/3D cab trip from Delhi NCR or Ghaziabad to Lansdowne (~260 km) via Kotdwar. Covers Bhulla Tal, Tip-in-Top, Tarkeshwar Mahadev & verified route details.',
+    excerpt:
+      'Why Lansdowne via Kotdwar is one of the closest, calmest Uttarakhand hill weekends from Delhi NCR.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/lansdowne.webp',
+    imageAlt: 'Lansdowne pine forest weekend cab trip from Delhi NCR',
+    category: 'Hill Station Guides',
+    tags: ['Lansdowne', 'Kotdwar', 'Uttarakhand Weekend', 'Family Hills'],
+    content: [
+      {
+        heading: 'Shortest Garhwal Hill Drive from Delhi & Ghaziabad',
+        paragraphs: [
+          'At ~260 km from Delhi via Meerut, Bijnor, and Kotdwar, Lansdowne is reachable in roughly 6 hours, making it ideal for families with elders and children.',
+          'Key stops include Bhulla Tal, Tip-in-Top, St. Mary’s Church, Darwan Singh Museum, and Tarkeshwar Mahadev Temple.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Lansdowne & Kotdwar 2N/3D Cab Package', href: '/tour-packages/delhi-ncr-lansdowne-kotdwar-2n3d' },
+      { label: 'Delhi to Lansdowne Taxi', href: '/routes/delhi-to-lansdowne-taxi' },
+    ],
+  },
+
+  'delhi-to-khatu-shyam-salasar-balaji-yatra': {
+    slug: 'delhi-to-khatu-shyam-salasar-balaji-yatra',
+    title: 'Delhi to Khatu Shyam Ji & Salasar Balaji Yatra Cab Guide',
+    metaTitle: 'Delhi to Khatu Shyam Ji & Salasar Balaji Cab Guide | Urgent Taxis',
+    metaDescription:
+      'Book a private Sedan, Innova Crysta or Tempo Traveller from Delhi NCR to Khatu Shyam Ji & Salasar Balaji. Route via NH-48, darshan planning & 2N/3D cab package.',
+    excerpt:
+      'Family and senior-friendly road yatra guide connecting Delhi NCR with Khatu Shyam Ji and Salasar Balaji.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/khatu-shyam-ji.webp',
+    imageAlt: 'Khatu Shyam Ji and Salasar Balaji pilgrimage cab from Delhi NCR',
+    category: 'Pilgrimage Guides',
+    tags: ['Khatu Shyam Ji', 'Salasar Balaji', 'Rajasthan Pilgrimage'],
+    content: [
+      {
+        heading: 'Seamless Two-Temple Rajasthan Circuit by Private Cab',
+        paragraphs: [
+          'Khatu Shyam Ji (Sikar) and Salasar Balaji (Churu) sit roughly 105 km apart, making a 2N/3D private cab loop from Delhi NCR the most comfortable way for families and senior citizens to visit both shrines without bus transfers.',
+          'Always verify official temple trust darshan schedules and online registration guidelines ahead of Ekadashi or holiday weekends.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Khatu Shyam Ji & Salasar Balaji 2N/3D Package', href: '/tour-packages/delhi-ncr-khatu-shyam-salasar-balaji-2n3d' },
+      { label: 'Jaipur to Khatu Shyam Ji Taxi', href: '/routes/jaipur-to-khatu-shyam-ji-taxi' },
+    ],
+  },
+
+  'delhi-to-amritsar-wagah-border-tour': {
+    slug: 'delhi-to-amritsar-wagah-border-tour',
+    title: 'Delhi to Amritsar & Wagah Border Cab Tour: NH-44 Route & Timings',
+    metaTitle: 'Delhi to Amritsar & Wagah Border Cab Guide | Urgent Taxis',
+    metaDescription:
+      'Travel from Delhi NCR to Amritsar (~475 km) via NH-44 GT Road. Covers Golden Temple, Jallianwala Bagh, Attari–Wagah Border tips & 2N/3D cab package.',
+    excerpt:
+      'Complete NH-44 road trip guide for Golden Temple Amritsar and Attari–Wagah Border.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/amritsar.webp',
+    imageAlt: 'Golden Temple Amritsar and Wagah Border cab tour from Delhi NCR',
+    category: 'Destination Guides',
+    tags: ['Amritsar', 'Golden Temple', 'Wagah Border', 'NH-44'],
+    content: [
+      {
+        heading: 'GT Road (NH-44) Drive to Amritsar',
+        paragraphs: [
+          'Amritsar is ~475 km from Delhi along NH-44 via Panipat, Ambala, Ludhiana, and Jalandhar. A 2N/3D cab trip gives families unhurried time for Sri Harmandir Sahib, Jallianwala Bagh, Partition Museum, and the Attari–Wagah Border.',
+          'Note that Attari–Wagah Border ceremony entry and seating are regulated by the Border Security Force (BSF); arrive at least 90 minutes before the afternoon ceremony.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Amritsar & Wagah Border 2N/3D Package', href: '/tour-packages/delhi-ncr-amritsar-wagah-border-2n3d' },
+      { label: 'Delhi to Amritsar Taxi', href: '/routes/delhi-to-amritsar-taxi' },
+    ],
+  },
+
+  'delhi-to-jaisalmer-road-trip': {
+    slug: 'delhi-to-jaisalmer-road-trip',
+    title: 'Delhi to Jaisalmer Road Trip Guide: Highway Reality & Jodhpur Hub Option',
+    metaTitle: 'Delhi to Jaisalmer Road Trip Guide (2026–27) | Urgent Taxis',
+    metaDescription:
+      'Planning Jaisalmer & Sam Sand Dunes from Delhi? Compare the ~777 km each-way highway drive vs flying/training to Jodhpur and hiring a Jodhpur-to-Jaisalmer cab.',
+    excerpt:
+      'Honest long-distance road-trip guide for Delhi to Jaisalmer and why 6+ days or a Jodhpur hub transfer often works best.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/jaisalmer.webp',
+    imageAlt: 'Jaisalmer Fort and Sam Sand Dunes desert cab guide',
+    category: 'Destination Guides',
+    tags: ['Jaisalmer', 'Sam Sand Dunes', 'Rajasthan Road Trip'],
+    content: [
+      {
+        heading: 'Direct Delhi Drive (~777 km Each Way) vs. Jodhpur Hub',
+        paragraphs: [
+          'Delhi to Jaisalmer is ~777 km one way (~1,555 km round trip), requiring 14–16 hours of driving each way. Trying to squeeze this into a 4N/5D road trip leaves very little desert sightseeing time.',
+          'For travellers with 6–7 days, Urgent Taxis arranges custom multi-city Rajasthan loops (Bikaner–Jaisalmer–Jodhpur) via WhatsApp; for shorter 3–4 day breaks, arriving at Jodhpur and taking a Jodhpur-to-Jaisalmer cab (~285 km) is far more relaxed.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Delhi to Jaisalmer Taxi', href: '/routes/delhi-to-jaisalmer-taxi' },
+      { label: 'Jodhpur to Jaisalmer Taxi', href: '/routes/jodhpur-to-jaisalmer-taxi' },
+    ],
+  },
+
+  'delhi-to-udaipur-mount-abu-itinerary': {
+    slug: 'delhi-to-udaipur-mount-abu-itinerary',
+    title: 'Delhi to Udaipur & Mount Abu Cab Itinerary (4N/5D Winter Guide)',
+    metaTitle: 'Delhi to Udaipur & Mount Abu Cab Itinerary | Urgent Taxis',
+    metaDescription:
+      'Explore Udaipur lakes and Mount Abu Aravalli hills from Delhi NCR in 4N/5D by private cab. Covers NH-48/NH-58 route, Lake Pichola, Dilwara Temples & cab package.',
+    excerpt:
+      '5-day Mewar & Aravalli private cab itinerary from Delhi NCR covering Udaipur and Mount Abu.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/udaipur.webp',
+    imageAlt: 'Udaipur lakes and Mount Abu cab itinerary from Delhi NCR',
+    category: 'Destination Guides',
+    tags: ['Udaipur', 'Mount Abu', 'Rajasthan', 'Heritage Cab'],
+    content: [
+      {
+        heading: 'Combining Mewar Palaces with Rajasthan’s Hill Station',
+        paragraphs: [
+          'Delhi to Udaipur is ~670 km via Jaipur, Kishangarh, and Bhilwara. Adding Mount Abu (~165 km from Udaipur) lets families experience both Lake Pichola / City Palace and Dilwara Temples / Nakki Lake in one 4N/5D circuit.',
+          'Because Day 1 and Day 5 involve full-day highway runs, SUVs such as Ertiga or Innova Crysta provide superior comfort for 4+ passengers.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Udaipur & Mount Abu 4N/5D Cab Package', href: '/tour-packages/delhi-ncr-udaipur-mount-abu-4n5d' },
+      { label: 'Delhi to Udaipur Taxi', href: '/routes/delhi-to-udaipur-taxi' },
+    ],
+  },
+
+  'delhi-to-neemrana-alwar-sariska-trip': {
+    slug: 'delhi-to-neemrana-alwar-sariska-trip',
+    title: 'Delhi to Neemrana, Alwar & Sariska Weekend Cab Trip Guide',
+    metaTitle: 'Delhi to Neemrana, Alwar & Sariska Trip Guide | Urgent Taxis',
+    metaDescription:
+      'Enjoy a short-drive 2N/3D Rajasthan cab weekend from Delhi NCR to Neemrana, Alwar & Sariska gate. Route via NH-48/NE-4, Siliserh Lake & safari permit advisory.',
+    excerpt:
+      'Closest Rajasthan heritage and wildlife gate weekend within 2.5 to 4 hours of Delhi NCR.',
+    publishedDate: '2026-12-10',
+    modifiedDate: '2026-12-10',
+    author: 'Urgent Taxis Travel Desk',
+    readingTimeMins: 4,
+    image: '/destinations/neemrana.webp',
+    imageAlt: 'Neemrana Fort Alwar and Sariska weekend cab from Delhi NCR',
+    category: 'Destination Guides',
+    tags: ['Neemrana', 'Alwar', 'Sariska', 'Weekend Drive'],
+    content: [
+      {
+        heading: 'Quick Heritage Escape Down NH-48 & NE-4',
+        paragraphs: [
+          'Neemrana (~131 km from Delhi) and Alwar make one of the easiest short-drive winter escapes from Gurugram, Delhi, and Noida. Families can pair heritage stops with Siliserh Lake and a morning transfer to the Sariska Tiger Reserve boarding gate.',
+          'Sariska jungle safaris are managed independently by the Rajasthan Forest Department, and wildlife sightings cannot be guaranteed.',
+        ],
+      },
+    ],
+    relatedRoutes: [
+      { label: 'Neemrana, Alwar & Sariska 2N/3D Package', href: '/tour-packages/delhi-ncr-neemrana-alwar-sariska-2n3d' },
+      { label: 'Delhi to Neemrana Taxi', href: '/routes/delhi-to-neemrana-taxi' },
     ],
   },
 };

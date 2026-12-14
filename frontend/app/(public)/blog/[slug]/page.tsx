@@ -26,9 +26,10 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
   if (!article) return {};
 
   const canonicalUrl = `${BUSINESS_CONFIG.canonicalDomain}/blog/${article.slug}`;
+  const pageTitle = (article.metaTitle || '').replace(/\s*\|\s*Urgent\s+Taxis\s*$/i, '').trim();
 
   return {
-    title: article.metaTitle,
+    title: pageTitle,
     description: article.metaDescription,
     alternates: {
       canonical: canonicalUrl,

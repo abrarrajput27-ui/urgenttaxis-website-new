@@ -8,7 +8,7 @@ import { FaPhoneAlt, FaWhatsapp, FaMapMarkerAlt, FaEnvelope } from 'react-icons/
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
 
 export const metadata = constructMetadata({
-  title: 'Contact Us | Urgent Taxis 24/7 Dispatch Desk & Support',
+  title: 'Contact Us - 24/7 Dispatch Desk & Support',
   description: 'Get in touch with Urgent Taxis. Call +91 7310651940 or WhatsApp +91 8595066033 24/7 for instant outstation cab booking, airport transfers, and customer support.',
   canonicalPath: '/contact',
 });

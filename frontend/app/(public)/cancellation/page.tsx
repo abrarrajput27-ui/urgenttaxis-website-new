@@ -2,7 +2,7 @@ import { constructMetadata } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Cancellation & Refund Policy | Urgent Taxis',
+  title: 'Cancellation & Refund Policy',
   description: '100% refund on cancellations up to 6 hours before pickup. Transparent cancellation and refund guidelines for Urgent Taxis.',
   canonicalPath: '/cancellation',
 });

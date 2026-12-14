@@ -1,8 +1,8 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 
 export const metadata = constructMetadata({
-  title: 'Corporate Taxi Services | Urgent Taxis',
+  title: 'Corporate Taxi & Employee Cab Services',
   description: 'Reliable corporate travel solutions, employee transportation, and business meeting cabs with Urgent Taxis. Monthly billing and corporate accounts available.',
   canonicalPath: '/corporate-taxi',
 });
@@ -10,6 +10,7 @@ export const metadata = constructMetadata({
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
 export default function CorporateTaxiPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Corporate Taxi' },
@@ -17,6 +18,10 @@ export default function CorporateTaxiPage() {
 
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
       </div>

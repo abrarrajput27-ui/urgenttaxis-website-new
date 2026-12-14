@@ -1558,7 +1558,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book a taxi from Dehradun to Delhi NCR?",
-      answer: "You can book online through our instant booking widget on urgenttaxis.in or contact our 24/7 dispatch desk on WhatsApp or phone at +91 8595066033. Simply select your pickup address in Dehradun and preferred drop location."
+      answer: "You can book online through our instant booking widget on urgenttaxis.com or contact our 24/7 dispatch desk on WhatsApp or phone at +91 8595066033. Simply select your pickup address in Dehradun and preferred drop location."
     },
     {
       question: "Are toll charges and state entry permits included in the fare?",
@@ -2107,7 +2107,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How do I book a cab from Kathgodam or Haldwani to Nainital?",
-      answer: "You can book through our instant fare calculator on urgenttaxis.in or message us on WhatsApp at +91 8595066033. Our driver will meet you outside Kathgodam railway station or at your Haldwani hotel."
+      answer: "You can book through our instant fare calculator on urgenttaxis.com or message us on WhatsApp at +91 8595066033. Our driver will meet you outside Kathgodam railway station or at your Haldwani hotel."
     },
     {
       question: "Are mountain driving charges included in the fare?",
@@ -2588,7 +2588,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book a cab from Lucknow to Delhi via Agra Expressway?",
-      answer: "You can book online on urgenttaxis.in or call our dispatch desk at +91 8595066033. Our chauffeur will pick you up at your Gomti Nagar, Hazratganj, or Alambagh address."
+      answer: "You can book online on urgenttaxis.com or call our dispatch desk at +91 8595066033. Our chauffeur will pick you up at your Gomti Nagar, Hazratganj, or Alambagh address."
     },
     {
       question: "Are expressway tolls included in the Lucknow to Delhi taxi fare?",
@@ -2753,7 +2753,7 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
   faqs: [
     {
       question: "How can I book an outstation cab from Bareilly to Delhi?",
-      answer: "Use our online booking widget on urgenttaxis.in or call our dispatch desk at +91 8595066033. Our driver will arrive at your Bareilly doorstep on time."
+      answer: "Use our online booking widget on urgenttaxis.com or call our dispatch desk at +91 8595066033. Our driver will arrive at your Bareilly doorstep on time."
     },
     {
       question: "Can I book a one-way cab from Bareilly to Haldwani or Nainital?",
@@ -2765,4 +2765,169 @@ export const LOCALITIES_DATA: Record<string, LocalityData> = {
     }
   ]
 },
+  ramnagar: {
+    slug: 'ramnagar',
+    name: 'Ramnagar (Jim Corbett)',
+    district: 'Nainital',
+    state: 'Uttarakhand',
+    h1: 'Taxi Service in Ramnagar & Jim Corbett — Outstation Cabs & Delhi Drops',
+    metaTitle: 'Ramnagar & Jim Corbett Taxi Service | Outstation Cabs',
+    metaDescription: 'Book verified AC cabs for Ramnagar & Jim Corbett from Delhi NCR, Ghaziabad & Haldwani. One-way, round-trip & station transfers. Call +91 7310651940.',
+    tagline: 'Gateway to Jim Corbett National Park, Dhikala, Bijrani & Kumaon Foothills',
+    pincodes: ['244715'],
+    keyLandmarks: ['Ramnagar Railway Station', 'Jim Corbett National Park Gate', 'Garjiya Devi Temple', 'Kosi Barrage', 'Dhikala Zone'],
+    metroAndTransit: ['Ramnagar Railway Station', 'Kathgodam Railway Station', 'Pantnagar Airport'],
+    expressways: ['NH9 (Delhi-Hapur-Moradabad-Kashipur-Ramnagar)'],
+    overviewParagraphs: [
+      'Urgent Taxis provides dependable commercial AC taxi services for Ramnagar and Jim Corbett National Park resorts across Dhikala, Bijrani, Jhirna, and Dhela safari zones, connecting seamlessly with Delhi NCR, Ghaziabad, Noida, Haldwani, and Nainital.',
+      'Whether you need an early-morning pickup from Ramnagar Railway Station, a direct one-way drop from Delhi IGI Airport, or a multi-day Uttarakhand family round-trip, our transparent 30% advance / 70% balance policy keeps every booking clear and verifiable.'
+    ],
+    airportTransferGuide: {
+      distanceToT3Km: 265,
+      typicalDurationMins: 330,
+      recommendedRoute: 'NH9 via Moradabad, Thakurdwara & Kashipur to Ramnagar',
+      pickupAdvice: 'Share your resort zone or flight/train schedule in advance for punctual pickup coordination.'
+    },
+    popularRoutes: [
+      { destination: 'Delhi', distanceKm: 255, durationText: '5 hrs 30 mins', sedanFare: 4499, ertigaFare: 5499, crystaFare: 8499, routeSlug: 'delhi-to-ramnagar-taxi' },
+      { destination: 'Nainital', distanceKm: 65, durationText: '2 hrs', sedanFare: 2100, ertigaFare: 2600, crystaFare: 3600, routeSlug: 'ramnagar-to-nainital-taxi' },
+      { destination: 'Haldwani', distanceKm: 55, durationText: '1 hr 30 mins', sedanFare: 1800, ertigaFare: 2400, crystaFare: 3400, routeSlug: 'ramnagar-to-haldwani-taxi' }
+    ],
+    faqs: [
+      { question: 'Can I book a direct taxi from Delhi NCR or IGI Airport to Ramnagar Jim Corbett?', answer: 'Yes, Urgent Taxis offers direct doorstep one-way and round-trip AC cabs from Delhi, Ghaziabad, Noida, and IGI Airport to all Ramnagar & Corbett resorts.' },
+      { question: 'How do I get an instant fare quotation for Ramnagar?', answer: 'Use our online fare calculator on urgenttaxis.com or call +91 7310651940 / WhatsApp +91 8595066033 for an instant written quotation.' }
+    ]
+  },
+  rudrapur: {
+    slug: 'rudrapur',
+    name: 'Rudrapur',
+    district: 'Udham Singh Nagar',
+    state: 'Uttarakhand',
+    h1: 'Taxi Service in Rudrapur (SIDCUL) — Corporate, Airport & Outstation Cabs',
+    metaTitle: 'Taxi Service in Rudrapur | SIDCUL & Outstation Cabs',
+    metaDescription: '24/7 Rudrapur & SIDCUL taxi service for Delhi NCR, Pantnagar Airport, Haldwani & Nainital. Verified Sedan, Ertiga & Innova Crysta. Call +91 7310651940.',
+    tagline: 'Connecting Rudrapur SIDCUL Industrial Estate, Pantnagar Airport & Kumaon',
+    pincodes: ['263153', '263145'],
+    keyLandmarks: ['SIDCUL Industrial Area', 'Rudrapur City Railway Station', 'Pantnagar Airport', 'Indira Chowk', 'Metropolis Mall'],
+    metroAndTransit: ['Rudrapur City Railway Station', 'Pantnagar Airport (PGH)', 'Haldwani ISBT'],
+    expressways: ['NH9 & NH109 (Delhi-Rampur-Rudrapur-Haldwani)'],
+    overviewParagraphs: [
+      'Urgent Taxis serves corporate executives, industrial visitors at SIDCUL Rudrapur, and families travelling between Rudrapur, Pantnagar Airport, Delhi NCR, Ghaziabad, Haldwani, and Nainital.',
+      'Choose from Hatchback, Sedan, Ertiga, Innova, and Innova Crysta with GST-ready invoicing, transparent per-km calculations, and 24x7 phone/WhatsApp dispatch support.'
+    ],
+    airportTransferGuide: {
+      distanceToT3Km: 255,
+      typicalDurationMins: 300,
+      recommendedRoute: 'NH9 via Rampur, Moradabad, Hapur & Ghaziabad to IGI Airport',
+      pickupAdvice: 'Corporate GST invoices and flight-tracked pickups available for IGI Airport & Pantnagar Airport.'
+    },
+    popularRoutes: [
+      { destination: 'Delhi', distanceKm: 245, durationText: '5 hrs', sedanFare: 4299, ertigaFare: 5299, crystaFare: 8299, routeSlug: 'delhi-to-rudrapur-taxi' },
+      { destination: 'Haldwani', distanceKm: 35, durationText: '1 hr', sedanFare: 1500, ertigaFare: 2000, crystaFare: 2800, routeSlug: 'rudrapur-to-haldwani-taxi' },
+      { destination: 'Nainital', distanceKm: 72, durationText: '2 hrs 15 mins', sedanFare: 2200, ertigaFare: 2800, crystaFare: 3900, routeSlug: 'rudrapur-to-nainital-taxi' }
+    ],
+    faqs: [
+      { question: 'Do you provide GST invoices for corporate cab travel from SIDCUL Rudrapur?', answer: 'Yes, every confirmed booking includes a 5% GST tax invoice with itemized fare details.' },
+      { question: 'Can I book a one-way taxi from Rudrapur to Delhi or Ghaziabad?', answer: 'Yes, one-way and round-trip commercial cabs are available 24/7 via +91 7310651940.' }
+    ]
+  },
+  kashipur: {
+    slug: 'kashipur',
+    name: 'Kashipur',
+    district: 'Udham Singh Nagar',
+    state: 'Uttarakhand',
+    h1: 'Taxi Service in Kashipur — Outstation Cabs for Delhi NCR, Corbett & Nainital',
+    metaTitle: 'Taxi Service in Kashipur | Outstation & Airport Cabs',
+    metaDescription: 'Book Kashipur outstation cabs to Delhi, Ghaziabad, Noida, Ramnagar & Nainital. Clean AC Sedan, Ertiga & Crysta with transparent fares. Call +91 7310651940.',
+    tagline: 'Reliable Intercity Taxi Connectivity Across Kashipur, Ramnagar & Delhi NCR',
+    pincodes: ['244713'],
+    keyLandmarks: ['Kashipur Junction', 'Drona Sagar', 'Maa Balasundari Temple', 'IIM Kashipur', 'Bazpur Road'],
+    metroAndTransit: ['Kashipur Junction Railway Station', 'Ramnagar Station', 'Pantnagar Airport'],
+    expressways: ['NH734 & NH9 (Delhi-Moradabad-Kashipur-Ramnagar)'],
+    overviewParagraphs: [
+      'Urgent Taxis provides safe, punctual intercity cab service for Kashipur residents, IIM Kashipur visitors, and travellers heading toward Jim Corbett, Nainital, Haldwani, Ghaziabad, and Delhi IGI Airport.',
+      'Every trip includes verified commercial vehicles, experienced highway drivers, and clear upfront fare breakdowns with 30% advance token booking.'
+    ],
+    airportTransferGuide: {
+      distanceToT3Km: 230,
+      typicalDurationMins: 280,
+      recommendedRoute: 'NH734 / NH9 via Thakurdwara, Moradabad & Hapur to Delhi NCR',
+      pickupAdvice: 'Direct pickups available from IIM Kashipur, Kashipur Junction, and nearby residential colonies.'
+    },
+    popularRoutes: [
+      { destination: 'Delhi', distanceKm: 220, durationText: '4 hrs 45 mins', sedanFare: 3999, ertigaFare: 4999, crystaFare: 7699, routeSlug: 'delhi-to-kashipur-taxi' },
+      { destination: 'Ramnagar', distanceKm: 30, durationText: '50 mins', sedanFare: 1500, ertigaFare: 1900, crystaFare: 2600, routeSlug: 'kashipur-to-ramnagar-taxi' },
+      { destination: 'Nainital', distanceKm: 95, durationText: '2 hrs 45 mins', sedanFare: 2600, ertigaFare: 3200, crystaFare: 4500, routeSlug: 'kashipur-to-nainital-taxi' }
+    ],
+    faqs: [
+      { question: 'How far is Kashipur from Delhi and Ghaziabad by cab?', answer: 'Kashipur is approximately 200-225 km from Ghaziabad and Delhi via NH9, taking around 4.5 to 5 hours depending on traffic.' },
+      { question: 'Can I book a cab from Kashipur to IGI Airport Terminal 3?', answer: 'Yes, 24x7 airport drops and pickups are available with transparent fare calculation.' }
+    ]
+  },
+  muzaffarnagar: {
+    slug: 'muzaffarnagar',
+    name: 'Muzaffarnagar',
+    district: 'Muzaffarnagar',
+    state: 'Uttar Pradesh',
+    h1: 'Taxi Service in Muzaffarnagar — One-Way & Outstation Cabs on NH-58',
+    metaTitle: 'Taxi Service in Muzaffarnagar | Delhi, Haridwar & Airport Cabs',
+    metaDescription: 'Book Muzaffarnagar taxi for Delhi Airport, Ghaziabad, Haridwar, Rishikesh & Dehradun. Verified AC cabs with instant call & WhatsApp booking.',
+    tagline: 'Fast NH-58 Highway Cabs Linking Muzaffarnagar, Delhi NCR & Uttarakhand',
+    pincodes: ['251001', '251002'],
+    keyLandmarks: ['Muzaffarnagar Railway Station', 'Shiv Chowk', 'New Mandi', 'Roorkee Road', 'Meerut Road Bypass'],
+    metroAndTransit: ['Muzaffarnagar Railway Station', 'Delhi Meerut Expressway', 'IGI Airport Delhi'],
+    expressways: ['NH-58 / NH-334 & Delhi-Meerut Expressway'],
+    overviewParagraphs: [
+      'Located right on the Delhi-Haridwar-Dehradun NH-58 corridor, Muzaffarnagar is a key intercity hub served daily by Urgent Taxis for Delhi IGI Airport transfers, Ghaziabad drops, and Uttarakhand hill journeys.',
+      'Whether you need an urgent one-way cab to Delhi NCR or a family SUV to Haridwar, Rishikesh, Dehradun, or Mussoorie, our transparent fare system gives instant clarity before you travel.'
+    ],
+    airportTransferGuide: {
+      distanceToT3Km: 150,
+      typicalDurationMins: 195,
+      recommendedRoute: 'NH-58 & Delhi-Meerut Expressway (NE-3) to IGI Airport Terminal 3',
+      pickupAdvice: 'Allow extra buffer time during morning and evening Delhi-Meerut Expressway peak hours.'
+    },
+    popularRoutes: [
+      { destination: 'Delhi', distanceKm: 135, durationText: '3 hrs', sedanFare: 2599, ertigaFare: 3299, crystaFare: 4999, routeSlug: 'muzaffarnagar-to-delhi-taxi' },
+      { destination: 'Haridwar', distanceKm: 85, durationText: '1 hr 45 mins', sedanFare: 1999, ertigaFare: 2599, crystaFare: 3699, routeSlug: 'muzaffarnagar-to-haridwar-taxi' },
+      { destination: 'Dehradun', distanceKm: 120, durationText: '2 hrs 45 mins', sedanFare: 2499, ertigaFare: 3199, crystaFare: 4699, routeSlug: 'muzaffarnagar-to-dehradun-taxi' }
+    ],
+    faqs: [
+      { question: 'Can I get a quick taxi from Muzaffarnagar to Delhi Airport or Ghaziabad?', answer: 'Yes, Urgent Taxis operates daily on the NH-58 / Delhi-Meerut Expressway corridor. Call +91 7310651940 for quick dispatch availability.' },
+      { question: 'Are one-way cabs available from Muzaffarnagar to Haridwar and Dehradun?', answer: 'Yes, one-way and round-trip commercial AC cabs are available 24/7.' }
+    ]
+  },
+  mussoorie: {
+    slug: 'mussoorie',
+    name: 'Mussoorie',
+    district: 'Dehradun',
+    state: 'Uttarakhand',
+    h1: 'Taxi Service in Mussoorie — Delhi NCR, Dehradun & Hill Sightseeing Cabs',
+    metaTitle: 'Mussoorie Taxi Service | Delhi to Mussoorie One-Way & Round Trip',
+    metaDescription: 'Book Mussoorie outstation cabs from Delhi, Ghaziabad, Noida & Dehradun. Hill-experienced drivers in Sedan, Ertiga & Innova Crysta. Call +91 7310651940.',
+    tagline: 'Queen of the Hills — Mall Road, Kempty Falls, Landour & Dehradun Airport Cabs',
+    pincodes: ['248179'],
+    keyLandmarks: ['Mall Road Mussoorie', 'Library Chowk', 'Kempty Falls', 'Landour', 'Gun Hill', 'Picture Palace'],
+    metroAndTransit: ['Dehradun Railway Station', 'Jolly Grant Airport (DED)', 'Haridwar Junction'],
+    expressways: ['Delhi-Meerut Expressway - NH-334 - Dehradun Expressway'],
+    overviewParagraphs: [
+      'Urgent Taxis offers reliable hill-certified commercial AC cabs for Mussoorie, Landour, Dhanaulti, and Kanatal from Delhi NCR, Ghaziabad, Noida, Haridwar, and Dehradun.',
+      'Our chauffeurs are experienced on steep Himalayan hairpin bends and coordinate pickups and drops smoothly around Mall Road entry timings.'
+    ],
+    airportTransferGuide: {
+      distanceToT3Km: 290,
+      typicalDurationMins: 375,
+      recommendedRoute: 'Delhi-Meerut Expressway -> Muzaffarnagar -> Roorkee -> Dehradun -> Mussoorie',
+      pickupAdvice: 'Mall Road vehicle entry restrictions apply during peak tourist hours; drivers drop at the nearest permitted point or hotel access road.'
+    },
+    popularRoutes: [
+      { destination: 'Delhi', distanceKm: 285, durationText: '6 hrs 30 mins', sedanFare: 4899, ertigaFare: 5999, crystaFare: 8999, routeSlug: 'delhi-to-mussoorie-taxi' },
+      { destination: 'Dehradun', distanceKm: 35, durationText: '1 hr 15 mins', sedanFare: 1500, ertigaFare: 1900, crystaFare: 2800, routeSlug: 'mussoorie-to-dehradun-taxi' },
+      { destination: 'Haridwar', distanceKm: 85, durationText: '2 hrs 45 mins', sedanFare: 2600, ertigaFare: 3300, crystaFare: 4700, routeSlug: 'mussoorie-to-haridwar-taxi' }
+    ],
+    faqs: [
+      { question: 'How much time does Delhi or Ghaziabad to Mussoorie take by taxi?', answer: 'Delhi/Ghaziabad to Mussoorie (~285 km) takes around 6 to 7 hours via the Dehradun highway.' },
+      { question: 'Which car is best for Mussoorie family travel?', answer: 'Sedan works well for 2-4 passengers, while Ertiga, Innova, and Innova Crysta provide extra comfort and luggage capacity for 5-7 passengers on hill climbs.' }
+    ]
+  },
 };

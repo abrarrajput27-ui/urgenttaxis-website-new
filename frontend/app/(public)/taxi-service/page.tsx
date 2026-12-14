@@ -6,14 +6,14 @@ import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import { Phone, MessageSquare, MapPin, Shield, CheckCircle2, Clock, ArrowRight, Car, Building2, Plane } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Taxi Service in Ghaziabad & Delhi NCR | 24/7 Outstation Cabs',
-  description: 'Book reliable taxi service across Ghaziabad, Masuri, Indirapuram, Noida, Greater Noida, and Delhi NCR. Commercial cabs for outstation drops and IGI Airport transfers.',
+  title: 'Taxi Service in Ghaziabad & Delhi NCR',
+  description: 'Book verified AC cabs across Ghaziabad, Masuri, Indirapuram, Noida & Delhi NCR for outstation trips and IGI Airport transfers.',
   alternates: {
     canonical: `${BUSINESS_CONFIG.canonicalDomain}/taxi-service`,
   },
   openGraph: {
     title: 'Taxi Service in Ghaziabad & Delhi NCR | Urgent Taxis',
-    description: 'Book reliable taxi service across Ghaziabad, Masuri, Indirapuram, Noida, Greater Noida, and Delhi NCR. Commercial cabs for outstation drops and IGI Airport transfers.',
+    description: 'Book verified AC cabs across Ghaziabad, Masuri, Indirapuram, Noida & Delhi NCR for outstation trips and IGI Airport transfers.',
     url: `${BUSINESS_CONFIG.canonicalDomain}/taxi-service`,
     siteName: BUSINESS_CONFIG.brandName,
     locale: 'en_IN',
@@ -81,7 +81,7 @@ export default function TaxiServiceHubPage() {
     '• 🟢 Only 30% Advance Token to Confirm',
     '• ⚪ 70% Driver Balance on Pickup',
     '',
-    '🌐 *Website:* https://www.urgenttaxis.in/taxi-service',
+    '🌐 *Website:* https://urgenttaxis.com/taxi-service',
     '📞 *24x7 Helpline:* +91 7310651940 | Masuri, Ghaziabad',
     '💬 *WhatsApp Desk:* +91 8595066033',
     '',

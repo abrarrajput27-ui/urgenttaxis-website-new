@@ -17,7 +17,7 @@
  *   Step 4: /booking-confirmation/[ref] page (Confirmed)
  */
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FaMapMarkerAlt,
@@ -37,10 +37,13 @@ import {
   HourlyRentalPackageId,
   calculateLocalRentalFare,
   calculateRoundTripFare,
+  calculateOneWayAllInclusiveFare,
 } from '@/lib/pricing';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
 import { formatLocationWithState, POPULAR_AUTOCOMPLETE_CITIES } from '@/lib/location-authority';
-import { calculateReturnTimeline, formatDateReadable } from '@/lib/date-utils';
+import { calculateReturnTimeline, formatDateReadable, getAvailableTimeSlots, clampTimeToAvailable, getLocalTodayStr } from '@/lib/date-utils';
+import { useCentralFareConfig } from '@/lib/pricing/use-central-fare-config';
+import { calculateAuthoritativeFare } from '@/lib/pricing/master-fare-engine';
 
 export type MmtTripType = 'one_way' | 'round_trip' | 'airport_transfer' | 'local_rental';
 
@@ -70,20 +73,66 @@ const AIRPORT_ZONES = [
   'Meerut',
 ];
 
+const emptySubscribe = () => () => {};
+
 // Helper: Format date into MMT-style: { day: '8', monthYear: "Nov '26", weekday: 'Sunday' }
 function formatMmtDate(dateStr: string) {
   if (!dateStr) return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
   try {
     const [y, m, d] = dateStr.split('-').map(Number);
-    const dateObj = new Date(y, m - 1, d);
+    const dateObj = new Date(Date.UTC(y, m - 1, d));
     if (isNaN(dateObj.getTime())) return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
     const day = String(d);
-    const month = dateObj.toLocaleDateString('en-US', { month: 'short' });
+    const month = dateObj.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     const year = String(y).slice(-2);
-    const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
+    const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
     return { day, monthYear: `${month} '${year}`, weekday };
   } catch {
     return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
+  }
+}
+
+// Helper: Deterministic IST date (YYYY-MM-DD) with optional day offset
+function getIstDateStr(offsetDays = 0): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(Date.now() + offsetDays * 86400000));
+  } catch {
+    const d = new Date(Date.now() + offsetDays * 86400000);
+    return d.toISOString().split('T')[0];
+  }
+}
+
+// Helper: Compute minimum booking time in IST (current IST time + 45 mins buffer)
+function getIstMinTimeForToday(): string {
+  try {
+    const todayIst = getIstDateStr(0);
+    const buffered = new Date(Date.now() + 45 * 60 * 1000);
+    const bufferedDateIst = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(buffered);
+    if (bufferedDateIst > todayIst) {
+      return '23:59';
+    }
+    const hhmm = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(buffered);
+    return hhmm === '24:00' ? '00:00' : hhmm;
+  } catch {
+    const now = new Date(Date.now() + 45 * 60 * 1000);
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
   }
 }
 
@@ -110,6 +159,8 @@ export default function MmtBookingWidget({
   className = '',
 }: MmtBookingWidgetProps) {
   const router = useRouter();
+  const centralFareConfig = useCentralFareConfig();
+  void centralFareConfig;
 
   // ── Trip Type State ──
   const [tripType, setTripType] = useState<MmtTripType>('one_way');
@@ -121,87 +172,70 @@ export default function MmtBookingWidget({
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [swapAnim, setSwapAnim] = useState(false);
 
-  // ── Dates & Times State ──
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-
-  // Compute minimum booking time (current time + 45 mins buffer to prevent past/expired bookings)
-  const getMinTimeForToday = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() + 45);
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
-  };
-
-  const defaultReturnStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return d.toISOString().split('T')[0];
-  }, []);
-
-  const [pickupDate, setPickupDate] = useState(todayStr);
-  const [returnDate, setReturnDate] = useState(defaultReturnStr);
-  const [pickupTime, setPickupTime] = useState(() => {
-    const minT = getMinTimeForToday();
-    return '09:00' > minT ? '09:00' : minT;
-  });
+  // ── Dates & Times State (deterministic on SSR/initial render; hydrated in IST via useSyncExternalStore) ──
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const todayStr = isClient ? getLocalTodayStr() : '';
+  const minTimeForToday = isClient ? getIstMinTimeForToday() : '09:00';
+  const [pickupDateOverride, setPickupDate] = useState('');
+  const [returnDateOverride, setReturnDate] = useState('');
+  const [pickupTimeOverride, setPickupTime] = useState<string | null>(null);
+  const pickupDate = pickupDateOverride || todayStr;
+  const returnDate = returnDateOverride || (isClient ? getIstDateStr(2) : '');
+  const pickupTime = pickupTimeOverride ?? (isClient ? ('09:00' > minTimeForToday ? '09:00' : minTimeForToday) : '09:00');
   // Recommended default return departure time: 11:59 PM (23:59), independently selectable
   const [returnTime, setReturnTime] = useState('23:59');
   // Final return drop location (default: prefilled with origin, but fully editable)
   const [finalDrop, setFinalDrop] = useState('');
   const [isCustomReturnDrop, setIsCustomReturnDrop] = useState(false);
 
-  const minTimeForToday = useMemo(() => getMinTimeForToday(), [pickupDate]);
-
   // Periodic auto-refresh interval for valid dispatch time (Zero-Error Search Guarantee)
   useEffect(() => {
     const timer = setInterval(() => {
-      const nowStr = new Date().toISOString().split('T')[0];
+      const nowStr = getLocalTodayStr();
       if (pickupDate === nowStr) {
-        const minT = getMinTimeForToday();
-        setPickupTime((prev) => (prev < minT ? minT : prev));
+        const minT = getIstMinTimeForToday();
+        setPickupTime((prev) => {
+          const current = prev ?? ('09:00' > minT ? '09:00' : minT);
+          return current < minT ? minT : current;
+        });
       }
     }, 30000); // Check every 30 seconds
     return () => clearInterval(timer);
   }, [pickupDate]);
 
   const handleDateChange = (newDate: string) => {
-    if (newDate < todayStr) newDate = todayStr;
+    const currentToday = todayStr || getLocalTodayStr();
+    if (!newDate || newDate < currentToday) newDate = currentToday;
     setPickupDate(newDate);
     if (newDate > returnDate) {
       setReturnDate(newDate);
     }
-    if (newDate === todayStr) {
-      const minT = getMinTimeForToday();
-      if (pickupTime < minT) {
-        setPickupTime(minT);
-      }
+    const clampedPickup = clampTimeToAvailable(pickupTime, newDate);
+    if (clampedPickup !== pickupTime) {
+      setPickupTime(clampedPickup);
+    }
+    if (newDate === returnDate) {
+      setReturnTime((prev) => clampTimeToAvailable(prev, newDate, clampedPickup, true));
     }
     setErrorMsg('');
   };
 
   const handleTimeChange = (newTime: string) => {
-    if (pickupDate === todayStr) {
-      const minT = getMinTimeForToday();
-      if (newTime < minT) {
-        // Auto-refresh seamlessly instead of blocking
-        setPickupTime(minT);
-        setErrorMsg('');
-        return;
-      }
-    }
+    const validTime = clampTimeToAvailable(newTime, pickupDate);
     setErrorMsg('');
-    setPickupTime(newTime);
+    setPickupTime(validTime);
+    if (returnDate === pickupDate && returnTime < validTime) {
+      setReturnTime(clampTimeToAvailable(returnTime, returnDate, validTime, true));
+    }
   };
 
   // Dedicated return journey handlers (Preserves pickup time & allows independent return time)
   const handleReturnDateChange = (newDate: string) => {
-    if (newDate < pickupDate) newDate = pickupDate;
+    if (!newDate || newDate < pickupDate) newDate = pickupDate;
     setReturnDate(newDate);
-    // Preserve selected return time; if same day and return time is earlier than pickup, adjust to 23:59
-    if (newDate === pickupDate && returnTime <= pickupTime) {
-      setReturnTime('23:59');
-    }
+    setReturnTime((prev) =>
+      clampTimeToAvailable(prev, newDate, newDate === pickupDate ? pickupTime : undefined, true)
+    );
     setErrorMsg('');
   };
 
@@ -237,7 +271,7 @@ export default function MmtBookingWidget({
 
   // ── Hourly Rental State ──
   const [rentalPackageId, setRentalPackageId] = useState<HourlyRentalPackageId>('8h80km');
-  const [rentalCity, setRentalCity] = useState('Ghaziabad');
+  const [rentalCity, setRentalCity] = useState('');
 
   // ── Airport Transfer State ──
   const [airportDirection, setAirportDirection] = useState<'drop' | 'pickup'>('drop');
@@ -301,6 +335,64 @@ export default function MmtBookingWidget({
   const liveQuote = useMemo(() => {
     if ((tripType === 'one_way' || tripType === 'round_trip') && origin && destination && origin.toLowerCase() !== destination.toLowerCase()) {
       try {
+        if (tripType === 'round_trip') {
+          const outboundRes = resolveAccurateRoute(origin, destination, defaultDistanceKm);
+          const outboundKm = outboundRes.distanceKm;
+          const effectiveFinalDrop = isCustomReturnDrop && finalDrop.trim() ? finalDrop.trim() : origin;
+          const returnKm = (isCustomReturnDrop && finalDrop.trim() && finalDrop.trim().toLowerCase() !== origin.trim().toLowerCase())
+            ? resolveAccurateRoute(destination, effectiveFinalDrop).distanceKm
+            : outboundKm;
+          const days = roundTripTimeline?.tripDays || 1;
+          const rtSedan = calculateRoundTripFare({
+            pickupDate,
+            pickupTime,
+            pickupLocation: origin,
+            destinationLocation: destination,
+            returnDate,
+            returnTime,
+            finalDropLocation: effectiveFinalDrop,
+            outboundDistanceKm: outboundKm,
+            returnDistanceKm: returnKm,
+            actualTotalDistanceKm: outboundKm + returnKm,
+            numberOfDays: days,
+            vehicleCategory: 'sedan',
+          });
+          const rtErtiga = calculateRoundTripFare({
+            pickupDate,
+            pickupTime,
+            pickupLocation: origin,
+            destinationLocation: destination,
+            returnDate,
+            returnTime,
+            finalDropLocation: effectiveFinalDrop,
+            outboundDistanceKm: outboundKm,
+            returnDistanceKm: returnKm,
+            actualTotalDistanceKm: outboundKm + returnKm,
+            numberOfDays: days,
+            vehicleCategory: 'suv-muv',
+          });
+          const rtCrysta = calculateRoundTripFare({
+            pickupDate,
+            pickupTime,
+            pickupLocation: origin,
+            destinationLocation: destination,
+            returnDate,
+            returnTime,
+            finalDropLocation: effectiveFinalDrop,
+            outboundDistanceKm: outboundKm,
+            returnDistanceKm: returnKm,
+            actualTotalDistanceKm: outboundKm + returnKm,
+            numberOfDays: days,
+            vehicleCategory: 'executive-suv',
+          });
+          return {
+            sedanFare: rtSedan.totalFare,
+            ertigaFare: rtErtiga.totalFare,
+            crystaFare: rtCrysta.totalFare,
+            distanceKm: rtSedan.actualTotalDistanceKm,
+          };
+        }
+
         const validStops = stops.map((s) => s.trim()).filter(Boolean);
         if (validStops.length > 0) {
           const multi = resolveMultiStopRoute(origin, validStops, destination);
@@ -315,11 +407,45 @@ export default function MmtBookingWidget({
         }
         const quote = resolveOneWayFare(origin, destination, defaultDistanceKm);
         if (quote && !quote.requiresWhatsAppQuote && quote.sedanFare) {
+          const dist = quote.distanceKm || defaultDistanceKm;
+          const owSedan = calculateOneWayAllInclusiveFare({
+            categoryId: 'sedan',
+            distanceKm: dist,
+            pickup: origin,
+            drop: destination,
+            pickupTime,
+            travelDate: pickupDate,
+            masterSedanFare: quote.sedanFare,
+            masterErtigaFare: quote.ertigaFare,
+            masterCrystaFare: quote.crystaFare,
+          });
+          const owErtiga = calculateOneWayAllInclusiveFare({
+            categoryId: 'ertiga',
+            distanceKm: dist,
+            pickup: origin,
+            drop: destination,
+            pickupTime,
+            travelDate: pickupDate,
+            masterSedanFare: quote.sedanFare,
+            masterErtigaFare: quote.ertigaFare,
+            masterCrystaFare: quote.crystaFare,
+          });
+          const owCrysta = calculateOneWayAllInclusiveFare({
+            categoryId: 'executive-suv',
+            distanceKm: dist,
+            pickup: origin,
+            drop: destination,
+            pickupTime,
+            travelDate: pickupDate,
+            masterSedanFare: quote.sedanFare,
+            masterErtigaFare: quote.ertigaFare,
+            masterCrystaFare: quote.crystaFare,
+          });
           return {
-            sedanFare: quote.sedanFare,
-            ertigaFare: quote.ertigaFare || Math.round(quote.sedanFare * 1.35),
-            crystaFare: quote.crystaFare || Math.round(quote.sedanFare * 1.95),
-            distanceKm: quote.distanceKm || defaultDistanceKm,
+            sedanFare: owSedan.totalFare,
+            ertigaFare: owErtiga.totalFare,
+            crystaFare: owCrysta.totalFare,
+            distanceKm: dist,
           };
         }
       } catch {
@@ -327,7 +453,7 @@ export default function MmtBookingWidget({
       }
     }
     return null;
-  }, [origin, destination, stops, tripType, defaultDistanceKm]);
+  }, [origin, destination, stops, tripType, defaultDistanceKm, pickupDate, pickupTime, returnDate, returnTime, finalDrop, isCustomReturnDrop, roundTripTimeline, centralFareConfig]);
 
   // ── Search Submission (Step 1 ➔ Step 2: /cabs) ──
   const handleSearchCabs = (e: React.FormEvent) => {
@@ -335,8 +461,8 @@ export default function MmtBookingWidget({
     setErrorMsg('');
 
     if (tripType === 'local_rental') {
-      if (!origin.trim() && !rentalCity.trim()) {
-        setErrorMsg('Please enter city for hourly rental.');
+      if (!rentalCity.trim()) {
+        setErrorMsg('Please enter pickup address or city for hourly rental.');
         return;
       }
     } else if (tripType === 'airport_transfer') {
@@ -363,14 +489,15 @@ export default function MmtBookingWidget({
       }
     }
 
-    if (pickupDate < todayStr) {
+    const currentToday = todayStr || getLocalTodayStr();
+    if (pickupDate < currentToday) {
       setErrorMsg('Departure date cannot be in the past.');
       return;
     }
 
     let effectivePickupTime = pickupTime;
-    if (pickupDate === todayStr) {
-      const minT = getMinTimeForToday();
+    if (pickupDate === currentToday) {
+      const minT = getIstMinTimeForToday();
       if (pickupTime < minT) {
         // Auto-refresh to earliest dispatch time seamlessly so search never errors
         effectivePickupTime = minT;
@@ -396,7 +523,7 @@ export default function MmtBookingWidget({
     params.set('time', effectivePickupTime);
 
     if (tripType === 'local_rental') {
-      const city = (rentalCity || origin).trim() || 'Ghaziabad';
+      const city = rentalCity.trim();
       params.set('pickup', city);
       params.set('city', city);
       params.set('packageId', rentalPackageId);
@@ -474,6 +601,12 @@ export default function MmtBookingWidget({
     if (!q) return POPULAR_AUTOCOMPLETE_CITIES;
     return POPULAR_AUTOCOMPLETE_CITIES.filter((c) => c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q));
   }, [origin]);
+
+  const filteredRentalCities = useMemo(() => {
+    const q = rentalCity.trim().toLowerCase();
+    if (!q) return POPULAR_AUTOCOMPLETE_CITIES;
+    return POPULAR_AUTOCOMPLETE_CITIES.filter((c) => c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q));
+  }, [rentalCity]);
 
   const filteredDestCities = useMemo(() => {
     const q = destination.trim().toLowerCase();
@@ -832,7 +965,6 @@ export default function MmtBookingWidget({
                 {/* 4. OUTBOUND PICKUP TIME CARD */}
                 <div
                   className="md:col-span-3 p-3.5 sm:p-4 hover:bg-white transition-colors cursor-pointer relative group rounded-b-2xl md:rounded-b-none md:rounded-r-2xl"
-                  onClick={() => pickupTimeInputRef.current?.showPicker?.()}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -848,15 +980,18 @@ export default function MmtBookingWidget({
                       Outbound Departure
                     </span>
                   </div>
-                  <input
-                    ref={pickupTimeInputRef}
-                    type="time"
-                    min={pickupDate === todayStr ? minTimeForToday : undefined}
-                    value={pickupTime}
+                  <select
+                    value={clampTimeToAvailable(pickupTime, pickupDate)}
                     onChange={(e) => handleTimeChange(e.target.value)}
-                    className="sr-only"
+                    className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                     aria-label="Pickup Time"
-                  />
+                  >
+                    {getAvailableTimeSlots(pickupDate).map((slot) => (
+                      <option key={slot.value} value={slot.value}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -914,7 +1049,6 @@ export default function MmtBookingWidget({
                     {/* Return Departure Time (Independent selector, default 11:59 PM) */}
                     <div
                       className="md:col-span-3 bg-white p-3 rounded-xl border border-slate-200 hover:border-brand-blue transition-all cursor-pointer relative group"
-                      onClick={() => returnTimeInputRef.current?.showPicker?.()}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -930,14 +1064,27 @@ export default function MmtBookingWidget({
                           Starts from {destination || 'Destination'}
                         </span>
                       </div>
-                      <input
-                        ref={returnTimeInputRef}
-                        type="time"
-                        value={returnTime}
+                      <select
+                        value={clampTimeToAvailable(
+                          returnTime,
+                          returnDate,
+                          returnDate === pickupDate ? pickupTime : undefined,
+                          true
+                        )}
                         onChange={(e) => handleReturnTimeChange(e.target.value)}
-                        className="sr-only"
+                        className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
                         aria-label="Return Departure Time"
-                      />
+                      >
+                        {getAvailableTimeSlots(
+                          returnDate,
+                          returnDate === pickupDate ? pickupTime : undefined,
+                          true
+                        ).map((slot) => (
+                          <option key={slot.value} value={slot.value}>
+                            {slot.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     {/* Final Return Drop Location (Default: prefilled with origin, editable) */}
@@ -1145,42 +1292,97 @@ export default function MmtBookingWidget({
                     onChange={(e) => handleDateChange(e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 cursor-pointer"
                   />
-                  <input
-                    type="time"
-                    value={pickupTime}
+                  <select
+                    value={clampTimeToAvailable(pickupTime, pickupDate)}
                     onChange={(e) => handleTimeChange(e.target.value)}
+                    aria-label="Flight Pickup Time"
                     className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 cursor-pointer"
-                  />
+                  >
+                    {getAvailableTimeSlots(pickupDate).map((slot) => (
+                      <option key={slot.value} value={slot.value}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>
           ) : (
             /* ── HOURLY LOCAL RENTAL FIELDS (Clean Responsive Layout) ── */
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200">
-              <div className="lg:col-span-4">
-                <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                  City for Rental
+              <div className="lg:col-span-4 relative">
+                <label htmlFor="mmt-rental-address" className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Pickup Address / City
                 </label>
-                <select
-                  value={rentalCity}
-                  onChange={(e) => setRentalCity(e.target.value)}
-                  className="w-full bg-white text-slate-900 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer"
-                >
-                  <option value="Ghaziabad">Ghaziabad</option>
-                  <option value="Masuri">Masuri</option>
-                  <option value="Noida">Noida</option>
-                  <option value="Greater Noida">Greater Noida</option>
-                  <option value="Delhi">Delhi</option>
-                  <option value="Gurugram">Gurugram</option>
-                  <option value="Faridabad">Faridabad</option>
-                  <option value="Meerut">Meerut</option>
-                  <option value="Lucknow">Lucknow</option>
-                  <option value="Dehradun">Dehradun</option>
-                  <option value="Haridwar">Haridwar</option>
-                  <option value="Rishikesh">Rishikesh</option>
-                  <option value="Agra">Agra</option>
-                  <option value="Jaipur">Jaipur</option>
-                </select>
+                <div className="relative">
+                  <input
+                    id="mmt-rental-address"
+                    type="text"
+                    value={rentalCity}
+                    onFocus={() => setActiveDropdown('rentalCity')}
+                    onChange={(e) => {
+                      setRentalCity(e.target.value);
+                      setActiveDropdown('rentalCity');
+                      setErrorMsg('');
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveDropdown('rentalCity');
+                    }}
+                    placeholder="Enter pickup address or city..."
+                    autoComplete="off"
+                    className="w-full bg-white text-slate-900 border border-slate-200 rounded-xl pl-3 pr-8 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                  />
+                  {rentalCity && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRentalCity('');
+                        setActiveDropdown('rentalCity');
+                      }}
+                      aria-label="Clear rental pickup address"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                {activeDropdown === 'rentalCity' && filteredRentalCities.length > 0 && (
+                  <div
+                    className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 p-2.5 z-50 max-h-56 overflow-y-auto divide-y divide-slate-100"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 px-1">
+                      Popular Cities (or type any full address)
+                    </div>
+                    {filteredRentalCities.map((city) => (
+                      <button
+                        key={`rental-${city.name}-${city.state}`}
+                        type="button"
+                        onClick={() => {
+                          setRentalCity(city.name);
+                          setActiveDropdown(null);
+                          setErrorMsg('');
+                        }}
+                        className="w-full text-left py-2 px-2.5 rounded-lg hover:bg-blue-50/80 flex items-center justify-between group transition-colors cursor-pointer"
+                      >
+                        <div>
+                          <span className="text-xs font-bold text-slate-900 group-hover:text-brand-blue">
+                            {city.name}
+                          </span>
+                          <span className="ml-2 text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded font-bold">
+                            {city.state}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-brand-green font-bold opacity-0 group-hover:opacity-100">
+                          Select ➔
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="lg:col-span-5">
@@ -1193,7 +1395,7 @@ export default function MmtBookingWidget({
                   className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-blue cursor-pointer mb-2"
                 >
                   {HOURLY_RENTAL_PACKAGES.map((pkg) => {
-                    const quote = calculateLocalRentalFare(pkg.id, 'sedan');
+                    const quote = calculateLocalRentalFare(pkg.id, 'sedan', { pickup: rentalCity || origin, travelDate: pickupDate });
                     return (
                       <option key={pkg.id} value={pkg.id}>
                         {pkg.name} — ₹{quote.basePrice.toLocaleString('en-IN')} (Sedan)
@@ -1205,7 +1407,7 @@ export default function MmtBookingWidget({
                 {/* Quick Selection Chips */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {HOURLY_RENTAL_PACKAGES.slice(0, 3).map((pkg) => {
-                    const quote = calculateLocalRentalFare(pkg.id, 'sedan');
+                    const quote = calculateLocalRentalFare(pkg.id, 'sedan', { pickup: rentalCity || origin, travelDate: pickupDate });
                     const isSelected = rentalPackageId === pkg.id;
                     return (
                       <button
@@ -1240,12 +1442,18 @@ export default function MmtBookingWidget({
                     onChange={(e) => handleDateChange(e.target.value)}
                     className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 cursor-pointer"
                   />
-                  <input
-                    type="time"
-                    value={pickupTime}
+                  <select
+                    value={clampTimeToAvailable(pickupTime, pickupDate)}
                     onChange={(e) => handleTimeChange(e.target.value)}
+                    aria-label="Local Rental Pickup Time"
                     className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-900 cursor-pointer"
-                  />
+                  >
+                    {getAvailableTimeSlots(pickupDate).map((slot) => (
+                      <option key={slot.value} value={slot.value}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>
@@ -1259,7 +1467,8 @@ export default function MmtBookingWidget({
             </div>
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleSearchCabs}
               id="search-cabs-button"
               className="w-full sm:w-auto px-8 sm:px-12 py-3.5 sm:py-4 bg-[#059669] hover:bg-[#047857] active:scale-95 text-white font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl hover:shadow-2xl transition-all flex items-center justify-center gap-2 cursor-pointer group"
             >
@@ -1269,33 +1478,49 @@ export default function MmtBookingWidget({
           </div>
         </form>
 
-        {/* ── POPULAR ROUTE QUICK PILLS ── */}
+        {/* ── POPULAR ROUTE QUICK PILLS (Live Authoritative Fares) ── */}
         <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-slate-400 font-bold text-[11px] uppercase tracking-wider mr-1">
             Popular:
           </span>
           {[
-            { from: 'Delhi', to: 'Agra', fare: '₹2,499' },
-            { from: 'Delhi', to: 'Jaipur', fare: '₹3,299' },
-            { from: 'Delhi', to: 'Haridwar', fare: '₹2,899' },
-            { from: 'Delhi', to: 'Dehradun', fare: '₹3,199' },
-            { from: 'Delhi', to: 'Nainital', fare: '₹3,999' },
-            { from: 'Ghaziabad', to: 'Haldwani', fare: '₹3,899' },
-          ].map((r) => (
-            <button
-              key={`${r.from}-${r.to}`}
-              type="button"
-              onClick={() => {
-                setTripType('one_way');
-                setOrigin(r.from);
-                setDestination(r.to);
-                setStops([]);
-              }}
-              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-brand-green text-slate-700 font-bold text-[11px] border border-slate-200/80 transition-colors cursor-pointer"
-            >
-              {r.from} ➔ {r.to} <span className="text-slate-400 font-normal">({r.fare})</span>
-            </button>
-          ))}
+            { from: 'Delhi', to: 'Agra' },
+            { from: 'Delhi', to: 'Jaipur' },
+            { from: 'Delhi', to: 'Haridwar' },
+            { from: 'Delhi', to: 'Dehradun' },
+            { from: 'Delhi', to: 'Nainital' },
+            { from: 'Ghaziabad', to: 'Haldwani' },
+          ].map((r) => {
+            const authPill = calculateAuthoritativeFare({
+              serviceType: 'one_way',
+              categoryId: 'sedan',
+              origin: r.from,
+              destination: r.to,
+              pickupAddress: r.from,
+              dropAddress: r.to,
+              pickupDateTime: pickupDate ? `${pickupDate}T${pickupTime || '09:00'}:00` : undefined,
+              centralConfig: centralFareConfig,
+            });
+            const livePillFare = authPill.ok ? authPill.finalFare : 0;
+            return (
+              <button
+                key={`${r.from}-${r.to}`}
+                type="button"
+                onClick={() => {
+                  setTripType('one_way');
+                  setOrigin(r.from);
+                  setDestination(r.to);
+                  setStops([]);
+                }}
+                className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-brand-green text-slate-700 font-bold text-[11px] border border-slate-200/80 transition-colors cursor-pointer"
+              >
+                {r.from} ➔ {r.to}{' '}
+                {livePillFare > 0 && (
+                  <span className="text-slate-500 font-semibold">(₹{livePillFare.toLocaleString('en-IN')})</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

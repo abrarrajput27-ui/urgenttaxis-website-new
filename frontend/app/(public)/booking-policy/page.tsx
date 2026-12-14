@@ -5,7 +5,7 @@ import RateCardSection from '@/components/public/RateCardSection';
 import { ShieldCheck, CheckCircle2, Clock, HelpCircle, FileText, Phone, MessageSquare, CreditCard } from 'lucide-react';
 
 export const metadata = constructMetadata({
-  title: 'Booking, Fares & Cancellation Policy | Urgent Taxis',
+  title: 'Booking, Fares & Cancellation Policy',
   description: 'Understand how Urgent Taxis calculates fares, night allowances, toll charges, our 30% advance booking policy, and 100% transparent cancellation terms.',
   canonicalPath: '/booking-policy',
 });

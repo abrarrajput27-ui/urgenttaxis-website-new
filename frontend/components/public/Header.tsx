@@ -17,11 +17,6 @@ export default function PublicHeader() {
   const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
-    window.scrollTo(0, 0);
-
     function handleClickOutside(event: MouseEvent | TouchEvent) {
       if (headerRef.current && !headerRef.current.contains(event.target as Node)) {
         setMobileOpen(false);
@@ -67,9 +62,9 @@ export default function PublicHeader() {
 
           {/* Top Bar Right */}
           <div className="flex items-center gap-6 font-semibold">
-            <a href="mailto:info@urgenttaxis.com" className="flex items-center gap-2 text-slate-600 hover:text-brand-blue transition-colors">
+            <a href={`mailto:${SITE_CONFIG.supportEmail}`} className="flex items-center gap-2 text-slate-600 hover:text-brand-blue transition-colors">
               <FaEnvelope className="w-4 h-4" />
-              <span>info@urgenttaxis.com</span>
+              <span>{SITE_CONFIG.supportEmail}</span>
             </a>
             {(BUSINESS_CONFIG.socialProfiles.facebook || BUSINESS_CONFIG.socialProfiles.instagram || BUSINESS_CONFIG.socialProfiles.youtube) && (
               <div className="flex items-center gap-3">
@@ -232,15 +227,15 @@ export default function PublicHeader() {
               <FaPhoneAlt className="w-3.5 h-3.5" /> Call Now
             </a>
             <a href={generateWhatsAppLink(SITE_CONFIG.whatsapp, { customMessage: 'Hello Urgent Taxis! 👋\n\nI would like to make an inquiry. ✨' })}
-            onClick={() => trackWhatsAppClick('Header Desktop')} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 bg-[#00a859] text-white font-bold text-[14px] py-3 rounded-xl shadow-md">
+            onClick={() => trackWhatsAppClick('Header Mobile')} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 bg-[#00a859] text-white font-bold text-[14px] py-3 rounded-xl shadow-md">
               <FaWhatsapp className="w-4 h-4" /> WhatsApp
             </a>
           </div>
             
           {/* Mobile Top Bar Info */}
           <div className="flex items-center justify-between pt-3 pb-1 border-t border-slate-100/50 text-[13px] text-slate-500 font-bold">
-            <a href="mailto:info@urgenttaxis.com" className="flex items-center gap-1.5 hover:text-brand-blue">
-              <FaEnvelope /> info@urgenttaxis.com
+            <a href={`mailto:${SITE_CONFIG.supportEmail}`} className="flex items-center gap-1.5 hover:text-brand-blue">
+              <FaEnvelope /> {SITE_CONFIG.supportEmail}
             </a>
             {(BUSINESS_CONFIG.socialProfiles.facebook || BUSINESS_CONFIG.socialProfiles.instagram || BUSINESS_CONFIG.socialProfiles.youtube) && (
               <div className="flex items-center gap-3 text-lg">
