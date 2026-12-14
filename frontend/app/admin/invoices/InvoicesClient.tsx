@@ -12,6 +12,7 @@ interface InvoicesClientProps {
 }
 
 export default function InvoicesClient({ bookings, customers, categories }: InvoicesClientProps) {
+  const [customerList, setCustomerList] = useState<any[]>(customers);
   const [tab, setTab] = useState<'quotations' | 'invoices'>('quotations');
   const [nowMs] = useState(() => Date.now());
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -1444,6 +1445,9 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
                     const json = await res.json();
                     if (!res.ok || !json.success) throw new Error(json.message || 'Failed to add customer');
                     if (json.customer?.id) setQtCustomerId(json.customer.id);
+                    const created = d.customer || d.data || { id: d.id, ...newCustForm };
+                    setCustomerList((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
+                    if (created?.id) setQtCustomerId(created.id);
                     setAddCustOpen(false);
                     setNewCustForm({ full_name: '', phone: '', email: '' });
                   } catch (err: any) {
