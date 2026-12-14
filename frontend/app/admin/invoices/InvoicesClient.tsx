@@ -23,6 +23,10 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
   const [qtTripFilter, setQtTripFilter] = useState('all');
   const [qtCategoryFilter, setQtCategoryFilter] = useState('all');
   const [invStatusFilter, setInvStatusFilter] = useState('all');
+  const [dateFromFilter, setDateFromFilter] = useState('');
+  const [dateToFilter, setDateToFilter] = useState('');
+  const [driverFilter, setDriverFilter] = useState('');
+  const [vehicleFilter, setVehicleFilter] = useState('');
 
   // Invoice Modal
   const [invModal, setInvModal] = useState(false);
@@ -33,6 +37,40 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
   // Quotation 7-Section Modal
   const [qtModal, setQtModal] = useState(false);
   const [docType, setDocType] = useState<'quotation' | 'booking_invoice' | 'final_trip_invoice' | 'package_quotation' | 'package_invoice'>('quotation');
+  const [packageForm, setPackageForm] = useState({
+    packageName: '',
+    destination: '',
+    startDate: '',
+    endDate: '',
+    days: 3,
+    nights: 2,
+    adults: 2,
+    children: 0,
+    rooms: 1,
+    roomCategory: 'Deluxe',
+    cabFare: 0,
+    hotelFare: 0,
+    mealsFare: 0,
+    sightseeingFare: 0,
+    activitiesFare: 0,
+    transfersFare: 0,
+    additionalCharges: 0,
+    discount: 0,
+    inclusions: 'AC Cab, Hotel Stay, Breakfast & Dinner, Toll & Parking',
+    exclusions: 'Personal Expenses, Entry Tickets, Heater Charges',
+    itinerary: [{ day: 1, title: 'Day 1: Arrival & Sightseeing', description: '', hotel: '', meals: 'Dinner' }],
+  });
+  const packageTotal = Math.max(
+    0,
+    Number(packageForm.cabFare || 0) +
+      Number(packageForm.hotelFare || 0) +
+      Number(packageForm.mealsFare || 0) +
+      Number(packageForm.sightseeingFare || 0) +
+      Number(packageForm.activitiesFare || 0) +
+      Number(packageForm.transfersFare || 0) +
+      Number(packageForm.additionalCharges || 0) -
+      Number(packageForm.discount || 0),
+  );
   const [qtStep, setQtStep] = useState<1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
   const [customerMode, setCustomerMode] = useState<'existing' | 'manual'>('existing');
   const [qtCustomerId, setQtCustomerId] = useState(customers[0]?.id || '');
