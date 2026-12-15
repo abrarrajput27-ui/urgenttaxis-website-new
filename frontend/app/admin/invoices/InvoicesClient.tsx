@@ -106,6 +106,10 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
   const [qtPassengers, setQtPassengers] = useState('1');
   const [qtLuggage, setQtLuggage] = useState('0');
   const [qtNotes, setQtNotes] = useState('');
+  const [advanceReceived, setAdvanceReceived] = useState('0');
+  const [advanceAccountName, setAdvanceAccountName] = useState('');
+  const [advanceAccountDetails, setAdvanceAccountDetails] = useState('');
+  const [isTripCompletedPaid, setIsTripCompletedPaid] = useState(false);
   const [qtPreferredVehicle, setQtPreferredVehicle] = useState('');
   const [qtAcType, setQtAcType] = useState('AC');
   const [qtValidUntil, setQtValidUntil] = useState('');
@@ -1360,6 +1364,52 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
                   placeholder="Special journey instructions (optional)"
                   className="w-full border border-slate-300 rounded-lg px-2.5 py-2 bg-white mt-2"
                 />
+                <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <p className="text-xs font-extrabold text-slate-800 uppercase">Advance Payment &amp; Account Details</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Received (₹)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={advanceReceived}
+                        onChange={(e) => setAdvanceReceived(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                      />
+                    </div>
+                    <div className="flex items-end pb-1">
+                      <label className="flex items-center gap-2 text-xs font-bold text-emerald-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isTripCompletedPaid || docType === 'final_trip_invoice'}
+                          onChange={(e) => setIsTripCompletedPaid(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                        Trip Completed (Full Payment Paid)
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Advance Transferred To (Name)</label>
+                      <input
+                        type="text"
+                        value={advanceAccountName}
+                        onChange={(e) => setAdvanceAccountName(e.target.value)}
+                        placeholder="Account Holder Name"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Account / UPI Details</label>
+                      <input
+                        type="text"
+                        value={advanceAccountDetails}
+                        onChange={(e) => setAdvanceAccountDetails(e.target.value)}
+                        placeholder="Bank A/c / UPI ID / Ref"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">Valid Until</label>
                   <input
