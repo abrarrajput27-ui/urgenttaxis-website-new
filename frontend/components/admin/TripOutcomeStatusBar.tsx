@@ -366,7 +366,7 @@ export default function TripOutcomeStatusBar({
         </span>
       </div>
 
-      <div className={`grid gap-2 ${compact ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'}`}>
+      <div className={`grid gap-1.5 ${compact ? 'grid-cols-3' : 'grid-cols-3 sm:grid-cols-6'}`}>
         {ORDER.map((stId) => {
           const st = SERVED_STATUS_META[stId];
           const isAct = current === stId;
@@ -400,7 +400,7 @@ export default function TripOutcomeStatusBar({
               disabled={Boolean(saving) || isLocked}
               onClick={() => void saveStatus(stId)}
               title={isLocked ? 'Locked — click "Status Locked — Change?" above to unlock' : hint}
-              className={`relative flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer disabled:opacity-55 ${
+              className={`relative flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 px-1.5 py-1.5 sm:py-2 rounded-lg border text-[10px] sm:text-[10.5px] leading-tight text-center font-extrabold transition cursor-pointer disabled:opacity-55 ${
                 isAct
                   ? st.active
                   : autoHighlight
@@ -414,8 +414,8 @@ export default function TripOutcomeStatusBar({
                       : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <span>{st.icon}</span>
-              <span className="truncate">{saving === stId ? 'Saving...' : st.label}</span>
+              <span className="text-[11px] leading-none">{st.icon}</span>
+              <span className="whitespace-normal">{saving === stId ? 'Saving...' : st.label}</span>
             </button>
           );
         })}
@@ -687,31 +687,53 @@ export default function TripOutcomeStatusBar({
       )}
 
       {/* Conditional Panel: Served (Trip-End Extra KM / Recovery / Penalty / Flag Driver) */}
-      {current === 'served' && (
+      {current === 'served' && (() => {
+        const extraKmNotApplicable = String(local.trip_end_extra_km || '').trim().toUpperCase() === 'N/A';
+        return (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50/60 p-3 space-y-2.5 text-xs">
-          <span className="font-black uppercase text-emerald-900 text-[11px] block">
-            Trip-End Extra KM, Recovery, Penalty &amp; Driver Flag
-          </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-black uppercase text-emerald-900 text-[11px] block">
+              Trip-End Extra KM, Recovery, Penalty &amp; Driver Flag
+            </span>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-[10.5px] font-extrabold text-emerald-900 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={extraKmNotApplicable}
+                onChange={(e) =>
+                  patchLocal(
+                    e.target.checked
+                      ? { trip_end_extra_km: 'N/A', trip_end_extra_km_amount: '0' }
+                      : { trip_end_extra_km: '', trip_end_extra_km_amount: '' }
+                  )
+                }
+              />
+              <span>Extra KM Not Applicable</span>
+            </label>
+          </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label className="space-y-0.5">
-              <span className="text-[10px] font-bold text-slate-700">Extra KM</span>
-              <input
-                value={local.trip_end_extra_km || ''}
-                onChange={(e) => patchLocal({ trip_end_extra_km: e.target.value })}
-                placeholder="e.g. 12"
-                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono"
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className="text-[10px] font-bold text-slate-700">Extra KM Amt (₹)</span>
-              <input
-                type="number"
-                min="0"
-                value={local.trip_end_extra_km_amount ?? ''}
-                onChange={(e) => patchLocal({ trip_end_extra_km_amount: e.target.value })}
-                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono font-bold"
-              />
-            </label>
+            {!extraKmNotApplicable && (
+              <>
+                <label className="space-y-0.5">
+                  <span className="text-[10px] font-bold text-slate-700">Extra KM</span>
+                  <input
+                    value={local.trip_end_extra_km || ''}
+                    onChange={(e) => patchLocal({ trip_end_extra_km: e.target.value })}
+                    placeholder="e.g. 12"
+                    className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono"
+                  />
+                </label>
+                <label className="space-y-0.5">
+                  <span className="text-[10px] font-bold text-slate-700">Extra KM Amt (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={local.trip_end_extra_km_amount ?? ''}
+                    onChange={(e) => patchLocal({ trip_end_extra_km_amount: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono font-bold"
+                  />
+                </label>
+              </>
+            )}
             <label className="space-y-0.5">
               <span className="text-[10px] font-bold text-slate-700">New Cash Collect (₹)</span>
               <input
@@ -830,7 +852,8 @@ export default function TripOutcomeStatusBar({
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

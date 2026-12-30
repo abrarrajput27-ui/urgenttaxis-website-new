@@ -837,7 +837,7 @@ export default function BookingDetailClient({
                 Pay: {String(form.payment_status || 'unpaid').replace(/_/g, ' ')}
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-800 border border-emerald-300 whitespace-nowrap">
-                Drv Cash Coll: ₹{Number(form.driver_cash_collected || 0).toLocaleString('en-IN')}
+                Driver Cash Coll: ₹{Number(form.driver_cash_collected || 0).toLocaleString('en-IN')}
               </span>
             </div>
           </div>
@@ -1147,30 +1147,6 @@ export default function BookingDetailClient({
             <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Sightseeing / Special Notes (Optional)</label>
             <input value={form.special_notes} onChange={(e) => setForm({ ...form, special_notes: e.target.value })} placeholder="Extra stops, VIP instructions, sightseeing points..." className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
           </div>
-        </div>
-        <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1">Booking Status (Synced with Outcome Bar)</label>
-          <select
-            value={form.served_status === 'no_show' ? 'no_show' : form.status}
-            onChange={(e) => {
-              const v = e.target.value;
-              const nextServed = normalizeServedStatus(v, v);
-              setForm({
-                ...form,
-                status: v === 'no_show' ? 'cancelled' : v,
-                served_status: nextServed,
-              });
-            }}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
-          >
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="assigned">Cab Assigned</option>
-            <option value="on_trip">Running / On Trip</option>
-            <option value="completed">Served / Completed</option>
-            <option value="no_show">No-Show</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
         </div>
         <div>
           <label className="block text-xs font-bold text-slate-600 mb-1">Payment Status</label>
@@ -2005,118 +1981,7 @@ export default function BookingDetailClient({
       </form>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-            {[
-              { label: 'Total Collected', value: paySummary.total_collected, cls: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
-              { label: 'Company Account', value: paySummary.company_collected, cls: 'bg-blue-50 border-blue-200 text-blue-800' },
-              { label: 'Driver Collected', value: paySummary.driver_collected, cls: 'bg-amber-50 border-amber-200 text-amber-800' },
-              { label: 'Total Refunded', value: paySummary.total_refunded, cls: 'bg-rose-50 border-rose-200 text-rose-800' },
-              { label: 'Net Received', value: paySummary.net_received, cls: 'bg-teal-50 border-teal-200 text-teal-800' },
-              { label: 'Balance Due', value: balanceDue, cls: 'bg-slate-50 border-slate-200 text-slate-900' },
-            ].map((k) => (
-              <div key={k.label} className={`p-3 rounded-xl border ${k.cls}`}>
-                <span className="block text-[10px] font-bold uppercase opacity-75">{k.label}</span>
-                <span className="text-base font-black">₹{Number(k.value || 0).toLocaleString('en-IN')}</span>
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleRecordPayment} className="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-slate-900">Record Split Payment Transaction</h3>
-              <span className="text-[11px] text-slate-500">Duplicate UTR guarded · Auto-recalculates balance &amp; payment status</span>
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Stage</label>
-              <select value={payForm.stage} onChange={(e) => setPayForm({ ...payForm, stage: e.target.value as any })} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                <option value="advance">Advance</option>
-                <option value="additional">Additional Payment</option>
-                <option value="final_balance">Final Balance</option>
-                <option value="refund">Refund</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Collected By</label>
-              <select value={payForm.collected_by} onChange={(e) => setPayForm({ ...payForm, collected_by: e.target.value as 'company' | 'driver' })} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                <option value="company">Company Account (Bank/UPI/Cash)</option>
-                <option value="driver">Driver (Pending Remittance)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Amount (₹)</label>
-              <input type="number" min="1" step="0.01" required placeholder="e.g. 2000" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold" />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Payment Mode</label>
-              <select value={payForm.payment_mode} onChange={(e) => setPayForm({ ...payForm, payment_mode: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                <option value="upi">UPI</option>
-                <option value="cash">Cash</option>
-                <option value="bank">Bank Transfer</option>
-                <option value="card">Card</option>
-              </select>
-            </div>
-            {payForm.collected_by === 'driver' ? (
-              <div>
-                <label className="block font-bold text-slate-600 mb-1">Driver Name</label>
-                <select value={payForm.driver_id} onChange={(e) => setPayForm({ ...payForm, driver_id: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
-                  <option value="">Select Driver</option>
-                  {drivers.map((d) => <option key={d.id} value={d.id}>{d.full_name} ({d.phone})</option>)}
-                </select>
-              </div>
-            ) : (
-              <div>
-                <label className="block font-bold text-slate-600 mb-1">Company Account (Dropdown)</label>
-                <select
-                  value={payForm.account_name}
-                  onChange={(e) => setPayForm({ ...payForm, account_name: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
-                >
-                  <option value="">Select Account...</option>
-                  {adminAccounts.map((acc) => (
-                    <option key={acc.id} value={acc.name}>{acc.name}</option>
-                  ))}
-                  <option value="Company Bank">Company Bank</option>
-                  <option value="Company UPI">Company UPI</option>
-                  <option value="Office Cash">Office Cash</option>
-                  <option value="Other">Other</option>
-                </select>
-                {(() => {
-                  const det = findAdminTeamAccount(payForm.account_name, adminAccounts)?.accountDetail;
-                  return det ? <div className="text-[10px] font-mono text-blue-800 mt-0.5 truncate">Auto-fill: {det}</div> : null;
-                })()}
-              </div>
-            )}
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">UTR / Ref No.</label>
-              <input placeholder="Unique transaction ref" value={payForm.utr_reference} onChange={(e) => setPayForm({ ...payForm, utr_reference: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono" />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Proof Screenshot (Private Storage)</label>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,.pdf"
-                disabled={proofUploading}
-                onChange={(e) => handleUploadProofFile(e.target.files?.[0] || null)}
-                className="w-full px-2 py-1.5 border border-dashed border-slate-300 rounded-lg"
-              />
-              {proofUploading && <span className="text-[10px] text-blue-700 font-semibold">Uploading to private storage...</span>}
-              {!proofUploading && payForm.proof_name && (
-                <span className="text-[10px] text-emerald-700 font-semibold block truncate">
-                  Uploaded: {payForm.proof_name}
-                </span>
-              )}
-            </div>
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Notes</label>
-              <input placeholder="Optional note" value={payForm.notes} onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg" />
-            </div>
-            <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
-              <button type="submit" disabled={paySubmitting} className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold cursor-pointer disabled:opacity-50">
-                {paySubmitting ? 'Recording...' : '+ Record Payment Transaction'}
-              </button>
-            </div>
-          </form>
-
+          {payments.length > 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
             <div className="px-4 py-3 border-b border-slate-200 font-extrabold text-sm text-slate-900">Payment Transaction Ledger</div>
             {payLoading ? (
@@ -2186,6 +2051,7 @@ export default function BookingDetailClient({
               </table>
             )}
           </div>
+          )}
         </div>
 
 
@@ -2202,61 +2068,23 @@ export default function BookingDetailClient({
             <span className="px-2.5 py-1 rounded-full bg-white/80 font-mono text-[10px] font-bold">Logs: {waLogs.length}</span>
           </div>
 
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            {[
-              { kind: 'confirmation' as const, label: 'Send Booking Confirmation', desc: 'Attach Booking Confirmation Invoice PDF · Full fare, 30%/70% policy.' },
-              { kind: 'itinerary' as const, label: 'Share Duty Slip (to Driver)', desc: 'Clean text ONLY to assigned Driver mobile (no fare leak).' },
-              { kind: 'driver' as const, label: 'Send Driver & Cab Details', desc: 'Customer msg with real Cab No., Driver Name & Phone.' },
-              { kind: 'payment' as const, label: 'Send Payment Reminder', desc: 'Total fare, advance paid & exact balance due.' },
-              { kind: 'completed' as const, label: 'Trip Completed (+ Final Invoice)', desc: 'Thank-you msg · Attach final Trip Complete Invoice + Review link.' },
-              { kind: 'review' as const, label: 'Request 5-Star Google Review', desc: 'Includes direct Google Review link.' },
-            ].map((item) => {
-              const href = BookingWaLink(item.kind, liveBookingForWa);
-              return (
-                <div key={item.kind} className="p-4 rounded-xl border border-slate-200 flex flex-col justify-between gap-3">
-                  <div>
-                    <h4 className="font-extrabold text-slate-900 text-sm">{item.label}</h4>
-                    <p className="text-slate-500 mt-1">{item.desc}</p>
-                  </div>
-                  {href ? (
-                    <button
-                      type="button"
-                      disabled={waTriggering === item.kind}
-                      onClick={() => handleWaTrigger(item.kind, href)}
-                      className="text-center py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {waTriggering === item.kind
-                        ? 'Opening...'
-                        : waApiConfigured
-                          ? 'Queue via WhatsApp API'
-                          : 'Open WhatsApp'}
-                    </button>
-                  ) : (
-                    <span className="text-center py-2 rounded-xl bg-slate-100 text-slate-400 font-bold">
-                      {item.kind === 'itinerary' ? 'Assign Driver first' : 'No valid mobile'}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+          <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="text-slate-600">
+              <strong className="text-slate-900 block">Partner WhatsApp Summary</strong>
+              Customer / Driver ke baaki 6 WhatsApp templates bahar <strong>View Detail</strong> drawer me available hain.
+            </div>
             {(() => {
               const pUrl = buildPartnerFullWaUrl(liveBookingForWa);
               if (!pUrl) return null;
               return (
-                <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex flex-col justify-between gap-3">
-                  <div>
-                    <h4 className="font-extrabold text-indigo-950 text-sm">Send Complete Details to Partner</h4>
-                    <p className="text-indigo-800/80 mt-1">Advance payer, refund status (if cancelled), driver transfers, balance &amp; full P&amp;L calculation.</p>
-                  </div>
-                  <a
-                    href={pUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-center py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold"
-                  >
-                    Open WhatsApp (Partner)
-                  </a>
-                </div>
+                <a
+                  href={pUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold whitespace-nowrap"
+                >
+                  📲 Send Complete Details to Partner
+                </a>
               );
             })()}
           </div>

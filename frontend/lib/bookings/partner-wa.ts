@@ -375,7 +375,7 @@ export function buildPartnerFullWaMessage(rawBooking: any, opts?: { forcePartner
 
     const pParts: string[] = [`50% Share ${fmtInr(shareEach)}`];
     if (partnerAdvPaid > 0) pParts.push(`Partner Adv ${fmtInr(partnerAdvPaid)}`);
-    if (partnerDrvPaid > 0) pParts.push(`Drv Paid by Partner ${fmtInr(partnerDrvPaid)}`);
+    if (partnerDrvPaid > 0) pParts.push(`Driver Paid by Partner ${fmtInr(partnerDrvPaid)}`);
     lines.push(
       `• *Total Partner (${partnerName}) ${totalPartnerPayable >= 0 ? 'Payable' : 'Receivable'}:* *${fmtInr(Math.abs(totalPartnerPayable))}* (${pParts.join(' + ')})`
     );
@@ -395,7 +395,7 @@ export function buildPartnerFullWaMessage(rawBooking: any, opts?: { forcePartner
       ).join(', ');
       const aParts: string[] = [`UT 50% Share ${fmtInr(shareEach)}`];
       if (adminAdvPaid > 0) aParts.push(`Admin Adv ${fmtInr(adminAdvPaid)}`);
-      if (adminDrvPaid > 0) aParts.push(`Drv Paid by Admin ${fmtInr(adminDrvPaid)}`);
+      if (adminDrvPaid > 0) aParts.push(`Driver Paid by Admin ${fmtInr(adminDrvPaid)}`);
       lines.push(
         `• *Admin Team (${adminPayers || 'Admin'}) Total:* *${fmtInr(totalAdminDue)}* (${aParts.join(' + ')})`
       );

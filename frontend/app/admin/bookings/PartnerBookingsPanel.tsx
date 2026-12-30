@@ -3463,7 +3463,7 @@ export default function PartnerBookingsPanel({ drivers, customers = [], fleet, a
                     </span>
                     {(adminAdvPaid > 0 || adminDrvPaidAmt > 0) && (
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-black">
-                        Admin Total: {fmt(totalAdminWithDrv)} (Share {fmt(previewShare)}{adminAdvPaid > 0 ? ` + Adv ${fmt(adminAdvPaid)}` : ''}{adminDrvPaidAmt > 0 ? ` + Drv Paid ${fmt(adminDrvPaidAmt)}` : ''} · {form.profit_received_by_admin === 'received' ? 'Received' : 'Pending'})
+                        Admin Total: {fmt(totalAdminWithDrv)} (Share {fmt(previewShare)}{adminAdvPaid > 0 ? ` + Adv ${fmt(adminAdvPaid)}` : ''}{adminDrvPaidAmt > 0 ? ` + Driver Paid ${fmt(adminDrvPaidAmt)}` : ''} · {form.profit_received_by_admin === 'received' ? 'Received' : 'Pending'})
                       </span>
                     )}
                   </div>

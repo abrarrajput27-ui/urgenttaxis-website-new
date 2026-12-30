@@ -1082,9 +1082,9 @@ export function BookingDetailsDrawer({
                           {cCost <= 0 && cCash <= 0
                             ? 'Unset'
                             : lena > 0
-                              ? `Drv Lena ₹${lena.toLocaleString('en-IN')} (${drvSettleStDraft})`
+                              ? `Driver Lena ₹${lena.toLocaleString('en-IN')} (${drvSettleStDraft})`
                               : dena > 0
-                                ? `Drv Dena ₹${dena.toLocaleString('en-IN')} (${drvSettleStDraft})`
+                                ? `Driver Dena ₹${dena.toLocaleString('en-IN')} (${drvSettleStDraft})`
                                 : 'Settled ₹0'}
                         </span>
                         {['received', 'paid', 'settled'].includes(drvSettleStDraft) && (
