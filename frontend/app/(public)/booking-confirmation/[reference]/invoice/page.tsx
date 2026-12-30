@@ -755,14 +755,14 @@ export default async function BookingInvoicePage({
         </div>
 
         {/* Selected Vehicle Showcase — 3D Transparent Pop-Out Car (All Categories: Top Overflow Only, Flush Bottom) */}
-        <div className="relative my-5 mt-12 sm:mt-16 px-4 pt-3 pb-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-4 shadow-2xs border border-blue-200/80 overflow-visible print:mt-10 print:overflow-visible">
-          <div className="relative w-64 h-36 sm:w-80 sm:h-40 shrink-0 flex items-end justify-center -mt-12 sm:-mt-16 sm:mr-1 z-10 pointer-events-none bg-transparent print:-mt-10 print:w-64 print:h-32">
+        <div className="relative my-5 mt-14 sm:mt-16 px-4 pt-3 pb-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-4 shadow-2xs border border-blue-200/80 overflow-visible print:mt-10 print:overflow-visible">
+          <div className="relative w-64 h-36 sm:w-80 sm:h-40 shrink-0 flex items-end justify-center -mt-10 sm:-mt-14 sm:mr-1 z-10 pointer-events-none bg-transparent print:-mt-10 print:w-64 print:h-32">
             <Image
               src={vehicleProfile.image}
               alt={vehicleProfile.title}
               width={420}
               height={220}
-              className="w-full h-full object-contain object-bottom drop-shadow-xl mix-blend-multiply bg-transparent scale-105 sm:scale-110 origin-bottom"
+              className="w-full h-full object-contain object-bottom mix-blend-multiply bg-transparent scale-105 sm:scale-110 origin-bottom"
             />
           </div>
 
