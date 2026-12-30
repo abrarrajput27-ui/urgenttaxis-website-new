@@ -189,9 +189,27 @@ export default async function BookingInvoicePage({
   const cgstAmount = Math.round(gstAmount / 2);
   const sgstAmount = gstAmount - cgstAmount;
 
-  // Payments Ledger — strictly derived from actual verified transactions
+  // Payments Ledger — strictly derived from actual verified transactions (including crm_master_options booking_payment_tx split ledger)
+  const { data: txRows } = await adminClient
+    .from('crm_master_options')
+    .select('normalized_value, metadata, created_at')
+    .eq('category', 'booking_payment_tx')
+    .like('normalized_value', `${booking.id}__%`);
+  const splitTx = (txRows || []).map((r: any) => ({ id: r.normalized_value, ...(r.metadata || {}), created_at: r.created_at }));
+  const txCompanyPaid = splitTx
+    .filter((t: any) => t.stage !== 'refund' && t.collected_by !== 'driver')
+    .reduce((sum: number, t: any) => sum + Number(t.amount || 0), 0);
+  const txDriverPaid = splitTx
+    .filter((t: any) => t.stage !== 'refund' && t.collected_by === 'driver')
+    .reduce((sum: number, t: any) => sum + Number(t.amount || 0), 0);
+  const txRefunded = splitTx
+    .filter((t: any) => t.stage === 'refund')
+    .reduce((sum: number, t: any) => sum + Number(t.amount || 0), 0);
+  const hasSplitTx = txCompanyPaid > 0 || txDriverPaid > 0;
+
   const successfulPayments = booking.payments?.filter((p: any) => p.status === 'success') || [];
-  const totalPaid = successfulPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
+  const legacyPaid = successfulPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
+  const totalPaid = hasSplitTx ? Math.max(0, txCompanyPaid + txDriverPaid - txRefunded) : legacyPaid;
   const requiredTokenAmount = Math.round(customerPayable * 0.3);
   const remainingBalance = Math.max(0, customerPayable - totalPaid);
   const derivedPaymentStatus: 'PAID' | 'PARTIALLY PAID' | 'UNPAID' =
@@ -326,17 +344,31 @@ export default async function BookingInvoicePage({
         : isPartiallyPaid
           ? 'bg-amber-100 text-amber-800 border border-amber-300'
           : 'bg-rose-100 text-rose-800 border border-rose-300';
-  const confirmationTokenPaid = isCashToDriver ? 0 : (totalPaid > 0 ? totalPaid : Number(snapshot.token_amount || 0));
-  const confirmationBalanceDue = Math.max(0, customerPayable - confirmationTokenPaid);
-  const actualAdvanceRecorded = totalPaid > 0 && totalPaid < customerPayable
-    ? totalPaid
-    : Number(snapshot.token_amount || 0) > 0
-      ? Number(snapshot.token_amount || 0)
-      : String(booking.payment_status || '').toLowerCase() === 'partially_paid'
-        ? Math.round(customerPayable * 0.3)
-        : 0;
-  const finalTokenPaid = isCashToDriver || actualAdvanceRecorded <= 0 ? 0 : Math.min(customerPayable, actualAdvanceRecorded);
-  const finalBalancePaidToDriver = Math.max(0, customerPayable - finalTokenPaid);
+  const confirmationTokenPaid = hasSplitTx
+    ? txCompanyPaid
+    : isCashToDriver
+      ? 0
+      : (totalPaid > 0 ? totalPaid : Number(snapshot.token_amount || 0));
+  const confirmationBalanceDue = hasSplitTx
+    ? Math.max(0, customerPayable - txCompanyPaid - txDriverPaid)
+    : Math.max(0, customerPayable - confirmationTokenPaid);
+  const actualAdvanceRecorded = hasSplitTx
+    ? txCompanyPaid
+    : totalPaid > 0 && totalPaid < customerPayable
+      ? totalPaid
+      : Number(snapshot.token_amount || 0) > 0
+        ? Number(snapshot.token_amount || 0)
+        : String(booking.payment_status || '').toLowerCase() === 'partially_paid'
+          ? Math.round(customerPayable * 0.3)
+          : 0;
+  const finalTokenPaid = hasSplitTx
+    ? Math.min(customerPayable, txCompanyPaid)
+    : isCashToDriver || actualAdvanceRecorded <= 0
+      ? 0
+      : Math.min(customerPayable, actualAdvanceRecorded);
+  const finalBalancePaidToDriver = hasSplitTx && txDriverPaid > 0
+    ? txDriverPaid
+    : Math.max(0, customerPayable - finalTokenPaid);
   // Check BOTH snake_case (from quotation/booking save) and camelCase (legacy), and default Airport Transfer + One-Way to Included!
   const tollsIncluded =
     typeof breakdown.toll_included === 'boolean'
@@ -758,15 +790,15 @@ export default async function BookingInvoicePage({
           )}
         </div>
 
-        {/* Selected Vehicle Showcase — 3D Pop-Out Car (All Categories: Grounded Tires at Bottom, Roof Pops Above Top) */}
-        <div className="relative my-5 mt-14 sm:mt-16 px-4 pt-3 pb-3 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-4 shadow-2xs border border-blue-200/80 overflow-visible print:mt-10 print:overflow-visible">
-          <div className="relative w-64 h-40 sm:w-80 sm:h-48 shrink-0 flex items-end justify-center -mt-12 sm:-mt-20 -mb-3 sm:-mb-3 sm:mr-2 z-10 pointer-events-none bg-transparent print:-mt-12 print:w-64 print:h-36">
+        {/* Selected Vehicle Showcase — 3D Pop-Out Car (All Categories: Just Above Bottom Border, Expands Up & Left Only) */}
+        <div className="relative my-5 mt-14 sm:mt-16 px-4 pt-3 pb-2 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-3 shadow-2xs border border-blue-200/80 overflow-visible print:mt-12 print:overflow-visible">
+          <div className="relative w-64 h-40 sm:w-80 sm:h-48 shrink-0 flex items-end justify-end -mt-12 sm:-mt-20 -mb-0.5 sm:mr-0 z-10 pointer-events-none bg-transparent print:-mt-12 print:w-64 print:h-36">
             <Image
               src={vehicleProfile.image}
               alt={vehicleProfile.title}
               width={440}
               height={240}
-              className="w-full h-full object-contain object-bottom mix-blend-multiply bg-transparent scale-100 sm:scale-105 origin-bottom"
+              className="w-full h-full object-contain object-right-bottom mix-blend-multiply bg-transparent scale-105 sm:scale-110 origin-bottom-right"
             />
           </div>
 

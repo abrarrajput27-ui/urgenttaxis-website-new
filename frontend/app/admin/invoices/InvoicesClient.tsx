@@ -791,149 +791,134 @@ export default function InvoicesClient({ bookings, customers, categories }: Invo
               </select>
             </div>
           </div>
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm min-w-[820px]">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
-                  <tr>
-                    <th className="px-4 py-3">Quote #</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Route &amp; Trip</th>
-                    <th className="px-4 py-3 text-right">Final / 30% Adv</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {loading ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                        Loading quotations...
-                      </td>
-                    </tr>
-                  ) : filteredQuotations.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                        No quotations match the selected filter.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredQuotations.map((q) => {
-                      const adv = Math.round(Number(q.quoted_fare || 0) * 0.3);
-                      const st = getQtStatus(q);
-                      return (
-                        <tr key={q.id}>
-                          <td className="px-4 py-3 font-bold text-emerald-700">{q.quote_number}</td>
-                          <td className="px-4 py-3">
-                            <div className="font-semibold text-slate-900">{q.customers?.full_name || 'Manual Entry'}</div>
-                            <div className="text-xs text-slate-500">{q.customers?.phone || '—'}</div>
-                          </td>
-                          <td className="px-4 py-3 text-slate-700">
-                            <div className="font-medium">
-                              {q.breakdown_json?.pickup_address || '—'} → {q.breakdown_json?.drop_address || '—'}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {q.vehicle_categories?.name} &bull; {q.trip_type}
-                            </div>
-                            {(() => {
-                              const defInc = getDefaultInclusions(q.trip_type);
-                              const tollInc = typeof q.breakdown_json?.toll_included === 'boolean' ? q.breakdown_json.toll_included : defInc.toll;
-                              const stateInc = typeof q.breakdown_json?.state_tax_included === 'boolean' ? q.breakdown_json.state_tax_included : defInc.state;
-                              const daInc = typeof q.breakdown_json?.driver_allowance_included === 'boolean' ? q.breakdown_json.driver_allowance_included : defInc.da;
-                              return (
-                                <div className="flex flex-wrap gap-1 mt-1 text-[10px] font-bold">
-                                  <span className={`px-1.5 py-0.5 rounded border ${tollInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                                    Toll: {tollInc ? 'Inc' : 'Exc'}
-                                  </span>
-                                  <span className={`px-1.5 py-0.5 rounded border ${stateInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                                    State Tax: {stateInc ? 'Inc' : 'Exc'}
-                                  </span>
-                                  <span className={`px-1.5 py-0.5 rounded border ${daInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
-                                    DA: {daInc ? 'Inc' : 'Exc'}
-                                  </span>
-                                </div>
-                              );
-                            })()}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="font-extrabold">₹{Number(q.quoted_fare).toLocaleString('en-IN')}</div>
-                            <div className="text-xs text-emerald-700 font-semibold">Adv: ₹{adv.toLocaleString('en-IN')}</div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-slate-100 text-slate-700">
-                              {st}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              {q.breakdown_json?.converted_booking_reference ? (
-                                <span className="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
-                                  {q.breakdown_json.converted_booking_reference}
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  disabled={convertingId === q.id}
-                                  onClick={() => openConvertModal(q)}
-                                  className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
-                                >
-                                  {convertingId === q.id ? 'Converting...' : 'Convert'}
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const custName = q.customers?.full_name || q.breakdown_json?.customer_billing?.full_name || '';
-                                  const custPhone = q.customers?.phone || q.breakdown_json?.customer_billing?.phone || '';
-                                  const custEmail = q.customers?.email || q.breakdown_json?.customer_billing?.email || '';
-                                  const tot = Number(q.quoted_fare || 0);
-                                  const advAmt = Number(q.breakdown_json?.advance_amount || Math.round(tot * 0.3));
-                                  const balAmt = Math.max(0, tot - advAmt);
-                                  const routeStr = [q.breakdown_json?.pickup_address, q.breakdown_json?.drop_address].filter(Boolean).join(' → ');
-                                  const defInc = getDefaultInclusions(q.trip_type);
-                                  setSendTarget({
-                                    docType: 'quotation',
-                                    id: q.id,
-                                    number: q.quote_number,
-                                    email: custEmail,
-                                    phone: custPhone,
-                                    customerName: custName,
-                                    bookingReference: q.breakdown_json?.converted_booking_reference || undefined,
-                                    route: routeStr || undefined,
-                                    vehicle: q.vehicle_categories?.name || undefined,
-                                    tripType: q.breakdown_json?.trip_type_label || q.trip_type || undefined,
-                                    pickupDatetime: q.breakdown_json?.pickup_datetime || undefined,
-                                    totalAmount: tot,
-                                    advanceAmount: advAmt,
-                                    balanceAmount: balAmt,
-                                    tollIncluded: typeof q.breakdown_json?.toll_included === 'boolean' ? q.breakdown_json.toll_included : defInc.toll,
-                                    stateTaxIncluded: typeof q.breakdown_json?.state_tax_included === 'boolean' ? q.breakdown_json.state_tax_included : defInc.state,
-                                    driverAllowanceIncluded: typeof q.breakdown_json?.driver_allowance_included === 'boolean' ? q.breakdown_json.driver_allowance_included : defInc.da,
-                                  });
-                                  setCopiedMsg(false);
-                                  setSendChannel('whatsapp');
-                                  setSendRecipient(custPhone);
-                                }}
-                                className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-xs font-bold text-blue-700"
-                              >
-                                Send
-                              </button>
-                              <button
-                                onClick={() => setPrintQuote(q)}
-                                className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800"
-                              >
-                                PDF
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+          {/* Modern Card Grid — Unified UI/UX Across All Quotations */}
+          {loading ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-semibold text-slate-400 shadow-xs">
+              Loading quotations...
             </div>
-          </div>
+          ) : filteredQuotations.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-semibold text-slate-500 shadow-xs">
+              No quotations match the selected filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-xs">
+              {filteredQuotations.map((q) => {
+                const adv = Math.round(Number(q.quoted_fare || 0) * 0.3);
+                const st = getQtStatus(q);
+                const defInc = getDefaultInclusions(q.trip_type);
+                const tollInc = typeof q.breakdown_json?.toll_included === 'boolean' ? q.breakdown_json.toll_included : defInc.toll;
+                const stateInc = typeof q.breakdown_json?.state_tax_included === 'boolean' ? q.breakdown_json.state_tax_included : defInc.state;
+                const daInc = typeof q.breakdown_json?.driver_allowance_included === 'boolean' ? q.breakdown_json.driver_allowance_included : defInc.da;
+                return (
+                  <div key={q.id} className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-3.5 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-2.5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono font-black text-emerald-700 text-sm block truncate">{q.quote_number}</span>
+                          <span className="font-extrabold text-slate-900 block truncate">{q.customers?.full_name || 'Manual Entry'}</span>
+                          <span className="font-mono text-[11px] text-slate-500 block">{q.customers?.phone || '—'}</span>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border shrink-0 ${st === 'converted' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                          {st}
+                        </span>
+                      </div>
+
+                      <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-2 space-y-1">
+                        <div className="font-bold text-slate-800 leading-snug truncate">
+                          {q.breakdown_json?.pickup_address || '—'} → {q.breakdown_json?.drop_address || '—'}
+                        </div>
+                        <div className="text-[10.5px] font-semibold text-slate-500">
+                          {q.vehicle_categories?.name || 'Vehicle'} · {String(q.trip_type || '').replace(/_/g, ' ')}
+                        </div>
+                        <div className="flex flex-wrap gap-1 text-[9.5px] font-black pt-0.5">
+                          <span className={`px-1.5 py-0.5 rounded border ${tollInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                            Toll: {tollInc ? 'Inc' : 'Exc'}
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded border ${stateInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                            State Tax: {stateInc ? 'Inc' : 'Exc'}
+                          </span>
+                          <span className={`px-1.5 py-0.5 rounded border ${daInc ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+                            DA: {daInc ? 'Inc' : 'Exc'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 text-center">
+                        <div className="rounded-lg bg-blue-50/70 border border-blue-200/70 py-1.5 px-2">
+                          <span className="block text-[8.5px] font-extrabold uppercase text-blue-700">Final Fare</span>
+                          <span className="font-mono font-black text-slate-900 text-xs">₹{Number(q.quoted_fare || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                        <div className="rounded-lg bg-emerald-50/70 border border-emerald-200/70 py-1.5 px-2">
+                          <span className="block text-[8.5px] font-extrabold uppercase text-emerald-700">30% Advance</span>
+                          <span className="font-mono font-black text-emerald-800 text-xs">₹{adv.toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                      {q.breakdown_json?.converted_booking_reference ? (
+                        <span className="flex-1 text-center px-2 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-mono font-black truncate">
+                          {q.breakdown_json.converted_booking_reference}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={convertingId === q.id}
+                          onClick={() => openConvertModal(q)}
+                          className="flex-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
+                        >
+                          {convertingId === q.id ? 'Converting...' : 'Convert'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const custName = q.customers?.full_name || q.breakdown_json?.customer_billing?.full_name || '';
+                          const custPhone = q.customers?.phone || q.breakdown_json?.customer_billing?.phone || '';
+                          const custEmail = q.customers?.email || q.breakdown_json?.customer_billing?.email || '';
+                          const tot = Number(q.quoted_fare || 0);
+                          const advAmt = Number(q.breakdown_json?.advance_amount || Math.round(tot * 0.3));
+                          const balAmt = Math.max(0, tot - advAmt);
+                          const routeStr = [q.breakdown_json?.pickup_address, q.breakdown_json?.drop_address].filter(Boolean).join(' → ');
+                          setSendTarget({
+                            docType: 'quotation',
+                            id: q.id,
+                            number: q.quote_number,
+                            email: custEmail,
+                            phone: custPhone,
+                            customerName: custName,
+                            bookingReference: q.breakdown_json?.converted_booking_reference || undefined,
+                            route: routeStr || undefined,
+                            vehicle: q.vehicle_categories?.name || undefined,
+                            tripType: q.breakdown_json?.trip_type_label || q.trip_type || undefined,
+                            pickupDatetime: q.breakdown_json?.pickup_datetime || undefined,
+                            totalAmount: tot,
+                            advanceAmount: advAmt,
+                            balanceAmount: balAmt,
+                            tollIncluded: tollInc,
+                            stateTaxIncluded: stateInc,
+                            driverAllowanceIncluded: daInc,
+                          });
+                          setCopiedMsg(false);
+                          setSendChannel('whatsapp');
+                          setSendRecipient(custPhone);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold cursor-pointer"
+                      >
+                        Send
+                      </button>
+                      <button
+                        onClick={() => setPrintQuote(q)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-[11px] font-extrabold text-slate-800 cursor-pointer"
+                      >
+                        PDF
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
