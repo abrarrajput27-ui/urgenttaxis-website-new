@@ -173,9 +173,146 @@ export class FutureGatewayAdapter implements PaymentGatewayAdapter {
   }
 }
 
+import {
+  createYoupiPaymentSession,
+  getYoupiPaymentStatus,
+  isYoupiConfigured,
+  verifyYoupiWebhookSignature,
+} from './youpi-client';
+
+/**
+ * Optional YouPI-PG Gateway Adapter (server-side only).
+ * Falls back safely when disabled or unconfigured.
+ */
+export class YoupiGatewayAdapter implements PaymentGatewayAdapter {
+  readonly providerName = 'YOUPI_PG_GATEWAY';
+  readonly isLive = isYoupiConfigured();
+
+  async createOrder(input: CreatePaymentOrderInput): Promise<CreatePaymentOrderResult> {
+    if (!isYoupiConfigured()) {
+      return {
+        success: false,
+        isTest: true,
+        orderId: input.bookingReference,
+        provider: this.providerName,
+        amount: input.amount,
+        currency: 'INR',
+        status: 'failed',
+        message: 'YouPI-PG gateway is disabled or not configured.',
+      };
+    }
+
+    const res = await createYoupiPaymentSession({
+      orderId: input.bookingReference,
+      amount: input.amount,
+      method: 'MANUAL_UPI',
+      customer: {
+        name: input.customerName,
+        mobileNumber: input.customerPhone,
+      },
+    });
+
+    if (!res.ok || !res.data) {
+      return {
+        success: false,
+        isTest: true,
+        orderId: input.bookingReference,
+        provider: this.providerName,
+        amount: input.amount,
+        currency: 'INR',
+        status: 'failed',
+        message: res.error || 'Failed to create YouPI-PG session.',
+      };
+    }
+
+    return {
+      success: true,
+      isTest: true,
+      orderId: res.data.paymentId,
+      provider: this.providerName,
+      amount: Number(res.data.amount),
+      currency: 'INR',
+      status: 'pending',
+      qrPayload: res.data.checkoutUrl,
+      message: `YouPI-PG session ${res.data.paymentId} created (${res.data.status}).`,
+    };
+  }
+
+  async verifyPayment(input: VerifyPaymentInput): Promise<VerifyPaymentResult> {
+    const res = await getYoupiPaymentStatus(input.orderId);
+    if (!res.ok || !res.data) {
+      return {
+        verified: false,
+        isTest: true,
+        provider: this.providerName,
+        status: 'pending',
+        message: res.error || 'Unable to verify payment status with YouPI-PG.',
+      };
+    }
+    const isReconciled = res.data.status === 'RECONCILED' && res.data.settlementState === 'RECONCILED';
+    return {
+      verified: isReconciled,
+      isTest: true,
+      provider: this.providerName,
+      status: isReconciled ? 'success' : 'pending_verification',
+      message: isReconciled
+        ? 'Payment reconciled by bank statement.'
+        : `Gateway status is ${res.data.status}; bank reconciliation required.`,
+    };
+  }
+
+  async verifyWebhookSignature(payload: string, signature: string, secret: string): Promise<boolean> {
+    if (!payload || !signature) return false;
+    if (secret && process.env.YOUPI_WEBHOOK_SECRET === secret) {
+      return verifyYoupiWebhookSignature({
+        rawBody: payload,
+        signatureHeader: signature,
+        signatureV2Header: null,
+        timestampHeader: null,
+      });
+    }
+    return verifyYoupiWebhookSignature({
+      rawBody: payload,
+      signatureHeader: signature,
+      signatureV2Header: null,
+      timestampHeader: null,
+    });
+  }
+
+  async getStatus(orderId: string): Promise<PaymentStatusResult> {
+    const res = await getYoupiPaymentStatus(orderId);
+    if (!res.ok || !res.data) {
+      return {
+        orderId,
+        status: 'pending',
+        isTest: true,
+        provider: this.providerName,
+      };
+    }
+    const raw = res.data.status;
+    const status: PaymentStatusResult['status'] =
+      raw === 'RECONCILED' && res.data.settlementState === 'RECONCILED'
+        ? 'success'
+        : raw === 'FAILED'
+        ? 'failed'
+        : raw === 'EXPIRED'
+        ? 'expired'
+        : raw === 'PAID_UNVERIFIED' || raw === 'OBSERVED'
+        ? 'pending_verification'
+        : 'pending';
+    return {
+      orderId,
+      status,
+      isTest: true,
+      provider: this.providerName,
+    };
+  }
+}
+
 export function getPaymentAdapter(
-  provider: 'mock_simulator' | 'youpi_test' | 'gateway_adapter'
+  provider: 'mock_simulator' | 'youpi_test' | 'youpi_gateway' | 'gateway_adapter'
 ): PaymentGatewayAdapter {
+  if (provider === 'youpi_gateway') return new YoupiGatewayAdapter();
   if (provider === 'youpi_test') return new YoupiLocalTestAdapter();
   if (provider === 'gateway_adapter') return new FutureGatewayAdapter();
   return new MockSimulatorAdapter();

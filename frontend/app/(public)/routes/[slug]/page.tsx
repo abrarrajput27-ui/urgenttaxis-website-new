@@ -22,9 +22,12 @@ import { getRouteSpecificFAQs, getCommonBookingFAQs } from '@/lib/faqs/faq-gener
 import { getDestinationImage } from '@/lib/destination-images';
 import { getLocationState, formatLocationWithState } from '@/lib/location-authority';
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
+import { calculateAuthoritativeFare } from '@/lib/pricing/master-fare-engine';
 import { FaRoad, FaArrowRight, FaShieldAlt, FaUserCheck, FaHeadset, FaCheckCircle, FaCar } from 'react-icons/fa';
+import TrackedAnchor from '@/components/public/TrackedAnchor';
 
-export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
+export const revalidate = 300; // 5m ISR cache (prevents CF Error 1102; live fare hydrates via CentralFareHydrator)
 
 interface DynamicRoutePageProps {
   params: Promise<{
@@ -33,7 +36,9 @@ interface DynamicRoutePageProps {
 }
 
 function generateSlug(originName: string, destName: string): string {
-  return `${originName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${destName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
+  const o = originName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const d = destName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${o}-to-${d}-taxi`;
 }
 
 async function resolveRouteBySlug(slug: string) {
@@ -146,7 +151,18 @@ export async function generateMetadata({ params }: DynamicRoutePageProps) {
   const originState = getLocationState(originName);
   const destState = getLocationState(destName);
   const dist = route.estimated_distance_km || 250;
-  const sedanStart = route.sedanFare || Math.round(dist * 12);
+  const fareState = await loadCentralFareState();
+  const authSedanMeta = calculateAuthoritativeFare({
+    serviceType: 'one_way',
+    categoryId: 'sedan',
+    origin: originName,
+    destination: destName,
+    actualDistanceKm: dist,
+    centralConfig: fareState.activeConfig,
+  });
+  const sedanStart = authSedanMeta.ok
+    ? authSedanMeta.finalFare
+    : (route.sedanFare || Math.max(1800, Math.round(dist * 14)));
 
   const keywords = [
     `${originName} to ${destName} taxi service`,
@@ -164,11 +180,122 @@ export async function generateMetadata({ params }: DynamicRoutePageProps) {
     `${originState} to ${destState} taxi route`,
   ];
 
+  const featuredMetaMap: Record<string, { title: string; description: string; keywords: string[] }> = {
+    'ghaziabad-to-nainital-taxi': {
+      title: 'Ghaziabad to Nainital Distance & Taxi Booking | Urgent Taxis',
+      description: 'Planning a trip to Nainital? Check Ghaziabad to Nainital distance, driving route, travel time & taxi booking options with Urgent Taxis. Get a quote today!',
+      keywords: [
+        'ghaziabad to nainital distance',
+        'nainital distance from ghaziabad',
+        'nainital to ghaziabad distance',
+        'distance between ghaziabad to nainital',
+        'distance from ghaziabad to nainital',
+      ],
+    },
+    'ghaziabad-to-haldwani-taxi': {
+      title: 'Ghaziabad to Haldwani Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Ghaziabad to Haldwani distance (246–260 km), NH-9 route, travel time & fixed one-way cab fares. 24/7 doorstep AC taxi with Urgent Taxis.',
+      keywords: [
+        'ghaziabad to haldwani distance',
+        'ghaziabad to haldwani taxi',
+        'haldwani to ghaziabad distance',
+        'ghaziabad to haldwani cab fare',
+      ],
+    },
+    'ghaziabad-to-haridwar-taxi': {
+      title: 'Ghaziabad to Haridwar Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Ghaziabad to Haridwar distance (195–200 km), Delhi-Meerut Expressway route, travel time & one-way cab fares. 24/7 AC taxi with Urgent Taxis.',
+      keywords: [
+        'ghaziabad to haridwar distance',
+        'ghaziabad to haridwar taxi',
+        'haridwar to ghaziabad distance',
+        'ghaziabad to haridwar cab fare',
+      ],
+    },
+    'delhi-to-manali-taxi': {
+      title: 'Delhi to Manali Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Delhi to Manali distance (530–540 km), NH-44 & NH-3 route, travel time & one-way cab fares. 24/7 AC Sedan, Ertiga & Crysta with Urgent Taxis.',
+      keywords: [
+        'delhi to manali distance',
+        'delhi to manali taxi',
+        'manali to delhi distance',
+        'delhi to manali cab fare',
+      ],
+    },
+    'delhi-to-shimla-taxi': {
+      title: 'Delhi to Shimla Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Delhi to Shimla distance (340–385 km), NH-44 & Kalka route, travel time & one-way cab fares. 24/7 AC Sedan, Ertiga & Crysta with Urgent Taxis.',
+      keywords: [
+        'delhi to shimla distance',
+        'delhi to shimla taxi',
+        'shimla to delhi distance',
+        'delhi to shimla cab fare',
+      ],
+    },
+    'delhi-to-agra-taxi': {
+      title: 'Delhi to Agra Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Delhi to Agra distance (203–220 km), Yamuna Expressway route, travel time & same-day/one-way cab fares. 24/7 AC taxi with Urgent Taxis.',
+      keywords: [
+        'delhi to agra distance',
+        'delhi to agra taxi',
+        'agra to delhi distance',
+        'delhi to agra cab fare',
+      ],
+    },
+    'ghaziabad-to-jim-corbett-taxi': {
+      title: 'Ghaziabad to Jim Corbett Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Ghaziabad to Jim Corbett distance (203–240 km), NH-9 Ramnagar route, travel time & one-way cab fares. 24/7 AC taxi with Urgent Taxis.',
+      keywords: [
+        'ghaziabad to jim corbett distance',
+        'ghaziabad to jim corbett taxi',
+        'jim corbett to ghaziabad distance',
+        'ghaziabad to ramnagar cab fare',
+      ],
+    },
+    'ghaziabad-to-kainchi-dham-taxi': {
+      title: 'Ghaziabad to Kainchi Dham Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Ghaziabad to Kainchi Dham distance (288–305 km), NH-9 Kathgodam route, travel time & cab fares for Neem Karoli Baba Ashram. Book 24/7!',
+      keywords: [
+        'ghaziabad to kainchi dham distance',
+        'ghaziabad to kainchi dham taxi',
+        'kainchi dham to ghaziabad distance',
+        'neem karoli baba ashram taxi',
+      ],
+    },
+    'ghaziabad-to-jaipur-taxi': {
+      title: 'Ghaziabad to Jaipur Distance & Taxi Booking | Urgent Taxis',
+      description: 'Check Ghaziabad to Jaipur distance (295–332 km), NE-4 & NH-48 routes, travel time & one-way cab fares. 24/7 AC Sedan, Ertiga & Crysta.',
+      keywords: [
+        'ghaziabad to jaipur distance',
+        'ghaziabad to jaipur taxi',
+        'jaipur to ghaziabad distance',
+        'ghaziabad to jaipur cab fare',
+      ],
+    },
+  };
+  const featuredMeta = featuredMetaMap[resolvedParams.slug];
+  if (featuredMeta) {
+    const baseMeta = constructMetadata({
+      title: featuredMeta.title,
+      description: featuredMeta.description,
+      canonicalPath: `/routes/${resolvedParams.slug}`,
+      ogImage: getDestinationImage(destName),
+      keywords: [...featuredMeta.keywords, ...keywords],
+      noIndex: false,
+    });
+    return {
+      ...baseMeta,
+      title: {
+        absolute: featuredMeta.title,
+      },
+    };
+  }
+
   return constructMetadata({
-    title: `${originName} to ${destName} Taxi Service | Cab Fare ₹${sedanStart.toLocaleString('en-IN')}`,
-    description: `Book verified doorstep AC taxi from ${originName} (${originState}) to ${destName} (${destState}). Distance ${dist} km, starting ₹${sedanStart.toLocaleString('en-IN')}. One-way & round trip cabs with transparent tolls, verified dhabas & 24/7 dispatch.`,
+    title: `${originName} to ${destName} One-Way Taxi | Fare ₹${sedanStart.toLocaleString('en-IN')}`,
+    description: `${originName} to ${destName} AC cab (${dist} km) from ₹${sedanStart.toLocaleString('en-IN')}. One-way & round trip, No Surge, 24/7 dispatch. Call +91 7310651940.`,
     canonicalPath: `/routes/${resolvedParams.slug}`,
-    image: getDestinationImage(destName),
+    ogImage: getDestinationImage(destName),
     keywords,
     noIndex: false,
   });
@@ -227,8 +354,21 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
   // Corridor details (milestones, weather, tips, places, highway)
   const corridor = getRouteCorridorDetails(originName, destName, distance);
 
-  // Unified transparent pricing logic
-  const parseFare = (val: any, fallbackRate: number) => {
+  const fareState = await loadCentralFareState();
+  const getAuthRouteFare = (catId: string, fallbackFare: number) => {
+    const res = calculateAuthoritativeFare({
+      serviceType: 'one_way',
+      categoryId: catId,
+      origin: originName,
+      destination: destName,
+      actualDistanceKm: distance,
+      centralConfig: fareState.activeConfig,
+    });
+    return res.ok ? res.finalFare : fallbackFare;
+  };
+
+  // Unified transparent pricing logic backed by Authoritative Master Fare Engine
+  const parseFare = (val: unknown, fallbackRate: number) => {
     if (typeof val === 'number' && val > 0) return val;
     if (typeof val === 'string') {
       const parsed = parseInt(val.replace(/[^0-9]/g, ''), 10);
@@ -237,12 +377,13 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
     return Math.round(distance * fallbackRate);
   };
 
-  const hatchbackFareTotal = Math.max(1500, Math.round(distance * 12));
-  const sedanFareTotal = parseFare(route.sedanFare, 14);
-  const ertigaFareTotal = parseFare(route.ertigaFare, 16);
-  const innovaFareTotal = Math.max(2800, Math.round(distance * 20));
-  const crystaFareTotal = parseFare(route.crystaFare, 24);
-  const tempoFareTotal = Math.max(3500, Math.round(distance * 26));
+  const baseSedanFallback = parseFare(route.sedanFare, 14);
+  const sedanFareTotal = getAuthRouteFare('sedan', baseSedanFallback);
+  const hatchbackFareTotal = getAuthRouteFare('hatchback', Math.round(baseSedanFallback * 0.88));
+  const ertigaFareTotal = getAuthRouteFare('ertiga', route.ertigaFare || Math.max(2400, Math.round(distance * 16)));
+  const innovaFareTotal = getAuthRouteFare('innova', Math.round(baseSedanFallback * 1.6));
+  const crystaFareTotal = getAuthRouteFare('executive-suv', route.crystaFare || Math.max(3600, Math.round(distance * 24)));
+  const tempoFareTotal = Math.round(baseSedanFallback * 2.5);
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
@@ -358,7 +499,136 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
   const customFaqs = (route.faqs || []).filter(
     (cf: any) => !routeSpecificFaqs.some((rf) => rf.question.toLowerCase() === cf.question.toLowerCase())
   );
-  const allRouteFaqs = [...routeSpecificFaqs, ...customFaqs, ...commonFaqs].slice(0, 6);
+  const isFeaturedDistanceRoute = [
+    'ghaziabad-to-nainital-taxi',
+    'ghaziabad-to-haldwani-taxi',
+    'ghaziabad-to-haridwar-taxi',
+    'delhi-to-manali-taxi',
+    'delhi-to-shimla-taxi',
+    'delhi-to-agra-taxi',
+    'ghaziabad-to-jim-corbett-taxi',
+    'ghaziabad-to-kainchi-dham-taxi',
+    'ghaziabad-to-jaipur-taxi',
+  ].includes(resolvedParams.slug);
+  const featuredRouteInfo = {
+    'ghaziabad-to-nainital-taxi': {
+      range: '250–295 km',
+      via: 'NH-9 (Hapur → Moradabad → Rampur → Kathgodam → Nainital)',
+      altNote: 'Alternate routes through Kaladhungi or starting from Indirapuram, Vasundhara, or Crossings Republik may shift total road distance slightly.',
+      returnSlug: 'nainital-to-ghaziabad-taxi',
+      returnLabel: 'Nainital to Ghaziabad return cab',
+      returnRange: '250–290 km',
+      durationNote: 'combining smooth NH-9 expressway stretches with the scenic climb from Haldwani/Kathgodam. Weekend rush, monsoon rain, or winter fog can add 45–90 minutes.',
+    },
+    'ghaziabad-to-haldwani-taxi': {
+      range: '246–260 km',
+      via: 'NH-9 (Hapur → Moradabad → Rampur → Rudrapur → Haldwani)',
+      altNote: 'Exact road distance depends on your pickup locality (Indirapuram, Vasundhara, Raj Nagar Extension, or Crossings Republik) and drop point in Haldwani/Kathgodam.',
+      returnSlug: 'haldwani-to-ghaziabad-taxi',
+      returnLabel: 'Haldwani to Ghaziabad return cab',
+      returnRange: '246–260 km',
+      durationNote: 'mostly along the 4-to-6-lane NH-9 highway via Moradabad and Rampur bypasses. Early-morning fog or weekend rush may add 30–60 minutes.',
+    },
+    'ghaziabad-to-haridwar-taxi': {
+      range: '195–200 km',
+      via: 'Delhi-Meerut Expressway (NE-3) & NH-334 (Meerut → Muzaffarnagar → Roorkee → Haridwar)',
+      altNote: 'Pickup from Hindon Elevated Road / Raj Nagar Extension or Masuri offers direct expressway access with minimal city traffic.',
+      returnSlug: 'haridwar-to-ghaziabad-taxi',
+      returnLabel: 'Haridwar to Ghaziabad return cab',
+      returnRange: '195–200 km',
+      durationNote: 'via the smooth Delhi-Meerut Expressway and Roorkee corridor. Festival dates, Kanwar Yatra, or weekend Ganga Aarti rush may add travel time.',
+    },
+    'delhi-to-manali-taxi': {
+      range: '530–540 km',
+      via: 'NH-44 & NH-3 (Panipat → Ambala → Chandigarh → Mandi → Kullu → Manali)',
+      altNote: 'Distance varies slightly depending on your Delhi/NCR pickup point (IGI Airport, Noida, or Ghaziabad) and hotel location in Manali.',
+      returnSlug: 'manali-to-delhi-taxi',
+      returnLabel: 'Manali to Delhi return cab',
+      returnRange: '530–540 km',
+      durationNote: 'including plains cruising on NH-44 and mountain driving past Mandi and Kullu. Winter snowfall or landslide advisories can affect travel time.',
+    },
+    'delhi-to-shimla-taxi': {
+      range: '340–385 km',
+      via: 'NH-44 & NH-5 (Panipat → Ambala → Chandigarh → Kalka → Solan → Shimla)',
+      altNote: 'Exact road distance depends on whether you depart from Central Delhi, IGI Airport, Noida, or Ghaziabad and your drop area in Shimla.',
+      returnSlug: 'shimla-to-delhi-taxi',
+      returnLabel: 'Shimla to Delhi return cab',
+      returnRange: '340–385 km',
+      durationNote: 'via the 4-lane Chandigarh highway and Kalka–Shimla Himalayan climb. Peak holiday traffic near Solan and Shimla Mall Road may add time.',
+    },
+    'delhi-to-agra-taxi': {
+      range: '203–220 km',
+      via: 'Yamuna Expressway (Noida → Greater Noida → Mathura → Agra)',
+      altNote: 'Travelling from Noida, Greater Noida, or Ghaziabad via the Yamuna Expressway keeps the trip fast and signal-free; NH-19 via Faridabad is an alternate.',
+      returnSlug: 'agra-to-delhi-taxi',
+      returnLabel: 'Agra to Delhi return cab',
+      returnRange: '203–220 km',
+      durationNote: 'along the 6-lane Yamuna Expressway, making same-day Taj Mahal return trips and one-way airport drops comfortable and predictable.',
+    },
+    'ghaziabad-to-jim-corbett-taxi': {
+      range: '203–240 km',
+      via: 'NH-9 (Hapur → Gajraula → Moradabad/Kashipur → Ramnagar / Jim Corbett)',
+      altNote: 'Exact road distance depends on your pickup locality in Ghaziabad and which safari gate or resort zone (Dhikala, Bijrani, Jhirna) you stay near.',
+      returnSlug: 'jim-corbett-to-ghaziabad-taxi',
+      returnLabel: 'Jim Corbett to Ghaziabad return cab',
+      returnRange: '203–240 km',
+      durationNote: 'mostly along the NH-9 plains corridor before turning north toward Ramnagar. Early-morning departures help reach safari check-in comfortably.',
+    },
+    'ghaziabad-to-kainchi-dham-taxi': {
+      range: '288–305 km',
+      via: 'NH-9 (Hapur → Moradabad → Rampur → Haldwani/Kathgodam → Bhowali → Kainchi Dham)',
+      altNote: 'Many pilgrims combine Neem Karoli Baba Ashram (Kainchi Dham) with Nainital or Bhimtal in a single round-trip booking.',
+      returnSlug: 'kainchi-dham-to-ghaziabad-taxi',
+      returnLabel: 'Kainchi Dham to Ghaziabad return cab',
+      returnRange: '288–305 km',
+      durationNote: 'combining NH-9 highway driving with the hill stretch past Kathgodam and Bhowali. Starting around 5 AM avoids morning fog and darshan rush.',
+    },
+    'ghaziabad-to-jaipur-taxi': {
+      range: '295–332 km',
+      via: 'Delhi-Mumbai Expressway (NE-4) or NH-48 (Gurugram → Neemrana → Kotputli → Jaipur)',
+      altNote: 'Distance varies depending on whether your driver takes the faster NE-4 expressway via Dausa or the classic NH-48 corridor via Neemrana.',
+      returnSlug: 'jaipur-to-ghaziabad-taxi',
+      returnLabel: 'Jaipur to Ghaziabad return cab',
+      returnRange: '295–332 km',
+      durationNote: 'on multi-lane expressways, making both one-way drops and weekend Pink City family tours comfortable year-round.',
+    },
+  }[resolvedParams.slug];
+  const allRouteFaqs = isFeaturedDistanceRoute && featuredRouteInfo
+    ? [
+        {
+          question: `What is the distance from ${originName} to ${destName}?`,
+          answer: `By road, the ${originName} to ${destName} distance is typically ${featuredRouteInfo.range} via ${featuredRouteInfo.via}, depending on your exact pickup and drop locations.`,
+        },
+        {
+          question: `How far is ${destName} from ${originName} by road?`,
+          answer: `${destName} is approximately ${featuredRouteInfo.range} from ${originName}. ${featuredRouteInfo.altNote}`,
+        },
+        {
+          question: `What is the ${destName} to ${originName} distance?`,
+          answer: `The return ${destName} to ${originName} distance is similar (${featuredRouteInfo.returnRange}) depending on your drop point in ${originName} and live road conditions. You can book a return cab directly with Urgent Taxis.`,
+        },
+        {
+          question: `How much time does it take to travel from ${originName} to ${destName}?`,
+          answer: `The drive usually takes around ${durationText} by car in normal conditions, ${featuredRouteInfo.durationNote}`,
+        },
+        {
+          question: `Which route is best from ${originName} to ${destName}?`,
+          answer: `The most popular route is ${featuredRouteInfo.via}. Your driver checks live traffic and road conditions before departure.`,
+        },
+        {
+          question: `Can I book a one-way taxi from ${originName} to ${destName}?`,
+          answer: `Yes, Urgent Taxis offers one-way AC cabs from ${originName} to ${destName} starting from ₹${sedanFareTotal.toLocaleString('en-IN')} for a Sedan, with transparent fares and doorstep pickup.`,
+        },
+        {
+          question: `Can I book a round-trip taxi from ${originName} to ${destName}?`,
+          answer: `Yes. Share your travel dates, passenger count, and preferred vehicle to get a customized round-trip quotation covering ${destName} and nearby stops.`,
+        },
+        {
+          question: `Which vehicle is suitable for a ${originName} to ${destName} trip?`,
+          answer: 'Sedans (Dzire/Etios) suit couples and small families of up to 4. Ertiga SUVs are ideal for 5–6 travellers with luggage, and Toyota Innova Crysta offers extra comfort for long-distance travel.',
+        },
+      ]
+    : [...routeSpecificFaqs, ...customFaqs, ...commonFaqs].slice(0, 6);
 
   // Cab options cards definition
   const cabOptions = [
@@ -460,7 +730,11 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
               </div>
 
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white drop-shadow-md">
-                {originName} to <span className="text-brand-green">{destName}</span> Taxi
+                {isFeaturedDistanceRoute ? (
+                  <>{originName} to <span className="text-brand-green">{destName}</span> Taxi – Distance, Travel Time &amp; Cab Booking</>
+                ) : (
+                  <>{originName} to <span className="text-brand-green">{destName}</span> Taxi</>
+                )}
               </h1>
 
               <p className="text-xs sm:text-sm text-slate-200 font-medium max-w-xl mx-auto lg:mx-0">
@@ -513,6 +787,32 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
                   </span>
                 </div>
               </div>
+
+              {/* Above-the-Fold Call & WhatsApp Conversion CTAs */}
+              <div className="pt-3 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-2.5">
+                <TrackedAnchor
+                  href="tel:+917310651940"
+                  kind="call"
+                  pageType="route_page"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-blue hover:bg-blue-50 font-black text-sm shadow-lg transition-colors"
+                >
+                  <span>📞</span>
+                  <span>Call +91 7310651940</span>
+                </TrackedAnchor>
+                <TrackedAnchor
+                  href={`https://wa.me/918595066033?text=${encodeURIComponent(
+                    `Hi Urgent Taxis, I need a ${originName} to ${destName} (${distance} km) AC cab. Please share your best No-Surge fare & availability.`
+                  )}`}
+                  kind="whatsapp"
+                  pageType="route_page"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg transition-colors"
+                >
+                  <span>💬</span>
+                  <span>WhatsApp Best Fare</span>
+                </TrackedAnchor>
+              </div>
             </div>
 
             {/* Right Hero Image (Clean Solid Cutout Vehicle grounded over Scenic Backdrop) */}
@@ -545,6 +845,94 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
 
       {/* MAIN CONTAINER */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+        {isFeaturedDistanceRoute && featuredRouteInfo && (
+          <section className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xs space-y-6">
+            <div className="space-y-2 border-b border-slate-100 pb-4">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                {originName} to {destName} Distance and Travel Time
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+                Planning a trip from {originName} to {destName}? The road distance typically ranges from{' '}
+                <strong>{featuredRouteInfo.range}</strong> depending on your exact pickup locality and chosen highway approach
+                (our standard route via {featuredRouteInfo.via} is <strong>{distance} km</strong>).
+                Actual travel time averages around <strong>{durationText}</strong> depending on traffic, weather, road
+                conditions, and rest stops.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <h3 className="text-sm font-black text-slate-900">What Is the Distance from {originName} to {destName}?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  From central {originName} via {featuredRouteInfo.via}, the driving distance is approximately{' '}
+                  <strong>{distance} km</strong>. {featuredRouteInfo.altNote}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <h3 className="text-sm font-black text-slate-900">How Much Time Does It Take to Reach {destName}?</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  In normal traffic, the drive takes roughly <strong>{durationText}</strong>, {featuredRouteInfo.durationNote}
+                </p>
+              </div>
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                <h3 className="text-sm font-black text-slate-900">{destName} to {originName} Distance (Return Trip)</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  The return <strong>{destName} to {originName} distance</strong> is similar ({featuredRouteInfo.returnRange}). Check our{' '}
+                  <Link href={`/routes/${featuredRouteInfo.returnSlug}`} className="text-blue-600 font-semibold hover:underline">
+                    {featuredRouteInfo.returnLabel}
+                  </Link>{' '}
+                  or request a round-trip quote with Urgent Taxis before departure.
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                    <th className="py-2.5 px-3 font-bold">Travel Option</th>
+                    <th className="py-2.5 px-3 font-bold">Suitable For</th>
+                    <th className="py-2.5 px-3 font-bold">Starting One-Way Fare</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-slate-600">
+                  <tr>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">One-way taxi (Sedan)</td>
+                    <td className="py-2.5 px-3">Travellers, couples &amp; small families needing a direct {destName} drop</td>
+                    <td className="py-2.5 px-3 font-bold text-brand-green">₹{sedanFareTotal.toLocaleString('en-IN')}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">Round-trip taxi</td>
+                    <td className="py-2.5 px-3">Families planning sightseeing &amp; a return journey to {originName}</td>
+                    <td className="py-2.5 px-3 font-semibold">Custom quote</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">Ertiga (SUV)</td>
+                    <td className="py-2.5 px-3">Larger families (5–6 passengers) with extra luggage</td>
+                    <td className="py-2.5 px-3 font-bold text-brand-green">₹{ertigaFareTotal.toLocaleString('en-IN')}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">Toyota Innova Crysta</td>
+                    <td className="py-2.5 px-3">Premium long-distance comfort for groups &amp; corporate trips</td>
+                    <td className="py-2.5 px-3 font-bold text-brand-green">₹{crystaFareTotal.toLocaleString('en-IN')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-semibold">
+              <Link href="/taxi-service" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+                Ghaziabad Taxi Service →
+              </Link>
+              <Link href="/routes" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+                All Outstation Routes →
+              </Link>
+              <Link href={`/routes/${featuredRouteInfo.returnSlug}`} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+                {destName} to {originName} Taxi →
+              </Link>
+            </div>
+          </section>
+        )}
         {/* 2. TOP ROW: Route Overview (6 cols) & Cab Options & Fare (6 cols) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Card 1: Route Overview (6 cols) */}
@@ -754,7 +1142,7 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
             title={`Frequently Asked Questions (${originName} to ${destName} Cab)`}
             subtitle={`Quick answers to help you plan your ${originName} to ${destName} trip with Urgent Taxis.`}
             twoColumnLayout={true}
-            includeSchema={true}
+            includeSchema={false}
           />
         </section>
 
@@ -887,33 +1275,6 @@ export default async function DynamicRoutePage({ params }: DynamicRoutePageProps
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@graph': [
-              {
-                '@type': 'Product',
-                name: `${originName} to ${destName} Taxi Service`,
-                description: `Book doorstep AC cab from ${originName} (${originState}) to ${destName} (${destState}). Distance ${distance} km, Travel time ${durationText}. Guaranteed fixed fares.`,
-                image: `${SITE_CONFIG.domain}${getDestinationImage(destName)}`,
-                offers: {
-                  '@type': 'Offer',
-                  priceCurrency: 'INR',
-                  price: sedanFareTotal,
-                  availability: 'https://schema.org/InStock',
-                  url: `${SITE_CONFIG.domain}/routes/${resolvedParams.slug}`,
-                },
-                aggregateRating: {
-                  '@type': 'AggregateRating',
-                  ratingValue: '4.9',
-                  reviewCount: '1485',
-                },
-              },
-              {
-                '@type': 'BreadcrumbList',
-                itemListElement: breadcrumbItems.map((item, idx) => ({
-                  '@type': 'ListItem',
-                  position: idx + 1,
-                  name: item.label,
-                  item: item.href ? `${SITE_CONFIG.domain}${item.href}` : undefined,
-                })),
-              },
               {
                 '@type': 'FAQPage',
                 mainEntity: allRouteFaqs.map((faq) => ({

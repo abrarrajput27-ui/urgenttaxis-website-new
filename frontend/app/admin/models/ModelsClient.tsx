@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { VehicleModel, VehicleCategory, DisplayMode } from '@/types/database';
 import { logClientAudit } from '@/lib/audit';
+import AdminFileDropzone from '@/components/admin/AdminFileDropzone';
 
 interface ModelsClientProps {
   initialModels: VehicleModel[];
@@ -509,16 +510,24 @@ export default function ModelsClient({ initialModels, categories }: ModelsClient
                   </div>
                 )}
 
-                <div className="flex items-center gap-3">
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleImageUpload}
-                    disabled={uploadingImage}
-                    className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-700 cursor-pointer"
-                  />
-                  {uploadingImage && <span className="text-amber-700 font-medium animate-pulse text-[11px]">Uploading to Supabase...</span>}
-                </div>
+                <AdminFileDropzone
+                  accept="image/png,image/jpeg,image/webp"
+                  formats={['PNG', 'JPG', 'WEBP']}
+                  compact
+                  subtitle="Vehicle catalog image (recommended WebP)"
+                  previewUrl={masterImageUrl || undefined}
+                  uploadedUrl={masterImageUrl || undefined}
+                  fileName={masterImageUrl ? 'Master Vehicle Image' : undefined}
+                  fileMeta={masterImageUrl ? 'Uploaded • Click or drop to replace' : undefined}
+                  uploading={uploadingImage}
+                  disabled={uploadingImage}
+                  onFilesSelected={(files) => {
+                    const f = files[0];
+                    if (!f) return;
+                    const synthetic = { target: { files: [f] } } as unknown as React.ChangeEvent<HTMLInputElement>;
+                    void handleImageUpload(synthetic);
+                  }}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">

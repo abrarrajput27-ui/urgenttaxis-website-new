@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       pickup_datetime, status, payment_status, booking_source, created_at,
       customers ( id, full_name, phone ),
       vehicle_categories ( id, name ),
-      fare_snapshots ( customer_payable, token_amount, balance_amount ),
+      fare_snapshots ( customer_payable, token_amount, balance_amount, breakdown_json ),
       fleet_assignments (
         id, fleet_id, driver_id, driver_allowance_payout, vendor_commission_payout,
         actual_fleet ( id, registration_number, vendor_id, vendors ( id, company_name ) ),

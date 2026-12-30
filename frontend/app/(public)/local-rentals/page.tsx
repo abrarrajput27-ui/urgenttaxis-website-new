@@ -16,11 +16,16 @@ import {
 
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
-export const metadata = constructMetadata({
-  title: 'Local Hourly Cab Rentals - 8h/80km & 12h/120km Packages',
-  description: 'Book flexible local hourly cab rentals in Delhi NCR for business meetings, shopping, and city sightseeing. Active database packages with transparent extra-km and extra-hour rates.',
-  canonicalPath: '/local-rentals',
-});
+export const metadata = {
+  ...constructMetadata({
+    title: 'Local Hourly Cab Rentals in Ghaziabad, Noida & Delhi',
+    description: 'Book 8h/80km & 12h/120km local hourly cab rentals in Ghaziabad, Noida & Delhi NCR for meetings, shopping & sightseeing. Transparent fixed rates!',
+    canonicalPath: '/local-rentals',
+  }),
+  title: {
+    absolute: 'Local Hourly Cab Rentals in Ghaziabad, Noida & Delhi | Urgent Taxis',
+  },
+};
 
 export default async function LocalRentalsPage() {
   let categories = FALLBACK_CATEGORIES;
@@ -69,7 +74,7 @@ export default async function LocalRentalsPage() {
   const visibleFaqs = [
     {
       question: 'How do local hourly cab rental packages work?',
-      answer: 'Local rental packages include a fixed duration (e.g. 8 Hours) and distance limit (e.g. 80 KM). If your trip exceeds these thresholds, extra hours and extra kilometers are billed at fixed database rates.',
+      answer: 'Local rental packages include a fixed duration (e.g. 8 Hours) and distance limit (e.g. 80 KM). If your trip exceeds these thresholds, extra hours and extra kilometers are billed at transparent fixed rates.',
     },
     {
       question: 'What are the extra kilometer and extra hour rates for local rentals?',
@@ -79,11 +84,32 @@ export default async function LocalRentalsPage() {
       question: 'Are toll tax and parking charges included in local rental packages?',
       answer: 'Toll taxes, state border entry fees, and parking charges encountered during your local city trip are excluded and payable directly by the passenger at actuals.',
     },
+    {
+      question: 'Can I book an 8h/80km or 12h/120km cab in Ghaziabad or Noida?',
+      answer: 'Yes. Urgent Taxis provides 24×7 local hourly rentals across Ghaziabad, Indirapuram, Vasundhara, Raj Nagar Extension, Crossings Republik, Noida, and Delhi NCR.',
+    },
+    {
+      question: 'Which vehicles are available for local hourly cab rentals?',
+      answer: 'Choose from clean AC Hatchbacks, Sedans (Dzire, Aura, Etios), Ertiga SUVs, and Toyota Innova Crysta for business meetings, shopping, hospital visits, or weddings.',
+    },
+    {
+      question: 'How do I confirm a local rental booking with Urgent Taxis?',
+      answer: 'Book online, call +91 7310651940, or WhatsApp +91 8595066033 with your pickup location, date, and package preference, and confirm with a 30% booking token.',
+    },
   ];
 
 
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'Local Hourly Cab Rentals in Delhi NCR | Urgent Taxis',
+    provider: { '@type': 'LocalBusiness', name: 'Urgent Taxis', url: 'https://urgenttaxis.com' },
+    url: 'https://urgenttaxis.com/local-rentals',
+  };
+
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
       {/* 1. Breadcrumbs */}
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />

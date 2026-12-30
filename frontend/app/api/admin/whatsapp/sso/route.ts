@@ -57,7 +57,10 @@ export async function GET(req: NextRequest) {
     ssoSecret,
   );
 
-  return NextResponse.redirect(
-    new URL(`/wacrm-app/api/auth/sso?token=${encodeURIComponent(token)}`, req.url),
-  );
+  return new NextResponse(null, {
+    status: 307,
+    headers: {
+      Location: `/wacrm-app/api/auth/sso?token=${encodeURIComponent(token)}`,
+    },
+  });
 }

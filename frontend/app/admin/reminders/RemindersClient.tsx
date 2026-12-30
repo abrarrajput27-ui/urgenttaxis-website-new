@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ModernDateTimePicker from '@/components/admin/ModernDateTimePicker';
+import { adminPrompt } from '@/components/admin/AdminPromptHost';
 
 export default function RemindersClient({ bookings }: { bookings: any[] }) {
   const [reminders, setReminders] = useState<any[]>([]);
@@ -56,7 +58,14 @@ export default function RemindersClient({ bookings }: { bookings: any[] }) {
   };
 
   const toggleComplete = async (r: any) => {
-    const notes = !r.is_completed ? window.prompt('Optional outcome note:') || '' : undefined;
+    const notes = !r.is_completed
+      ? (await adminPrompt({
+          title: 'Mark Reminder Complete',
+          label: 'Optional outcome note:',
+          placeholder: 'Outcome note (optional)',
+          confirmText: 'Complete',
+        })) || ''
+      : undefined;
     await fetch('/api/admin/reminders', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -85,14 +94,14 @@ export default function RemindersClient({ bookings }: { bookings: any[] }) {
             className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
           />
         </div>
-        <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1">Due Date & Time *</label>
-          <input
-            type="datetime-local"
-            required
-            value={dueAt}
-            onChange={(e) => setDueAt(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+        <div className="md:col-span-2">
+          <ModernDateTimePicker
+            date={dueAt ? dueAt.slice(0, 10) : ''}
+            time={dueAt && dueAt.includes('T') ? dueAt.slice(11, 16) : '09:00'}
+            onDateChange={(d) => setDueAt(`${d}T${dueAt && dueAt.includes('T') ? dueAt.slice(11, 16) : '09:00'}`)}
+            onTimeChange={(t) => setDueAt(`${dueAt ? dueAt.slice(0, 10) : new Date().toISOString().slice(0, 10)}T${t}`)}
+            dateLabel="Due Date *"
+            timeLabel="Due Time *"
           />
         </div>
         <div>

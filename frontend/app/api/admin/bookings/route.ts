@@ -3,14 +3,18 @@ import { requireAdminRoles } from '@/lib/auth/admin-rbac';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
+import { generateSequentialBookingRef } from '@/lib/bookings/reference';
+
 const READ_ROLES = ['super_admin', 'admin', 'booking_manager', 'dispatcher', 'finance', 'billing_clerk'];
 const WRITE_ROLES = ['super_admin', 'admin', 'booking_manager', 'dispatcher'];
 
 function normalizePhone(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+  const s = String(raw || '').trim();
+  const digits = s.replace(/\D/g, '');
+  if (s.startsWith('+')) return `+${digits}`;
   if (digits.length === 10) return `+91${digits}`;
-  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
-  return raw.trim();
+  if (digits.length > 10) return `+${digits}`;
+  return s;
 }
 
 export async function GET(req: NextRequest) {
@@ -118,26 +122,68 @@ export async function POST(req: NextRequest) {
     const rawTripType = String(body.trip_type || 'one_way');
     const dbTripType = ['one_way', 'round_trip', 'local', 'airport'].includes(rawTripType)
       ? rawTripType
-      : rawTripType === 'railway'
-        ? 'airport'
-        : 'one_way';
-    const specialInstructions =
-      rawTripType === 'railway'
-        ? `[Railway Transfer] ${body.special_instructions || ''}`.trim()
-        : body.special_instructions || null;
+      : rawTripType === 'round_trip' || rawTripType === 'multi_city'
+        ? 'round_trip'
+        : rawTripType === 'local_rental'
+          ? 'local'
+          : rawTripType === 'railway' || rawTripType === 'railway_transfer' || rawTripType === 'airport_transfer'
+            ? 'airport'
+            : 'one_way';
+    const largeBags = Math.max(0, Number(body.large_bags || 0));
+    const smallBags = Math.max(0, Number(body.small_bags || 0));
+    const luggageCarrier = Boolean(body.luggage_carrier);
+    const childSeat = Boolean(body.child_seat);
+    const flightNo = String(body.flight_number || '').trim().toUpperCase();
+    const specialNotes = String(body.special_notes || body.special_instructions || '').trim();
+    const extraSpecParts = [
+      rawTripType === 'railway' || rawTripType === 'railway_transfer' ? '[Railway Transfer]' : '',
+      rawTripType === 'multi_city' ? '[Multi City]' : '',
+      largeBags > 0 || smallBags > 0 ? `Bags: ${largeBags} Large, ${smallBags} Small` : '',
+      luggageCarrier ? 'Luggage Carrier: Yes' : '',
+      childSeat ? 'Child Seat: Yes' : '',
+      flightNo ? `Flight/Train: ${flightNo}` : '',
+      specialNotes,
+    ].filter(Boolean);
+    const specialInstructions = extraSpecParts.length > 0 ? extraSpecParts.join(' | ') : null;
+    const isAgamBooking = /agam/i.test(String(body.booking_source || '')) || Boolean(body.partner_only_profit);
 
-    const ref = `UT-CRM-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const adminClient = supabaseAdmin();
+    const ref = await generateSequentialBookingRef(adminClient, rawTripType);
     const customerFare = Math.max(0, Number(body.customer_fare || 0));
     const advanceAmount = Math.max(0, Number(body.advance_amount || 0));
     const balanceAmount = Math.max(0, customerFare - advanceAmount);
     const paymentStatus =
-      body.payment_status ||
-      (advanceAmount >= customerFare && customerFare > 0
+      customerFare > 0 && advanceAmount >= customerFare
         ? 'paid'
         : advanceAmount > 0
           ? 'partially_paid'
-          : 'unpaid');
+          : 'unpaid';
 
+    const VALID_BOOKING_STATUSES = new Set(['pending', 'confirmed', 'assigned', 'on_trip', 'completed', 'cancelled']);
+    const requestedStatus = String(body.status || '').trim().toLowerCase();
+    const isEnquiryRequest =
+      Boolean(requestedStatus) && !VALID_BOOKING_STATUSES.has(requestedStatus);
+    const dbStatus = isEnquiryRequest
+      ? 'pending'
+      : VALID_BOOKING_STATUSES.has(requestedStatus)
+        ? requestedStatus
+        : body.driver_id && body.fleet_id
+          ? 'assigned'
+          : 'confirmed';
+
+    const rawNotes = String(body.internal_notes || '').trim();
+    const finalInternalNotes = isEnquiryRequest
+      ? (rawNotes.includes('[ENQUIRY]') || rawNotes.includes('[MANUAL ENQUIRY]')
+          ? rawNotes
+          : `[ENQUIRY] [status:${requestedStatus}] ${rawNotes}`.trim())
+      : rawNotes || null;
+
+    const toIstIso = (raw: string) => {
+      const s = String(raw || '').trim();
+      const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s);
+      const input = !hasOffset && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) ? `${s.slice(0, 16)}:00+05:30` : s;
+      return new Date(input).toISOString();
+    };
     const { data: booking, error: bookErr } = await supabase
       .from('bookings')
       .insert({
@@ -147,14 +193,14 @@ export async function POST(req: NextRequest) {
         trip_type: dbTripType,
         pickup_address: pickupAddress,
         drop_address: dropAddress,
-        pickup_datetime: new Date(pickupDatetime).toISOString(),
-        return_datetime: body.return_datetime ? new Date(body.return_datetime).toISOString() : null,
+        pickup_datetime: toIstIso(pickupDatetime),
+        return_datetime: body.return_datetime ? toIstIso(String(body.return_datetime)) : null,
         passenger_count: Math.max(1, Number(body.passenger_count || 1)),
-        status: body.status || (body.driver_id && body.fleet_id ? 'assigned' : 'confirmed'),
+        status: dbStatus,
         payment_status: paymentStatus,
         booking_source: body.booking_source || 'phone',
         special_instructions: specialInstructions,
-        internal_notes: body.internal_notes || null,
+        internal_notes: finalInternalNotes,
         created_by: auth.user.id,
       })
       .select('id, booking_reference')
@@ -165,7 +211,6 @@ export async function POST(req: NextRequest) {
     }
 
     // Create immutable fare snapshot via service-role after RBAC verification
-    const adminClient = supabaseAdmin();
     await adminClient.from('fare_snapshots').insert({
       booking_id: booking.id,
       automatic_fare: customerFare,
@@ -177,6 +222,19 @@ export async function POST(req: NextRequest) {
         source: 'crm_manual',
         vendor_amount: Number(body.vendor_amount || 0),
         trip_label: rawTripType,
+        pickup_address: pickupAddress,
+        drop_address: dropAddress || '',
+        pickup_complete_address: String(body.pickup_complete_address || pickupAddress).trim(),
+        drop_complete_address: String(body.drop_complete_address || dropAddress || '').trim(),
+        customer_whatsapp: String(body.customer_whatsapp || '').trim() || undefined,
+        large_bags: largeBags,
+        small_bags: smallBags,
+        luggage_carrier: luggageCarrier,
+        child_seat: childSeat,
+        flight_number: flightNo || undefined,
+        special_notes: specialNotes || undefined,
+        partner_only_profit: isAgamBooking || undefined,
+        owner_contact_phone: isAgamBooking ? '+91 9005859887' : undefined,
       },
     });
 

@@ -3,6 +3,7 @@ import {
   evaluateDemandSurge,
   calculateTaxAndPaymentBreakdown,
   computeAuthoritativeCentralFare,
+  computeRoundTripCentralFare,
   DEFAULT_CENTRAL_FARE_CONFIG,
 } from './demand-surge';
 import {
@@ -11,12 +12,13 @@ import {
   saveDraftCentralFareConfig,
 } from './config-store';
 
-// 1. Standard routes: unapproved by default (0% active), approved when standardApproved = true
+// 1. Standard routes: 0% when standardApproved = false; +30/+40/+85/+95 when approved (default)
 const stdUnapproved = evaluateDemandSurge({
   baseFare: 1000,
   pickupLocation: 'Delhi',
   dropLocation: 'Agra',
   pickupDateTime: '2026-11-10T10:00:00+05:30', // Tuesday
+  config: { ...DEFAULT_CENTRAL_FARE_CONFIG, standardApproved: false },
 });
 assert.equal(stdUnapproved.adjustmentPercent, 0);
 assert.equal(stdUnapproved.regularFare, 1000);
@@ -29,8 +31,8 @@ const stdNormal = evaluateDemandSurge({
   pickupDateTime: '2026-11-10T10:00:00+05:30', // Tuesday
   config: approvedStdCfg,
 });
-assert.equal(stdNormal.adjustmentPercent, 15);
-assert.equal(stdNormal.regularFare, 1150);
+assert.equal(stdNormal.adjustmentPercent, 30);
+assert.equal(stdNormal.regularFare, 1300);
 
 const stdWeekendOut = evaluateDemandSurge({
   baseFare: 1000,
@@ -39,8 +41,8 @@ const stdWeekendOut = evaluateDemandSurge({
   pickupDateTime: '2026-11-12T10:00:00+05:30', // Thursday NCR outbound
   config: approvedStdCfg,
 });
-assert.equal(stdWeekendOut.adjustmentPercent, 37);
-assert.equal(stdWeekendOut.regularFare, 1370);
+assert.equal(stdWeekendOut.adjustmentPercent, 40);
+assert.equal(stdWeekendOut.regularFare, 1400);
 
 const stdWeekendRet = evaluateDemandSurge({
   baseFare: 1000,
@@ -49,7 +51,7 @@ const stdWeekendRet = evaluateDemandSurge({
   pickupDateTime: '2026-11-15T10:00:00+05:30', // Sunday NCR return
   config: approvedStdCfg,
 });
-assert.equal(stdWeekendRet.adjustmentPercent, 37);
+assert.equal(stdWeekendRet.adjustmentPercent, 40);
 
 const stdFest = evaluateDemandSurge({
   baseFare: 1000,
@@ -58,7 +60,7 @@ const stdFest = evaluateDemandSurge({
   pickupDateTime: '2026-12-22T10:00:00+05:30', // Tuesday in Dec 20-Jan 5
   config: approvedStdCfg,
 });
-assert.equal(stdFest.adjustmentPercent, 40);
+assert.equal(stdFest.adjustmentPercent, 85);
 
 const stdFestWknd = evaluateDemandSurge({
   baseFare: 1000,
@@ -67,7 +69,7 @@ const stdFestWknd = evaluateDemandSurge({
   pickupDateTime: '2026-12-25T10:00:00+05:30', // Friday in Dec 20-Jan 5
   config: approvedStdCfg,
 });
-assert.equal(stdFestWknd.adjustmentPercent, 50);
+assert.equal(stdFestWknd.adjustmentPercent, 95);
 
 // 2. Low-demand routes (BOTH directions)
 for (const [p, d] of [
@@ -85,7 +87,7 @@ for (const [p, d] of [
     pickupDateTime: '2026-11-10T10:00:00+05:30', // Tuesday
   });
   assert.equal(ldNorm.demandCategory, 'LOW_DEMAND');
-  assert.equal(ldNorm.adjustmentPercent, 60);
+  assert.equal(ldNorm.adjustmentPercent, 30);
 
   const ldFest = evaluateDemandSurge({
     baseFare: 1000,
@@ -103,7 +105,7 @@ const ldWknd = evaluateDemandSurge({
   dropLocation: 'Munsiyari',
   pickupDateTime: '2026-11-13T10:00:00+05:30', // Friday
 });
-assert.equal(ldWknd.adjustmentPercent, 80);
+assert.equal(ldWknd.adjustmentPercent, 40);
 
 const ldFestWknd = evaluateDemandSurge({
   baseFare: 1000,
@@ -112,6 +114,32 @@ const ldFestWknd = evaluateDemandSurge({
   pickupDateTime: '2026-12-25T10:00:00+05:30', // Friday Dec 25
 });
 assert.equal(ldFestWknd.adjustmentPercent, 95);
+
+// 2b. Asia/Kolkata timezone boundary & cross-category round-trip surge
+const istMidnightCrossover = evaluateDemandSurge({
+  baseFare: 1000,
+  pickupLocation: 'Delhi',
+  dropLocation: 'Munsiyari',
+  pickupDateTime: '2026-12-24T19:00:00Z', // 2026-12-25 00:30 IST (Friday Festival+Weekend)
+});
+assert.equal(istMidnightCrossover.travelDateIST, '2026-12-25');
+assert.equal(istMidnightCrossover.adjustmentPercent, 95);
+
+const crossRoundTrip = computeRoundTripCentralFare({
+  outboundBaseFare: 1000,
+  returnBaseFare: 1000,
+  pickupLocation: 'Delhi',
+  dropLocation: 'Munsiyari',
+  outboundDateTime: '2026-11-10T10:00:00+05:30', // Normal Tuesday -> +30% (1300)
+  returnDateTime: '2026-12-27T10:00:00+05:30',   // Festival+Weekend Sunday return -> +95% (1950)
+});
+assert.equal(crossRoundTrip.outboundSurge.adjustmentPercent, 30);
+assert.equal(crossRoundTrip.returnSurge.adjustmentPercent, 95);
+assert.equal(crossRoundTrip.taxBreakdown.regularFare, 3250);
+assert.equal(crossRoundTrip.taxBreakdown.gstAmount, 163); // 5% GST
+assert.equal(crossRoundTrip.customerPayable, 3413);
+assert.equal(crossRoundTrip.tokenAmount, 1024); // 30% advance
+assert.equal(crossRoundTrip.balanceAmount, 2389); // 70% balance
 
 // 3. Seasonal boundaries (Dec 19, Dec 20, Jan 5, Jan 6)
 assert.equal(

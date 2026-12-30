@@ -135,9 +135,22 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
   const tokenAmount = snapshot.token_amount || 0;
   const balanceAmount = snapshot.balance_amount || 0;
 
-  // Exact GST (5%) itemized calculation
-  const gstAmount = Math.round((baseVehicleFare * 0.05) / 1.05);
-  const taxableBaseFare = baseVehicleFare - gstAmount;
+  // Authoritative Demand Surge & Tax Breakdown from immutable snapshot
+  const demandSurge = breakdown.demandSurge || null;
+  const taxBreakdown = breakdown.taxBreakdown || null;
+  const surgeAmount = Number(demandSurge?.surgeAmount || 0);
+  const surgePercent = Number(demandSurge?.adjustmentPercent || 0);
+  const preSurgeBaseFare = demandSurge?.originalBaseFare ?? Math.max(0, baseVehicleFare - surgeAmount);
+  const surgeLabel = demandSurge?.matchedFestivalName
+    ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})`
+    : (demandSurge?.tierLabel || '');
+  const surgeConditionText = demandSurge
+    ? `${demandSurge.weekdayName || ''} (${demandSurge.travelDateIST || ''}) • ${String(demandSurge.journeyDirection || '').replace(/_/g, ' ')}`
+    : '';
+
+  // Exact GST (5%) itemized calculation aligned with checkout & /api/public/book
+  const gstAmount = taxBreakdown?.gstAmount ?? breakdown.gstAmount ?? Math.round((baseVehicleFare * 0.05) / 1.05);
+  const taxableBaseFare = taxBreakdown?.gstAmount != null ? preSurgeBaseFare : Math.max(0, baseVehicleFare - gstAmount);
 
   // Payments Ledger Calculation
   const payments = booking.payments?.filter((p: any) => p.status === 'success') || [];
@@ -487,6 +500,23 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                 <span className="font-bold text-slate-900 tabular-nums shrink-0 text-sm">₹{taxableBaseFare.toLocaleString('en-IN')}</span>
               </div>
 
+              {/* Dynamic Demand Surge & Condition (when applicable) */}
+              {surgeAmount > 0 && (
+                <div className="flex justify-between items-start gap-4 pt-2 border-t border-slate-100 bg-amber-50/70 px-2.5 py-2 rounded-lg border border-amber-200/70">
+                  <div>
+                    <span className="font-bold text-amber-950 block">
+                      Demand Surge (+{surgePercent}% • {surgeLabel})
+                    </span>
+                    <span className="text-[11px] text-amber-800">
+                      Condition: {surgeConditionText}
+                    </span>
+                  </div>
+                  <span className="font-bold text-amber-950 tabular-nums shrink-0 text-sm">
+                    +₹{surgeAmount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+
               {/* Highway Fastag Tolls */}
               <div className="flex justify-between items-start gap-4 pt-2 border-t border-slate-100">
                 <div>
@@ -694,19 +724,8 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
             </div>
           )}
 
-          {/* Action CTAs: Invoice Download, Online Payment (YouPI-PG), WhatsApp Payment & Return Home */}
+          {/* Action CTAs: Invoice Download, WhatsApp Token Payment & Return Home */}
           <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center items-stretch pt-2">
-            {!isPaid && (
-              <Link
-                href={`/payment?ref=${encodeURIComponent(booking.booking_reference)}&amount=${Math.max(1, tokenAmount)}&name=${encodeURIComponent(booking.customers?.full_name || 'Guest')}&phone=${encodeURIComponent(booking.customers?.phone || '')}`}
-                className="px-6 py-3.5 bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-700 hover:to-emerald-600 text-white font-bold rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center justify-center gap-2 text-sm"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                </svg>
-                Pay ₹{tokenAmount.toLocaleString('en-IN')} Token (YouPI-PG / QR)
-              </Link>
-            )}
             <Link
               href={`/booking-confirmation/${booking.booking_reference}/invoice`}
               className="px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-sm shadow-sm"
@@ -716,6 +735,19 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
               </svg>
               Download {isPaid ? 'Tax Invoice (PDF)' : 'Quotation & Invoice (PDF)'}
             </Link>
+
+            {!isPaid && tokenAmount > 0 && (
+              <a
+                href={`https://wa.me/${SITE_CONFIG.whatsappRaw || '918595066033'}?text=${encodeURIComponent(
+                  `Hi Urgent Taxis, I want to pay the 30% booking token of ₹${tokenAmount.toLocaleString('en-IN')} for Booking Ref: ${booking.booking_reference}. Please share official UPI details.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3.5 bg-brand-blue hover:bg-blue-900 text-white font-bold rounded-xl shadow-lg shadow-brand-blue/20 transition-all flex items-center justify-center gap-2 text-sm"
+              >
+                Pay Token via Official UPI Desk
+              </a>
+            )}
 
             <a 
               href={`https://wa.me/${SITE_CONFIG.whatsappRaw || '918595066033'}?text=${encodeURIComponent([
@@ -743,7 +775,7 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                 '📞 *24x7 Helpline:* +91 7310651940 | Masuri, Ghaziabad',
                 '💬 *WhatsApp Desk:* +91 8595066033',
                 '',
-                'Please share UPI payment details / QR code to dispatch cab! ✨'
+                'Please share token payment details to dispatch cab! ✨'
               ].filter(Boolean).join('\n'))}`} 
               target="_blank" 
               rel="noopener noreferrer"

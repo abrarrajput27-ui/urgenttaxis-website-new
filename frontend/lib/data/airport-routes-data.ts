@@ -35,12 +35,83 @@ export interface AirportRouteData {
 }
 
 export const AIRPORT_ROUTES_DATA: Record<string, AirportRouteData> = {
+  'indirapuram-to-delhi-airport': {
+    slug: 'indirapuram-to-delhi-airport',
+    title: 'Indirapuram to Delhi Airport (IGI T1, T2, T3) Taxi',
+    h1: 'Airport Taxi Service from Indirapuram to Delhi IGI Airport',
+    metaTitle: 'Indirapuram to Delhi Airport Taxi | Urgent Taxis',
+    metaDescription: 'Book an airport taxi from Indirapuram, Ghaziabad to Delhi IGI Airport (T1, T2, T3). Doorstep pickup across Vaibhav, Ahinsa, Shakti, Niti & Nyay Khand.',
+    origin: 'Indirapuram',
+    destination: 'Indira Gandhi International Airport (IGI)',
+    distanceKm: 38,
+    durationText: '55 - 65 mins',
+    peakDurationText: '75 - 95 mins',
+    sedanFare: 1099,
+    ertigaFare: 1599,
+    crystaFare: 2599,
+    expresswayCorridor: 'Kala Patthar / CISF Road → NH-9 Expressway → Sarai Kale Khan → Barapullah Flyover → Dhaula Kuan → IGI Airport',
+    overview: [
+      'Need a reliable airport taxi from Indirapuram, Ghaziabad to Indira Gandhi International Airport (IGI)? Our taxi service in Indirapuram offers scheduled doorstep pickups across Vaibhav Khand, Ahinsa Khand 1 & 2, Shakti Khand, Niti Khand, Nyay Khand, Gyan Khand, and Shipra Sun City for Terminal 1, Terminal 2, and Terminal 3.',
+      'With direct feeder connectivity from Kala Patthar Road and CISF Road onto the NH-9 Expressway and Barapullah Flyover, our airport cabs reach IGI Airport smoothly without unnecessary detours. Share your flight time, terminal, pickup address, and preferred vehicle to confirm availability and receive a clear upfront fare quotation.',
+      'Choose from clean AC Sedan (Dzire / Aura) for solo or couple travelers, spacious Ertiga MPV for families with luggage, or Toyota Innova Crysta for premium comfort. For local or outstation rides beyond the airport, explore our complete Taxi service in Indirapuram page.',
+    ],
+    terminals: [
+      {
+        terminal: 'Terminal 3 (T3)',
+        details: 'Handles all international flights and select domestic departures (Air India, IndiGo, and others). Direct ramp drop-off for departures.',
+        airlines: 'International flights, Air India, IndiGo',
+      },
+      {
+        terminal: 'Terminal 1 (T1)',
+        details: 'Primary domestic terminal for low-cost carriers, accessible via the Aerocity link road.',
+        airlines: 'IndiGo domestic, SpiceJet domestic',
+      },
+      {
+        terminal: 'Terminal 2 (T2)',
+        details: 'Dedicated domestic operations terminal located adjacent to Terminal 3.',
+        airlines: 'IndiGo select domestic flights',
+      },
+    ],
+    pickupDropProcess: [
+      {
+        title: 'Step 1: Society Gate / Lobby Pickup',
+        step: 'Share your Khand, society name, and tower details so your assigned chauffeur arrives at your gate promptly.',
+      },
+      {
+        title: 'Step 2: Direct NH-9 to Barapullah Route',
+        step: 'Smooth signal-free expressway transit bypassing congested inner-city intersections.',
+      },
+      {
+        title: 'Step 3: Terminal Departure Gate Drop',
+        step: 'Direct drop-off at your T1, T2, or T3 departure lane with luggage unloading assistance.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'What is the taxi fare from Indirapuram to Delhi Airport (IGI)?',
+        answer: 'One-way airport taxi fares from Indirapuram to IGI Airport start around ₹1,099 for a Sedan and ₹1,599 for an Ertiga SUV, subject to exact pickup point, timing, and toll/parking receipts.',
+      },
+      {
+        question: 'How early should I leave Indirapuram for my flight?',
+        answer: 'For domestic flights, plan pickup around 3 to 3.5 hours before departure; for international flights, allow 4 to 4.5 hours depending on peak traffic hours.',
+      },
+      {
+        question: 'Can I book an airport cab from Vaibhav Khand, Ahinsa Khand, or Nyay Khand?',
+        answer: 'Yes, doorstep pickups are available across all Indirapuram Khands including Vaibhav Khand, Ahinsa Khand, Shakti Khand, Niti Khand, Nyay Khand, and Shipra Sun City.',
+      },
+      {
+        question: 'Which vehicles can I choose for Indirapuram airport transfers?',
+        answer: 'You can enquire for Sedan (Dzire/Aura), Ertiga, Toyota Innova Crysta, or Tempo Traveller for larger groups with extra luggage.',
+      },
+    ],
+  },
+
   'ghaziabad-to-delhi-airport': {
     slug: 'ghaziabad-to-delhi-airport',
     title: 'Ghaziabad to Delhi Airport (IGI T1, T2, T3) Taxi',
     h1: 'Ghaziabad to Delhi Airport Taxi — 24/7 Punctual IGI Cabs',
-    metaTitle: 'Ghaziabad to Delhi Airport Taxi | Doorstep Pickup to IGI T1, T2, T3',
-    metaDescription: 'Book 24/7 Ghaziabad to Delhi IGI Airport taxi transfer. Fixed transparent fares from ₹1,199. Doorstep pickup across all sectors, verified drivers & on-time guarantee.',
+    metaTitle: 'Ghaziabad to Delhi Airport Taxi (IGI T1–T3) | Urgent Taxis',
+    metaDescription: 'Book 24/7 Ghaziabad to Delhi IGI Airport (T1, T2, T3) taxi from ₹1,199. Doorstep pickup across all sectors, verified drivers & flight tracking.',
     origin: 'Ghaziabad',
     destination: 'Indira Gandhi International Airport (IGI)',
     distanceKm: 46,

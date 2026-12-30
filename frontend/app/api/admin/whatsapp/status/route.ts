@@ -29,7 +29,7 @@ export async function GET() {
       ?.WACRM_WORKER;
     if (wacrmWorker) {
       const res = await wacrmWorker.fetch(
-        new Request('http://wacrm.internal/wacrm-app/login', {
+        new Request('http://wacrm.internal/wacrm-app/icon', {
           method: 'GET',
           redirect: 'manual',
         }),

@@ -10,10 +10,8 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const supabase = await supabaseServer();
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayIso = todayStart.toISOString();
-  const todayDate = todayIso.slice(0, 10);
+  const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const todayIso = new Date(`${todayDate}T00:00:00+05:30`).toISOString();
 
   const [
     { data: notifications },

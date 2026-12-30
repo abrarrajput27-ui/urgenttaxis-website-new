@@ -58,6 +58,8 @@ export default function ContextualSEONavigation() {
     { label: 'Lucknow to Kanpur Taxi', href: '/routes/lucknow-to-kanpur-taxi' },
     { label: 'Ghaziabad to Haridwar Taxi', href: '/routes/ghaziabad-to-haridwar-taxi' },
     { label: 'Ghaziabad to Dehradun Taxi', href: '/routes/ghaziabad-to-dehradun-taxi' },
+    { label: 'Noida to Dehradun Taxi', href: '/routes/noida-to-dehradun-taxi' },
+    { label: 'Delhi Airport to Ghaziabad Taxi', href: '/routes/delhi-airport-to-ghaziabad-taxi' },
     { label: 'Noida to Agra Taxi', href: '/routes/noida-to-agra-taxi' },
     { label: 'Noida to Jaipur Taxi', href: '/routes/noida-to-jaipur-taxi' },
   ];
@@ -65,6 +67,7 @@ export default function ContextualSEONavigation() {
   // 3. AIRPORT CAB ROUTES (Verified airport transfer connections)
   const airportCabRoutes: NavLinkItem[] = [
     { label: 'Delhi IGI Airport Taxi', href: '/airport-transfers/delhi-to-igi-airport' },
+    { label: 'Indirapuram to Delhi Airport', href: '/airport-transfers/indirapuram-to-delhi-airport' },
     { label: 'Ghaziabad to Delhi Airport', href: '/airport-transfers/ghaziabad-to-delhi-airport' },
     { label: 'Noida to Delhi Airport', href: '/airport-transfers/noida-to-delhi-airport' },
     { label: 'Greater Noida to Delhi Airport', href: '/airport-transfers/greater-noida-to-delhi-airport' },

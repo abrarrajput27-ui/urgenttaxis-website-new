@@ -14,7 +14,7 @@ export async function GET() {
   const [{ data: comms }, { data: audits }] = await Promise.all([
     supabase
       .from('customer_communications')
-      .select('id, customer_id, booking_id, channel, direction, message_summary, external_event_id, created_at, customers(full_name, phone), bookings(booking_reference)')
+      .select('id, customer_id, booking_id, channel, direction, message_summary, created_at, customers(full_name, phone), bookings(booking_reference)')
       .eq('channel', 'WHATSAPP')
       .order('created_at', { ascending: false })
       .limit(100),
@@ -75,7 +75,6 @@ export async function POST(req: NextRequest) {
         channel: 'WHATSAPP',
         direction: 'OUTBOUND',
         message_summary: summary,
-        verification_level: status === 'Confirmed Sent' ? 'manually_entered' : 'unavailable_unverified',
       })
       .select()
       .single();

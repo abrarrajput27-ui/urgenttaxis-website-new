@@ -12,12 +12,20 @@ interface InvoicePrintToolbarProps {
 export default function InvoicePrintToolbar({ bookingReference, documentTitle }: InvoicePrintToolbarProps) {
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
+      const prevTitle = document.title;
+      const safeDoc = String(documentTitle || 'Invoice')
+        .replace(/[^A-Za-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      document.title = `${bookingReference}_${safeDoc}`;
       window.print();
+      setTimeout(() => {
+        document.title = prevTitle;
+      }, 800);
     }
   };
 
-  const shareText = `🚖 *URGENT TAXIS — OFFICIAL INVOICE*\nReference: *${bookingReference}*\nDownload/View Receipt:\nhttps://urgenttaxis.com/booking-confirmation/${bookingReference}/invoice\n\n24/7 Helpline: +91 7310651940`;
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  const shareText = `🚖 *URGENT TAXIS — OFFICIAL INVOICE*\n📄 Reference: *${bookingReference}*\n🔗 Download / View PDF:\nhttps://urgenttaxis.com/booking-confirmation/${bookingReference}/invoice\n\n📞 24×7 Helpline: +91 7310651940`;
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
   return (
     <div className="print:hidden bg-slate-900 text-white py-3 px-4 sticky top-0 z-50 shadow-lg border-b border-slate-800">

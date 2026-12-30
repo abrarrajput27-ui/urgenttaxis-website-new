@@ -3,17 +3,20 @@ import Link from 'next/link';
 import { LOCALITIES_DATA } from '@/lib/data/localities-data';
 import { BUSINESS_CONFIG } from '@/lib/config';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
+import PageFAQSection from '@/components/public/PageFAQSection';
 import { Phone, MessageSquare, MapPin, Shield, CheckCircle2, Clock, ArrowRight, Car, Building2, Plane } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Taxi Service in Ghaziabad & Delhi NCR',
-  description: 'Book reliable taxi service across Ghaziabad, Masuri, Indirapuram, Noida, Greater Noida, and Delhi NCR. Commercial cabs for outstation drops and IGI Airport transfers.',
+  title: {
+    absolute: 'Taxi Service in Ghaziabad | Local & Outstation Cabs – Urgent Taxis',
+  },
+  description: 'Need a reliable taxi service in Ghaziabad? Book local rentals, airport transfers, outstation cabs & Tempo Travellers with Urgent Taxis. Get a fare today!',
   alternates: {
     canonical: `${BUSINESS_CONFIG.canonicalDomain}/taxi-service`,
   },
   openGraph: {
-    title: 'Taxi Service in Ghaziabad & Delhi NCR | Urgent Taxis',
-    description: 'Book reliable taxi service across Ghaziabad, Masuri, Indirapuram, Noida, Greater Noida, and Delhi NCR. Commercial cabs for outstation drops and IGI Airport transfers.',
+    title: 'Taxi Service in Ghaziabad | Local & Outstation Cabs – Urgent Taxis',
+    description: 'Need a reliable taxi service in Ghaziabad? Book local rentals, airport transfers, outstation cabs & Tempo Travellers with Urgent Taxis. Get a fare today!',
     url: `${BUSINESS_CONFIG.canonicalDomain}/taxi-service`,
     siteName: BUSINESS_CONFIG.brandName,
     locale: 'en_IN',
@@ -112,11 +115,11 @@ export default function TaxiServiceHubPage() {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
-              Taxi Service Network in Ghaziabad & Delhi NCR
+              Taxi Service in Ghaziabad – Book Local, Airport & Outstation Cabs
             </h1>
 
             <p className="mt-4 text-base sm:text-lg text-blue-100 leading-relaxed">
-              Urgent Taxis is based in Masuri, Ghaziabad. We operate a fleet of verified commercial sedans and SUVs with transparent per-kilometer rates, guaranteed doorstep pickup, and professional highway chauffeurs.
+              Urgent Taxis provides a reliable taxi service in Ghaziabad and Delhi NCR for local rides, Delhi airport taxi service, outstation cabs, and one-way trips. Searching for a fast taxi service near me in Vasundhara, Indirapuram, Raj Nagar Extension, or Crossing Republik? Book verified commercial cabs 24×7 with transparent per-kilometer fares.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -327,6 +330,173 @@ export default function TaxiServiceHubPage() {
             ))}
           </div>
         </div>
+
+        {/* Local Coverage, Booking Process & Fare Transparency */}
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div className="max-w-3xl">
+            <h2 className="text-2xl sm:text-3xl font-bold text-brand-blue">
+              Local Pickup Coverage & Fast Cab Dispatch in Ghaziabad
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Whether you need a taxi service in{' '}
+              <Link href="/taxi-service/vasundhara" className="text-blue-600 font-semibold hover:underline">Vasundhara Ghaziabad</Link>,{' '}
+              <Link href="/taxi-service/raj-nagar-extension" className="text-blue-600 font-semibold hover:underline">Raj Nagar Extension Ghaziabad</Link>,{' '}
+              <Link href="/taxi-service/indirapuram" className="text-blue-600 font-semibold hover:underline">Indirapuram</Link>, or{' '}
+              <Link href="/taxi-service/crossings-republik" className="text-blue-600 font-semibold hover:underline">Crossing Republik</Link>,{' '}
+              Urgent Taxis dispatches clean, yellow-plate commercial cabs directly from our local Ghaziabad hubs for quick pickups and zero surge surprises.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm">
+                <Clock className="w-4 h-4 text-emerald-600" />
+                <span>1. Instant Fare Quote</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Share your pickup, drop location, and travel date via call or WhatsApp to get a clear, fixed per-km fare with no hidden charges.
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm">
+                <CheckCircle2 className="w-4 h-4 text-blue-600" />
+                <span>2. Confirm with 30% Token</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Lock your booking online or on WhatsApp with a 30% advance token. Pay the remaining 70% directly to the driver on pickup or trip completion.
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div className="flex items-center gap-2 text-brand-blue font-bold text-sm">
+                <Car className="w-4 h-4 text-brand-green" />
+                <span>3. Verified Driver Assigned</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Receive driver name, mobile number, and vehicle details before pickup. Trackable, punctual service for local rentals, airports, and highways.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Vehicle Comparison Table */}
+        <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-brand-blue">
+              Compare Our Taxi & Cab Options
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-600">
+              Choose the right vehicle for solo city rides, family airport transfers, or group outstation travel from Ghaziabad and Delhi NCR.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
+                  <th className="py-3 px-4 font-bold">Vehicle Type</th>
+                  <th className="py-3 px-4 font-bold">Examples</th>
+                  <th className="py-3 px-4 font-bold">Seating</th>
+                  <th className="py-3 px-4 font-bold">Best For</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-slate-600">
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-brand-blue">Hatchback</td>
+                  <td className="py-3 px-4">WagonR, Alto, Celerio</td>
+                  <td className="py-3 px-4">4 Passengers</td>
+                  <td className="py-3 px-4">Budget local rides & quick one-way city drops</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-brand-blue">Sedan</td>
+                  <td className="py-3 px-4">Dzire, Aura, Etios</td>
+                  <td className="py-3 px-4">4 Passengers</td>
+                  <td className="py-3 px-4">Delhi airport transfers & comfortable outstation trips</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-brand-blue">Ertiga (SUV)</td>
+                  <td className="py-3 px-4">Maruti Ertiga, Rumion</td>
+                  <td className="py-3 px-4">6–7 Passengers</td>
+                  <td className="py-3 px-4">Family highway travel with extra luggage space</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-brand-blue">Innova Crysta</td>
+                  <td className="py-3 px-4">Toyota Innova Crysta</td>
+                  <td className="py-3 px-4">6–7 Passengers</td>
+                  <td className="py-3 px-4">Premium corporate travel & long-distance hill trips</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-4 font-semibold text-brand-blue">Tempo Traveller</td>
+                  <td className="py-3 px-4">9 to 26 Seater AC</td>
+                  <td className="py-3 px-4">9–26 Passengers</td>
+                  <td className="py-3 px-4">Group tours, weddings, Char Dham & corporate outings</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="pt-2 flex flex-wrap gap-3 text-xs font-semibold">
+            <Link href="/airport-transfers" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Airport Transfers →
+            </Link>
+            <Link href="/routes" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Outstation Routes →
+            </Link>
+            <Link href="/local-rentals" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Local Rentals →
+            </Link>
+            <Link href="/tempo-traveller" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Tempo Traveller →
+            </Link>
+            <Link href="/fleet" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              View Full Fleet →
+            </Link>
+            <Link href="/routes/haridwar-to-ghaziabad-taxi" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Haridwar to Ghaziabad Taxi →
+            </Link>
+            <Link href="/contact" className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Contact Dispatch Desk →
+            </Link>
+          </div>
+        </section>
+
+        {/* Frequently Asked Questions (with FAQPage Schema) */}
+        <PageFAQSection
+          title="Taxi Service in Ghaziabad FAQs"
+          subtitle="Clear answers about Urgent Taxis booking, fares, locality pickup coverage, airport drops, and outstation cab rules."
+          includeSchema={true}
+          faqs={[
+            {
+              question: 'How can I book a taxi service in Ghaziabad with Urgent Taxis?',
+              answer: 'You can book directly by calling our 24×7 helpline (+91 7310651940), messaging our WhatsApp desk (+91 8595066033), or selecting your locality page online. Share your pickup address, destination, and date to receive an instant fare quote and confirm with a 30% token.',
+            },
+            {
+              question: 'Do you offer doorstep cab pickup in Vasundhara, Indirapuram, and Raj Nagar Extension?',
+              answer: 'Yes. Urgent Taxis provides 24×7 doorstep pickups across Vasundhara, Indirapuram, Raj Nagar Extension, Crossing Republik, Vaishali, Kaushambi, Sahibabad, and Masuri in Ghaziabad as well as Noida, Greater Noida, and Delhi NCR.',
+            },
+            {
+              question: 'What is the starting fare for local and outstation cabs?',
+              answer: 'Outstation rates start from ₹9/km depending on vehicle type (Hatchback, Sedan, Ertiga, or Innova Crysta), and fixed-rate IGI Delhi Airport transfers start from ₹1,199. All tolls, state taxes, and parking are disclosed clearly before booking.',
+            },
+            {
+              question: 'Can I book a one-way outstation taxi from Ghaziabad or return from Haridwar to Ghaziabad?',
+              answer: 'Yes. We specialize in both one-way drop cabs and round-trip outstation bookings across popular routes including Haridwar, Rishikesh, Dehradun, Nainital, Haldwani, Agra, Jaipur, and Chandigarh—including return trips like Haridwar to Ghaziabad.',
+            },
+            {
+              question: 'Do you provide Delhi IGI Airport pickup and drop services?',
+              answer: 'Yes. Urgent Taxis runs punctual 24×7 transfers to and from IGI Airport Terminals T1, T2, and T3 as well as Hindon Airport, covering early-morning and late-night flights with verified commercial drivers.',
+            },
+            {
+              question: 'Which vehicles are available with Urgent Taxis?',
+              answer: 'Our 100% yellow-plate commercial fleet includes Hatchbacks (WagonR, Alto), Sedans (Dzire, Aura, Etios), SUVs (Ertiga, Rumion), Innova Crysta, and AC Tempo Travellers (9 to 26 seaters) for group and family travel.',
+            },
+            {
+              question: 'Are your taxis available late at night or for urgent bookings?',
+              answer: 'Yes, our Ghaziabad dispatch desk operates 24×7 including weekends and holidays. You can request immediate pickup or schedule your ride in advance for peace of mind.',
+            },
+            {
+              question: 'How does payment work when booking a cab with Urgent Taxis?',
+              answer: 'To confirm your reservation and assign a verified chauffeur, you pay a 30% advance booking token. The remaining 70% balance is paid directly to the driver at pickup or upon trip completion via cash or UPI.',
+            },
+          ]}
+        />
       </div>
     </div>
   );

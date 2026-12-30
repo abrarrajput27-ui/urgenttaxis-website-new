@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ModernDatePicker from '@/components/admin/ModernDatePicker';
 
 interface AccountsClientProps {
   bookings: any[];
@@ -193,18 +194,12 @@ export default function AccountsClient({ bookings, drivers, vendors }: AccountsC
           <option value="bank_transfer">Bank Transfer</option>
           <option value="card">Card</option>
         </select>
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => setFromDate(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-        />
-        <input
-          type="date"
-          value={toDate}
-          onChange={(e) => setToDate(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-        />
+        <div className="min-w-[150px]">
+          <ModernDatePicker value={fromDate} onChange={setFromDate} placeholder="From Date" />
+        </div>
+        <div className="min-w-[150px]">
+          <ModernDatePicker value={toDate} onChange={setToDate} placeholder="To Date" />
+        </div>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">

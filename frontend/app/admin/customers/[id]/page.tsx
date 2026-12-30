@@ -12,7 +12,7 @@ export default async function CustomerProfilePage({
   const { id } = await params;
   const { supabase, currentUser } = await getAdminPageContext();
 
-  const [custRes, commsRes] = await Promise.all([
+  const [custRes, commsRes, docsRes] = await Promise.all([
     supabase
       .from('customers')
       .select(
@@ -34,6 +34,11 @@ export default async function CustomerProfilePage({
       .eq('customer_id', id)
       .order('created_at', { ascending: false })
       .limit(20),
+    supabase
+      .from('customer_documents')
+      .select('id, document_type, file_url, is_verified, created_at')
+      .eq('customer_id', id)
+      .order('created_at', { ascending: false }),
   ]);
 
   if (custRes.error || !custRes.data) {
@@ -42,10 +47,16 @@ export default async function CustomerProfilePage({
 
   const customer = custRes.data;
   const bookings = customer.bookings || [];
+  const documents = docsRes.data || [];
   const allPayments = bookings.flatMap((b: any) => b.payments || []);
   const totalPaid = allPayments
     .filter((p: any) => p.status === 'success')
     .reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
+  const totalBilled = bookings.reduce((s: number, b: any) => {
+    const snap = Array.isArray(b.fare_snapshots) ? b.fare_snapshots[0] : b.fare_snapshots;
+    return s + Number(snap?.customer_payable || 0);
+  }, 0);
+  const outstandingBalance = Math.max(0, totalBilled - totalPaid);
 
   return (
     <AdminShell user={currentUser}>
@@ -60,7 +71,7 @@ export default async function CustomerProfilePage({
               {customer.phone} {customer.email ? `• ${customer.email}` : ''}
             </p>
           </div>
-          <div className="flex gap-4 text-right">
+          <div className="flex flex-wrap gap-4 text-right">
             <div>
               <p className="text-xs uppercase font-bold text-slate-400">Total Trips</p>
               <p className="text-2xl font-extrabold text-blue-700">{bookings.length}</p>
@@ -69,10 +80,16 @@ export default async function CustomerProfilePage({
               <p className="text-xs uppercase font-bold text-slate-400">Total Paid</p>
               <p className="text-2xl font-extrabold text-emerald-600">₹{totalPaid.toLocaleString('en-IN')}</p>
             </div>
+            <div>
+              <p className="text-xs uppercase font-bold text-slate-400">Outstanding</p>
+              <p className={`text-2xl font-extrabold ${outstandingBalance > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
+                ₹{outstandingBalance.toLocaleString('en-IN')}
+              </p>
+            </div>
           </div>
         </div>
 
-        <CustomerDetailClient customer={customer} notes={commsRes.data || []} />
+        <CustomerDetailClient customer={customer} notes={commsRes.data || []} documents={documents} />
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="p-4 border-b border-slate-200 font-bold text-slate-900">Booking & Payment History</div>
@@ -118,6 +135,7 @@ export default async function CustomerProfilePage({
             </table>
           </div>
         </div>
+
       </div>
     </AdminShell>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ModernDatePicker from '@/components/admin/ModernDatePicker';
 
 export default function BusinessOverviewClient() {
   const [preset, setPreset] = useState<'today' | '7d' | '30d' | 'month' | 'custom'>('30d');
@@ -102,24 +103,12 @@ export default function BusinessOverviewClient() {
             {p === 'month' ? 'This Month' : p}
           </button>
         ))}
-        <input
-          type="date"
-          value={fromDate}
-          onChange={(e) => {
-            setPreset('custom');
-            setFromDate(e.target.value);
-          }}
-          className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-        />
-        <input
-          type="date"
-          value={toDate}
-          onChange={(e) => {
-            setPreset('custom');
-            setToDate(e.target.value);
-          }}
-          className="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-        />
+        <div className="min-w-[145px]">
+          <ModernDatePicker value={fromDate} onChange={(val) => { setPreset('custom'); setFromDate(val); }} placeholder="From Date" />
+        </div>
+        <div className="min-w-[145px]">
+          <ModernDatePicker value={toDate} onChange={(val) => { setPreset('custom'); setToDate(val); }} placeholder="To Date" />
+        </div>
         <select
           value={branchId}
           onChange={(e) => setBranchId(e.target.value)}

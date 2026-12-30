@@ -115,11 +115,13 @@ export function formatDateTimeReadable(dateOrIso?: string | Date | null): string
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      timeZone: 'Asia/Kolkata',
     });
     const timePart = dt.toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: true,
+      timeZone: 'Asia/Kolkata',
     });
     return `${datePart} at ${timePart}`;
   } catch {

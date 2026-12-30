@@ -117,10 +117,14 @@ export function computeBookingProfitability(params: {
     const collectedAmount = paidByBooking.get(b.id) || 0;
 
     const isVendorOwned = Boolean(fleet?.vendor_id);
+    const bd = (snap?.breakdown_json || {}) as Record<string, any>;
     const vendorCost =
       assign?.vendor_commission_payout !== undefined && assign?.vendor_commission_payout !== null
         ? Number(assign.vendor_commission_payout)
-        : null;
+        : bd.vendor_amount !== undefined && bd.vendor_amount !== null
+          ? Number(bd.vendor_amount)
+          : null;
+    const rawAddlExp = Number(bd.additional_expenses ?? 0);
 
     // Prevent double-counting: if vendor-owned, driver allowance is only counted if explicitly set separately
     const rawDriverAllowance =
@@ -133,10 +137,27 @@ export function computeBookingProfitability(params: {
     const refundAmount = refundByBooking.get(b.id) || 0;
 
     const totalVerifiedCosts =
-      (vendorCost || 0) + (driverCost || 0) + exp.tollParking + exp.fuelOther + refundAmount;
+      (vendorCost || 0) + (driverCost || 0) + exp.tollParking + exp.fuelOther + rawAddlExp + refundAmount;
 
-    const estimatedProfit = customerFare !== null ? customerFare - totalVerifiedCosts : null;
-    const realizedContribution = collectedAmount - totalVerifiedCosts;
+    const fareExclGst = customerFare !== null ? Math.round((customerFare / 1.05) * 100) / 100 : null;
+    const isCancelledRow = b.status === 'cancelled' || b.status === 'not_served';
+    const cancelPen = isCancelledRow && String(bd.cancellation_penalty_status || 'active').toLowerCase() !== 'waived'
+      ? Math.max(0, Number(bd.cancellation_penalty || 0))
+      : 0;
+    const tripPen = Math.max(0, Number(bd.penalty_total || 0));
+    const hasAssignedCost = Boolean(assign) && ((vendorCost || 0) + (driverCost || 0) > 0);
+    const estimatedProfit = isCancelledRow
+      ? -cancelPen
+      : !hasAssignedCost
+        ? -tripPen
+        : fareExclGst !== null
+          ? Math.round((fareExclGst - totalVerifiedCosts - tripPen) * 100) / 100
+          : null;
+    const realizedContribution = isCancelledRow
+      ? -cancelPen
+      : !hasAssignedCost
+        ? -tripPen
+        : Math.round((collectedAmount - totalVerifiedCosts - tripPen) * 100) / 100;
     const pendingCustomerCollection = customerFare !== null ? Math.max(0, customerFare - collectedAmount) : 0;
 
     const vendorPaid = vendorPaidByBooking.get(b.id) || 0;

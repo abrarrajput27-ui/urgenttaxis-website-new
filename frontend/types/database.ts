@@ -1,4 +1,4 @@
-export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Electric' | 'Hybrid' | 'Other';
+export type FuelType = 'Petrol' | 'Diesel' | 'CNG' | 'Petrol+CNG' | 'Electric' | 'Hybrid' | 'Other';
 export type FleetStatus = 'available' | 'booked' | 'on_trip' | 'maintenance' | 'blocked' | 'inactive';
 export type DisplayMode = 'exact_vehicle' | 'vehicle_model' | 'model_or_similar' | 'category_or_similar';
 

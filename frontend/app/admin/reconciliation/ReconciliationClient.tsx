@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { adminPrompt } from '@/components/admin/AdminPromptHost';
 
 export default function ReconciliationClient() {
   const [items, setItems] = useState<any[]>([]);
@@ -35,7 +36,12 @@ export default function ReconciliationClient() {
   );
 
   const logReview = async (item: any) => {
-    const notes = window.prompt(`Enter audit review note for ${item.reference}:`);
+    const notes = await adminPrompt({
+      title: `Enter audit review note for ${item.reference}`,
+      placeholder: 'Audit review note',
+      required: true,
+      confirmText: 'Log Review',
+    });
     if (!notes || !notes.trim()) return;
     const res = await fetch('/api/admin/reconciliation', {
       method: 'POST',

@@ -40,7 +40,12 @@ export async function POST(req: NextRequest) {
   }
 
   const title = String(body.title || '').trim();
-  const reminderDatetime = body.reminder_datetime ? new Date(String(body.reminder_datetime)).toISOString() : '';
+  const rawRem = String(body.reminder_datetime || '').trim();
+  const remHasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawRem);
+  const remInput = rawRem && !remHasOffset && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(rawRem)
+    ? `${rawRem.slice(0, 16)}:00+05:30`
+    : rawRem;
+  const reminderDatetime = remInput ? new Date(remInput).toISOString() : '';
 
   if (!title || !reminderDatetime) {
     return NextResponse.json({ success: false, message: 'title and reminder_datetime are required' }, { status: 400 });

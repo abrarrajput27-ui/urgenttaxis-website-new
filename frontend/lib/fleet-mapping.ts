@@ -173,7 +173,7 @@ export function getVehicleProfile(categoryNameOrSlug?: string): VehicleProfile {
     models: 'Maruti Dzire 1.2 / Toyota Etios Platinum',
     seats: '4 Passengers',
     bags: '3 Bags (Spacious Boot)',
-    image: '/fleet-brand/dzire.webp',
+    image: '/fleet-brand/dzire-transparent.webp',
     tag: 'Most Popular Outstation Sedan',
     features: [
       'Dedicated Boot Space (350L+)',

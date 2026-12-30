@@ -5,6 +5,16 @@ import { BookingStatusMachine } from '@/lib/booking/status-machine';
 
 export async function POST(req: NextRequest) {
   try {
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_MOCK_PAYMENTS !== 'true') {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Direct unauthenticated payment confirmation is disabled in production. Please complete UPI payment via our official dispatch desk for verification.',
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { booking_reference, amount, payment_mode = 'upi', transaction_reference = 'SIMULATED' } = body;
 
@@ -35,11 +45,10 @@ export async function POST(req: NextRequest) {
       .eq('booking_reference', booking_reference)
       .single();
 
-    if (bookingError || !booking || !booking.fare_snapshots || booking.fare_snapshots.length === 0) {
+    const snapshot = Array.isArray(booking.fare_snapshots) ? booking.fare_snapshots[0] : booking.fare_snapshots;
+    if (bookingError || !booking || !snapshot) {
       return NextResponse.json({ success: false, message: 'Booking or authoritative fare not found' }, { status: 404 });
     }
-
-    const snapshot = booking.fare_snapshots[0];
 
     // 2. Fetch existing successful payments to calculate true remaining balance
     const { data: existingPayments } = await adminClient

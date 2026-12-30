@@ -1,15 +1,22 @@
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata, generateLocalBusinessSchema, SITE_CONFIG } from '@/lib/seo';
+import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FaUser, FaSuitcase, FaSnowflake, FaMusic, FaMapMarkerAlt, FaRoute } from 'react-icons/fa';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
+import PageFAQSection from '@/components/public/PageFAQSection';
 
-export const metadata = constructMetadata({
-  title: 'Our Taxi Fleet & Car Hire Options',
-  description: 'Explore our wide range of well-maintained vehicles including Sedans, Ertiga, Innova Crysta, Tempo Travellers, Urbania, and Luxury Buses in Delhi NCR.',
-  canonicalPath: '/fleet',
-});
+export const metadata = {
+  ...constructMetadata({
+    title: 'Taxi Fleet & Car Hire Options in Ghaziabad & Delhi NCR',
+    description: 'Explore AC Hatchbacks, Sedans, Ertiga, Innova Crysta, Tempo Travellers & Urbania for outstation, local & airport trips in Ghaziabad & Delhi NCR.',
+    canonicalPath: '/fleet',
+  }),
+  title: {
+    absolute: 'Taxi Fleet & Car Hire Options in Ghaziabad & Delhi NCR | Urgent Taxis',
+  },
+};
 
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
@@ -100,8 +107,21 @@ const VehicleCard = ({
 );
 
 export default function FleetPage() {
+  const localBusinessSchema = generateLocalBusinessSchema();
+  const breadcrumbItems = [
+    { label: 'Home', href: '/' },
+    { label: 'Our Fleet' },
+  ];
+
   return (
     <div className="min-h-screen bg-white pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessSchema) }}
+      />
+      <div className="bg-white border-b border-slate-100">
+        <PublicBreadcrumbs items={breadcrumbItems} />
+      </div>
       {/* 1. Hero Section */}
       <section className="relative text-white py-32 px-4 text-center overflow-hidden">
         {/* Background Image & Overlay */}
@@ -327,18 +347,51 @@ export default function FleetPage() {
           </div>
           <div>
             <h4 className="text-lg font-bold text-brand-blue mb-4 flex items-center gap-2">
-              <span className="text-brand-green">🚕</span> Top City Taxi Services
+              <span className="text-brand-green">🚕</span> Top City &amp; Service Pages
             </h4>
             <div className="grid grid-cols-2 gap-3 text-sm font-semibold text-slate-600">
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Innova</Link>
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Ertiga</Link>
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Dzire/Etios</Link>
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Tempo Traveller</Link>
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Urbania</Link>
-              <Link href="/fleet" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Luxury Bus</Link>
+              <Link href="/taxi-service/ghaziabad" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Ghaziabad Taxi</Link>
+              <Link href="/taxi-service/noida" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Noida Taxi</Link>
+              <Link href="/taxi-service/indirapuram" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Indirapuram Taxi</Link>
+              <Link href="/tempo-traveller" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Tempo Traveller</Link>
+              <Link href="/airport-transfers" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Airport Transfers</Link>
+              <Link href="/local-rentals" className="hover:text-brand-green p-3 border border-slate-100 rounded-lg hover:border-brand-green hover:bg-brand-green/5 transition-all text-center">Local Rentals</Link>
             </div>
           </div>
         </section>
+
+        <PageFAQSection
+          title="Urgent Taxis Fleet FAQs"
+          subtitle="Clear answers about vehicle categories, commercial permits, AC policy in hills, and booking confirmation."
+          twoColumnLayout={true}
+          includeSchema={true}
+          faqs={[
+            {
+              question: 'Are all Urgent Taxis vehicles commercial yellow-plate cabs?',
+              answer: 'Yes. Every vehicle in our fleet operates on commercial yellow-plate permits with active AC, regular servicing, and experienced drivers.',
+            },
+            {
+              question: 'Which car is best for a family outstation trip to Nainital or Haridwar?',
+              answer: 'Sedans (Dzire/Etios) are great for 2–4 passengers, Ertiga SUVs for 5–6 passengers with luggage, and Toyota Innova Crysta for premium hill comfort.',
+            },
+            {
+              question: 'Do you offer Tempo Travellers and Urbania for group travel?',
+              answer: 'Yes. We provide 9 to 26 seater AC Tempo Travellers and Force Urbania options for weddings, Char Dham Yatra, and group tours.',
+            },
+            {
+              question: 'Why is AC sometimes turned off on steep hill climbs?',
+              answer: 'On steep uphill mountain stretches, drivers may temporarily turn off AC to maintain optimal engine power and passenger safety.',
+            },
+            {
+              question: 'What is the daily minimum km for outstation round-trip rentals?',
+              answer: 'Round-trip outstation bookings carry a standard 250 km per day minimum distance, plus driver allowance and actual tolls/taxes.',
+            },
+            {
+              question: 'How can I confirm my preferred vehicle category?',
+              answer: 'Call +91 7310651940 or WhatsApp +91 8595066033 to check live availability and lock your cab with a 30% booking token.',
+            },
+          ]}
+        />
 
       </div>
     </div>

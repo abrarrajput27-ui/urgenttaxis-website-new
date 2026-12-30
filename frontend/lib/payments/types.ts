@@ -1,8 +1,39 @@
 export type PaymentMode =
   | 'manual_upi_test'
   | 'youpi_test'
+  | 'youpi_gateway'
   | 'mock_simulator'
   | 'gateway_adapter';
+
+export type ReconciliationStatus =
+  | 'pending'
+  | 'observed_only'
+  | 'manual_review'
+  | 'under_investigation'
+  | 'reconciled'
+  | 'rejected'
+  | 'refunded';
+
+export interface GatewayAttemptSummary {
+  id: string;
+  bookingReference: string;
+  customerName?: string;
+  customerPhone?: string;
+  gatewayPaymentId: string;
+  paymentType: string;
+  paymentMethod: string;
+  expectedAmountPaise: number;
+  receivedAmountPaise: number;
+  utrNumber?: string | null;
+  gatewayStatus: string;
+  reconciliationStatus: ReconciliationStatus;
+  verificationSource?: string;
+  verificationNotes?: string | null;
+  refundStatus?: string;
+  disputeStatus?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
 
 export type PaymentTestStatus =
   | 'pending'

@@ -231,7 +231,7 @@ export default function DriverPortalClient({ initialDriver }: { initialDriver: D
                             Call Customer
                           </a>
                           <a
-                            href={`https://wa.me/${waDigits}?text=${encodeURIComponent(
+                            href={`https://api.whatsapp.com/send?phone=${waDigits}&text=${encodeURIComponent(
                               `Hello ${t.customerName}, I am your Urgent Taxis driver for booking ${t.bookingReference}.`
                             )}`}
                             target="_blank"

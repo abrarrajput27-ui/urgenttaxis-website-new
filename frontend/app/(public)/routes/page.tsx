@@ -1,80 +1,55 @@
-import { getPublicSupabaseClient } from '@/lib/supabase/static-public';
-import { constructMetadata, SITE_CONFIG } from '@/lib/seo';
+import { constructMetadata } from '@/lib/seo';
 import PublicBreadcrumbs from '@/components/public/Breadcrumbs';
 import Link from 'next/link';
-import masterRoutesData from '@/lib/data/processed-master-routes.json';
 import verifiedRoutesData from '@/lib/data/verified-routes.json';
-import { resolveOneWayFare } from '@/lib/pricing';
+import { resolveOneWayFare, setActiveCentralConfig } from '@/lib/pricing';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
 import { getLocationState } from '@/lib/location-authority';
 import RoutesTabWidget from '@/components/public/RoutesTabWidget';
 import DirectBookingComparison from '@/components/public/DirectBookingComparison';
+import PageFAQSection from '@/components/public/PageFAQSection';
 
-export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
+export const revalidate = 300; // 5m ISR cache (prevents CF Error 1102; live fare hydrates via CentralFareHydrator)
 
-export const metadata = constructMetadata({
-  title: 'Outstation Taxi Routes & Intercity Cabs Directory',
-  description: 'Explore verified outstation cab routes from Delhi NCR to Agra, Haridwar, Jaipur, Dehradun, Haldwani, Nainital, and popular North India destinations with transparent pricing.',
-  canonicalPath: '/routes',
-});
-
-function generateSlug(originName: string, destName: string): string {
-  return `${originName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-to-${destName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-taxi`;
-}
+export const metadata = {
+  ...constructMetadata({
+    title: 'One-Way & Outstation Taxi Routes – Delhi NCR',
+    description: 'Book one-way & round-trip outstation taxis from Ghaziabad, Noida & Delhi NCR to Haridwar, Nainital, Dehradun, Agra & Jaipur. Fixed fares, 24/7 cabs.',
+    canonicalPath: '/routes',
+  }),
+  title: {
+    absolute: 'One-Way & Outstation Taxi Routes – Delhi NCR | Urgent Taxis',
+  },
+};
 
 export default async function RoutesDirectoryPage() {
-  const supabase = getPublicSupabaseClient();
-
-  const { data: dbRoutes } = await supabase
-    .from('routes')
-    .select('*, origin:locations!routes_origin_location_id_fkey(*), destination:locations!routes_destination_location_id_fkey(*)')
-    .eq('is_active', true)
-    .order('created_at', { ascending: false });
-
-  // Consolidate DB routes and 502 master routes into one unified unique list
-  const routeMap = new Map();
-
-  // Add DB routes first
-  if (dbRoutes) {
-    dbRoutes.forEach((r) => {
-      const originName = r.origin?.name || 'Origin';
-      const destName = r.destination?.name || 'Destination';
-      const slug = generateSlug(originName, destName);
-      routeMap.set(slug, {
-        id: r.id,
-        slug,
-        originName,
-        destName,
-        distanceKm: r.estimated_distance_km,
-        durationText: r.estimated_duration_minutes ? `${Math.floor(r.estimated_duration_minutes / 60)} hrs ${r.estimated_duration_minutes % 60} mins` : 'Flexible',
-        sedanFare: 'From ₹11/KM',
-      });
-    });
-  }
-
-  // Add master routes from legacy consolidation
-  masterRoutesData.forEach((mr) => {
-    if (!routeMap.has(mr.slug)) {
-      routeMap.set(mr.slug, {
-        id: mr.id,
-        slug: mr.slug,
-        originName: mr.originName,
-        destName: mr.destName,
-        distanceKm: mr.estimated_distance_km,
-        durationText: mr.durationText,
-        sedanFare: `Starting ₹${mr.sedanFare}`,
-      });
-    }
-  });
-
-  const allRoutes = Array.from(routeMap.values());
+  const fareState = await loadCentralFareState();
+  setActiveCentralConfig(fareState.activeConfig);
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Outstation Routes' },
   ];
 
+  const routesSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'One Way Cab & Outstation Taxi Service from Delhi NCR',
+    provider: {
+      '@type': 'LocalBusiness',
+      name: 'Urgent Taxis',
+      url: 'https://urgenttaxis.com',
+    },
+    areaServed: ['Delhi NCR', 'Ghaziabad', 'Noida', 'North India'],
+    url: 'https://urgenttaxis.com/routes',
+  };
+
   return (
     <div className="pb-16 bg-slate-50 text-slate-900 min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(routesSchema) }}
+      />
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
       </div>
@@ -89,7 +64,7 @@ export default async function RoutesDirectoryPage() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight drop-shadow-sm">
-            Outstation Taxi <span className="text-brand-green">Routes Directory</span>
+            One-Way &amp; Outstation <span className="text-brand-green">Taxi Routes from Delhi NCR</span>
           </h1>
 
           <p className="text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed font-medium">
@@ -137,6 +112,7 @@ export default async function RoutesDirectoryPage() {
               { name: 'Ghaziabad to Jim Corbett Taxi', slug: 'ghaziabad-to-jim-corbett-taxi', origin: 'Ghaziabad', dest: 'Jim Corbett' },
               { name: 'Ghaziabad to Mussoorie Taxi', slug: 'ghaziabad-to-mussoorie-taxi', origin: 'Ghaziabad', dest: 'Mussoorie' },
               { name: 'Ghaziabad to Kainchi Dham Taxi', slug: 'ghaziabad-to-kainchi-dham-taxi', origin: 'Ghaziabad', dest: 'Kainchi Dham' },
+              { name: 'Haridwar to Ghaziabad Taxi', slug: 'haridwar-to-ghaziabad-taxi', origin: 'Haridwar', dest: 'Ghaziabad' },
               { name: 'Ghaziabad to Jaipur Taxi', slug: 'ghaziabad-to-jaipur-taxi', origin: 'Ghaziabad', dest: 'Jaipur' },
               { name: 'Ghaziabad to Agra Taxi', slug: 'ghaziabad-to-agra-taxi', origin: 'Ghaziabad', dest: 'Agra' },
               { name: 'Ghaziabad to Mathura Taxi', slug: 'ghaziabad-to-mathura-taxi', origin: 'Ghaziabad', dest: 'Mathura' },
@@ -236,6 +212,42 @@ export default async function RoutesDirectoryPage() {
 
       {/* Direct Booking Comparison Section */}
       <DirectBookingComparison />
+
+      {/* Outstation Routes FAQs with FAQPage Schema */}
+      <section className="py-10 sm:py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <PageFAQSection
+          title="Outstation & One-Way Taxi FAQs"
+          subtitle="Quick answers on one-way billing, round-trip minimum distance, toll charges, vehicle options, and instant cab booking."
+          twoColumnLayout={true}
+          includeSchema={true}
+          faqs={[
+            {
+              question: 'Do I have to pay return fare for a one-way outstation taxi?',
+              answer: 'No. On Urgent Taxis one-way drop routes across Uttarakhand, UP, Rajasthan, Himachal, and Punjab, you pay only for the one-way journey with zero return fare.',
+            },
+            {
+              question: 'How is a round-trip outstation cab fare calculated?',
+              answer: 'Round-trip bookings follow a standard 250 km/day minimum distance guarantee with transparent per-km pricing for Hatchback, Sedan, Ertiga, and Innova Crysta vehicles.',
+            },
+            {
+              question: 'Can I book a taxi from Ghaziabad, Noida, or Indirapuram to Haridwar or Nainital?',
+              answer: 'Yes. We provide 24×7 doorstep pickups from Ghaziabad, Indirapuram, Vasundhara, Raj Nagar Extension, Crossings Republik, Noida, and Delhi NCR to Haridwar, Rishikesh, Dehradun, Nainital, Agra, and Jaipur.',
+            },
+            {
+              question: 'Are tolls, state taxes, and parking included in the base fare?',
+              answer: 'Base fares cover fuel and driver allowance for the included distance. Highway tolls, state entry taxes, and parking are disclosed clearly during booking confirmation.',
+            },
+            {
+              question: 'Which vehicles are available for long-distance outstation routes?',
+              answer: 'Choose from verified yellow-plate AC Hatchbacks (WagonR, Alto), Sedans (Dzire, Aura, Etios), Ertiga SUVs, Toyota Innova Crysta, and 9–26 seater Tempo Travellers.',
+            },
+            {
+              question: 'How do I confirm my outstation cab booking?',
+              answer: 'Call +91 7310651940, message WhatsApp +91 8595066033, or book online with a 30% advance token. Pay the remaining 70% balance directly to the driver.',
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 }

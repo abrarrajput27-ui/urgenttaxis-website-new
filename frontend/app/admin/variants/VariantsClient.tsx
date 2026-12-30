@@ -375,6 +375,7 @@ export default function VariantsClient({ initialVariants, models }: VariantsClie
                     className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600"
                   >
                     <option value="CNG">CNG</option>
+                    <option value="Petrol+CNG">Petrol+CNG</option>
                     <option value="Diesel">Diesel</option>
                     <option value="Petrol">Petrol</option>
                     <option value="Electric">Electric</option>

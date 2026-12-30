@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ModernDateTimePicker from '@/components/admin/ModernDateTimePicker';
 
 interface CategoryOption {
   id: string;
@@ -25,8 +26,9 @@ interface WebsiteFareCalculatorProps {
 const SERVICE_TABS = [
   { key: 'one_way', label: 'One Way' },
   { key: 'round_trip', label: 'Round Trip' },
-  { key: 'local_rental', label: 'Local Rental' },
   { key: 'airport_transfer', label: 'Airport Transfer' },
+  { key: 'railway_transfer', label: 'Railway Transfer' },
+  { key: 'local_rental', label: 'Local Rental' },
 ] as const;
 
 export default function WebsiteFareCalculator({
@@ -38,7 +40,13 @@ export default function WebsiteFareCalculator({
   onApplyFare,
 }: WebsiteFareCalculatorProps) {
   const mapTripType = (t: string) =>
-    t === 'local' ? 'local_rental' : t === 'airport' ? 'airport_transfer' : t || 'one_way';
+    t === 'local'
+      ? 'local_rental'
+      : t === 'airport'
+      ? 'airport_transfer'
+      : t === 'railway'
+      ? 'railway_transfer'
+      : t || 'one_way';
 
   const [serviceType, setServiceType] = useState<string>(mapTripType(defaultTripType));
   const [categoryId, setCategoryId] = useState<string>(defaultCategoryId || categories[0]?.id || '');
@@ -59,12 +67,13 @@ export default function WebsiteFareCalculator({
     setErrorMsg(null);
     setResult(null);
     try {
+      const selectedCatName = categories.find((c) => c.id === categoryId)?.name || categoryId;
       const res = await fetch('/api/public/calculate-fare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           serviceType,
-          categoryId,
+          categoryId: selectedCatName,
           origin: origin.trim(),
           destination: destination.trim(),
           pickupAddress: origin.trim(),
@@ -89,7 +98,9 @@ export default function WebsiteFareCalculator({
     }
   };
 
-  const gstAmount = result ? Math.round((Number(result.customerPayable || 0) * 0.05) / 1.05) : 0;
+  const gstAmount = result
+    ? (result.taxBreakdown?.gstAmount ?? Math.round((Number(result.customerPayable || 0) * 0.05) / 1.05))
+    : 0;
 
   return (
     <div className="bg-white border border-blue-200 rounded-2xl overflow-hidden shadow-sm">
@@ -116,7 +127,7 @@ export default function WebsiteFareCalculator({
         </div>
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="p-3.5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
           <div>
             <label className="block font-bold text-slate-600 mb-1">Vehicle Category</label>
@@ -194,13 +205,14 @@ export default function WebsiteFareCalculator({
               />
             </div>
           ) : (
-            <div>
-              <label className="block font-bold text-slate-600 mb-1">Pickup Date/Time</label>
-              <input
-                type="datetime-local"
-                value={pickupDateTime}
-                onChange={(e) => setPickupDateTime(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg px-2 py-2"
+            <div className="sm:col-span-2">
+              <ModernDateTimePicker
+                date={pickupDateTime ? pickupDateTime.slice(0, 10) : ''}
+                time={pickupDateTime && pickupDateTime.includes('T') ? pickupDateTime.slice(11, 16) : '09:00'}
+                onDateChange={(d) => setPickupDateTime(`${d}T${pickupDateTime && pickupDateTime.includes('T') ? pickupDateTime.slice(11, 16) : '09:00'}`)}
+                onTimeChange={(t) => setPickupDateTime(`${pickupDateTime ? pickupDateTime.slice(0, 10) : new Date().toISOString().slice(0, 10)}T${t}`)}
+                dateLabel="Pickup Date"
+                timeLabel="Time"
               />
             </div>
           )}
@@ -223,7 +235,7 @@ export default function WebsiteFareCalculator({
         )}
 
         {result && (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
                 <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold uppercase text-[10px]">

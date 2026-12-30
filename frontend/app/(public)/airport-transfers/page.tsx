@@ -13,14 +13,20 @@ import VehicleImage from '@/components/public/VehicleImage';
 import Link from 'next/link';
 import PageFAQSection from '@/components/public/PageFAQSection';
 import { generateWhatsAppLink } from '@/lib/whatsapp';
+import { AIRPORT_ROUTES_DATA } from '@/lib/data/airport-routes-data';
 
 export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
 
-export const metadata = constructMetadata({
-  title: 'Airport Taxi Transfers - IGI Delhi Airport Cabs',
-  description: 'Book reliable airport taxi transfers to and from IGI Airport Delhi (Terminal 3 / Terminal 1) and Noida International Airport with doorstep pickup and fixed zone rates.',
-  canonicalPath: '/airport-transfers',
-});
+export const metadata = {
+  ...constructMetadata({
+    title: 'Delhi IGI Airport Taxi Transfers – Ghaziabad & Noida',
+    description: 'Book 24/7 Delhi IGI Airport (T1, T2, T3) & Noida Airport taxi transfers from Ghaziabad, Indirapuram & Noida. Fixed fares & flight tracking. Book now!',
+    canonicalPath: '/airport-transfers',
+  }),
+  title: {
+    absolute: 'Delhi IGI Airport Taxi Transfers – Ghaziabad & Noida | Urgent Taxis',
+  },
+};
 
 export default async function AirportTransfersPage() {
   let categories = FALLBACK_CATEGORIES;
@@ -72,21 +78,42 @@ export default async function AirportTransfersPage() {
   const visibleFaqs = [
     {
       question: 'How do airport transfer pickups work at IGI Airport Delhi?',
-      answer: 'Our driver tracks your flight status and coordinates arrival pickup at IGI Airport Terminal 3 or Terminal 1. Doorstep drop service is provided directly to your destination.',
+      answer: 'Our driver tracks your flight status and coordinates arrival pickup at IGI Airport Terminal 1, Terminal 2, or Terminal 3. Doorstep drop service is provided directly to your destination in Ghaziabad, Noida, or Delhi NCR.',
     },
     {
       question: 'Are airport entry fees and toll charges included in the fare?',
-      answer: 'Airport entry fees, parking charges, and toll taxes are excluded from the base transfer fare and are payable at actuals, unless explicitly specified as included in your quotation DTO.',
+      answer: 'Applicable highway tolls and state/border taxes are itemized clearly in your quotation; airport terminal parking charges, if any, are payable at actuals unless specified.',
     },
     {
       question: 'What happens if my flight is delayed?',
       answer: 'Since flight details are shared prior to travel, our dispatch team monitors flight delays to adjust chauffeur arrival timing accordingly.',
     },
+    {
+      question: 'How early should I leave Ghaziabad, Indirapuram, or Noida for IGI Airport?',
+      answer: 'From Indirapuram, Vaishali, or Kaushambi allow 50–65 minutes for Terminal 3; from central Ghaziabad, Vasundhara, or Raj Nagar Extension allow 60–75 minutes; and from Noida allow 55–80 minutes depending on peak traffic.',
+    },
+    {
+      question: 'Are 24/7 early-morning and late-night airport cabs available?',
+      answer: 'Yes. Urgent Taxis operates 24×7 including 2 AM–5 AM flight departures and arrivals across Ghaziabad, Indirapuram, Noida, Greater Noida, and Delhi NCR with verified commercial chauffeurs.',
+    },
+    {
+      question: 'How do I confirm my airport taxi booking and pay?',
+      answer: 'Confirm your ride via call (+91 7310651940), WhatsApp (+91 8595066033), or online with a 30% booking token. Pay the remaining 70% balance to the driver via cash or UPI.',
+    },
   ];
 
 
+  const pageSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: 'Delhi IGI Airport Taxi & Transfer Service | Urgent Taxis',
+    provider: { '@type': 'LocalBusiness', name: 'Urgent Taxis', url: 'https://urgenttaxis.com' },
+    url: 'https://urgenttaxis.com/airport-transfers',
+  };
+
   return (
     <div className="pb-16 bg-slate-50 min-h-screen text-slate-900">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }} />
       {/* 1. Breadcrumbs */}
       <div className="bg-white border-b border-slate-100">
         <PublicBreadcrumbs items={breadcrumbItems} />
@@ -99,7 +126,7 @@ export default async function AirportTransfersPage() {
           Punctual Airport & Railway Cabs
         </span>
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-brand-blue tracking-tight leading-tight">
-          Airport Taxi Transfers
+          Delhi IGI Airport Taxi Transfers – Ghaziabad, Noida &amp; NCR
         </h1>
         <p className="text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed font-medium">
           Reliable pickup and drop services for IGI Airport Delhi (T3/T1) and Noida International Airport with guaranteed clean vehicles and transparent zone pricing.
@@ -200,7 +227,44 @@ export default async function AirportTransfersPage() {
       </section>
 
       {/* Popular Airport Outstation Routes */}
-      <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-100">
+      <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-100 space-y-8">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
+          <h2 className="text-xl sm:text-2xl font-black text-brand-blue flex items-center gap-2">
+            <span>🚕</span> City ↔ Delhi IGI Airport Transfer Pages
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            Dedicated doorstep pickup &amp; drop guides with fixed fares, recommended routes, and timing estimates:
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+            {Object.values(AIRPORT_ROUTES_DATA).map((ar) => (
+              <Link
+                key={ar.slug}
+                href={`/airport-transfers/${ar.slug}`}
+                className="p-3.5 rounded-xl border border-slate-200 hover:border-brand-green bg-slate-50 hover:bg-emerald-50/40 transition-all group flex items-center justify-between gap-2"
+              >
+                <span className="font-bold text-slate-800 group-hover:text-brand-blue text-xs sm:text-sm">
+                  {ar.title.replace(/\s*\(IGI[^)]*\)/i, '').replace(/\s*—.*$/, '')}
+                </span>
+                <span className="text-xs font-bold text-brand-green shrink-0">→</span>
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2.5 pt-2 text-xs font-semibold">
+            <Link href="/taxi-service" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Ghaziabad Taxi Service →
+            </Link>
+            <Link href="/taxi-service/indirapuram" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Indirapuram Taxi Service →
+            </Link>
+            <Link href="/taxi-service/vasundhara" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Vasundhara Taxi Service →
+            </Link>
+            <Link href="/routes" className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-brand-blue border border-slate-200 transition-colors">
+              Outstation Routes →
+            </Link>
+          </div>
+        </div>
+
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
           <h2 className="text-xl sm:text-2xl font-black text-brand-blue flex items-center gap-2">
             <span>✈️</span> Direct Airport Outstation Taxi Corridors

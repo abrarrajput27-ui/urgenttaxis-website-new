@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AdminShell from '@/components/admin/AdminShell';
+import ModernDateFilterInput from '@/components/admin/ModernDateFilterInput';
 import VisitorIntelligenceNav from '@/components/admin/VisitorIntelligenceNav';
 import { getAdminPageContext } from '@/lib/auth/admin-page';
 
@@ -59,18 +60,8 @@ export default async function VisitorSessionsPage({
             <option value="payment_completed">Payment Completed</option>
             <option value="booking_completed">Booking Completed</option>
           </select>
-          <input
-            type="date"
-            name="from"
-            defaultValue={fromDate}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-800"
-          />
-          <input
-            type="date"
-            name="to"
-            defaultValue={toDate}
-            className="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-slate-800"
-          />
+          <ModernDateFilterInput name="from" defaultValue={fromDate} placeholder="From Date" />
+          <ModernDateFilterInput name="to" defaultValue={toDate} placeholder="To Date" />
           <button type="submit" className="px-4 py-2 rounded-xl bg-[#1e1b4b] hover:bg-[#312e81] text-white text-xs font-bold">
             Filter
           </button>

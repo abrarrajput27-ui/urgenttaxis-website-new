@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import AdminShell from '@/components/admin/AdminShell';
 import { getAdminPageContext } from '@/lib/auth/admin-page';
+import DriverDocumentsClient from './DriverDocumentsClient';
 
 export default async function DriverProfilePage({
   params,
@@ -36,6 +37,19 @@ export default async function DriverProfilePage({
   const vendor = Array.isArray(d.vendors) ? d.vendors[0] : d.vendors;
   const assignments = d.fleet_assignments || [];
   const payouts = payoutsRes.data || [];
+  const totalAllowance = assignments.reduce((s: number, a: any) => s + Number(a.driver_allowance_payout || 0), 0);
+  const totalPayouts = payouts.reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
+  const outstandingBalance = Math.max(0, totalAllowance - totalPayouts);
+  const normalizedPhone = String(d.phone || '').replace(/\D/g, '').slice(-10);
+  const warningsRes = normalizedPhone
+    ? await supabase
+        .from('crm_driver_warnings')
+        .select('id, booking_ref, trip_date, reason, penalty_amount, severity')
+        .eq('normalized_phone', normalizedPhone)
+        .order('trip_date', { ascending: false })
+        .limit(10)
+    : { data: [] as any[] };
+  const warnings = warningsRes.data || [];
 
   return (
     <AdminShell user={currentUser}>
@@ -59,22 +73,40 @@ export default async function DriverProfilePage({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <DriverDocumentsClient initialDocs={docsRes.data || []} />
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="bg-white border border-slate-200 p-5 rounded-xl">
             <p className="text-xs font-bold uppercase text-slate-500">Assigned Trips</p>
             <p className="text-3xl font-extrabold text-blue-700 mt-1">{assignments.length}</p>
           </div>
           <div className="bg-white border border-slate-200 p-5 rounded-xl">
-            <p className="text-xs font-bold uppercase text-slate-500">Documents</p>
-            <p className="text-3xl font-extrabold text-slate-900 mt-1">{docsRes.data?.length || 0}</p>
+            <p className="text-xs font-bold uppercase text-slate-500">Total Allowance</p>
+            <p className="text-3xl font-extrabold text-slate-900 mt-1">₹{totalAllowance.toLocaleString('en-IN')}</p>
           </div>
           <div className="bg-white border border-slate-200 p-5 rounded-xl">
             <p className="text-xs font-bold uppercase text-slate-500">Recorded Payouts</p>
-            <p className="text-3xl font-extrabold text-emerald-600 mt-1">
-              ₹{payouts.reduce((s: number, p: any) => s + Number(p.amount || 0), 0).toLocaleString('en-IN')}
+            <p className="text-3xl font-extrabold text-emerald-600 mt-1">₹{totalPayouts.toLocaleString('en-IN')}</p>
+          </div>
+          <div className="bg-white border border-slate-200 p-5 rounded-xl">
+            <p className="text-xs font-bold uppercase text-slate-500">Outstanding Ledger</p>
+            <p className={`text-3xl font-extrabold mt-1 ${outstandingBalance > 0 ? 'text-amber-600' : 'text-slate-600'}`}>
+              ₹{outstandingBalance.toLocaleString('en-IN')}
             </p>
           </div>
         </div>
+
+        {warnings.length > 0 && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
+            <h2 className="text-sm font-extrabold text-rose-900">Driver Risk Warnings &amp; Penalties ({warnings.length})</h2>
+            {warnings.map((w: any) => (
+              <div key={w.id} className="text-xs text-rose-800 flex flex-wrap justify-between gap-2 bg-white/80 rounded-lg px-3 py-2 border border-rose-100">
+                <span><strong>{w.reason}</strong> ({w.booking_ref || 'N/A'})</span>
+                <span className="font-mono">{w.trip_date} &bull; Penalty ₹{Number(w.penalty_amount || 0).toLocaleString('en-IN')}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="p-4 border-b border-slate-200 font-bold text-slate-900">Trip History</div>

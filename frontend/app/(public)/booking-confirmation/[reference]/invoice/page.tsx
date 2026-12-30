@@ -15,8 +15,24 @@ export const metadata = {
   description: 'Download or print your official Urgent Taxis booking invoice and payment receipt.',
 };
 
-export default async function BookingInvoicePage({ params }: { params: Promise<{ reference: string }> }) {
+export default async function BookingInvoicePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ reference: string }>;
+  searchParams?: Promise<{ mode?: string }>;
+}) {
   const { reference } = await params;
+  const sp = searchParams ? await searchParams : {};
+  const rawMode = String(sp?.mode || '').toLowerCase();
+  const docMode: 'quotation' | 'confirmation' | 'final' | 'auto' =
+    rawMode === 'quotation'
+      ? 'quotation'
+      : rawMode === 'confirmation'
+        ? 'confirmation'
+        : rawMode === 'final'
+          ? 'final'
+          : 'auto';
   const cleanRef = reference?.trim();
 
   // SEC-02: Rate limiting check to protect against reference probing
@@ -103,6 +119,19 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
           payment_mode,
           transaction_reference,
           created_at
+        ),
+        fleet_assignments (
+          drivers (
+            full_name,
+            phone
+          ),
+          actual_fleet:fleet_id (
+            registration_number
+          )
+        ),
+        invoices (
+          invoice_number,
+          issued_at
         )
       `)
       .eq('booking_reference', cleanRef)
@@ -141,18 +170,36 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
   const tokenAmount = snapshot.token_amount || 0;
   const balanceAmount = snapshot.balance_amount || 0;
 
-  // Exact GST (5%) itemized calculation
-  // Base fare is inclusive of 5% GST (Ministry of Finance passenger road transport rate)
-  const gstAmount = Math.round((baseVehicleFare * 0.05) / 1.05);
-  const taxableBaseFare = baseVehicleFare - gstAmount;
+  // Authoritative Demand Surge & Tax Breakdown from immutable snapshot
+  const demandSurge = breakdown.demandSurge || null;
+  const taxBreakdown = breakdown.taxBreakdown || null;
+  const surgeAmount = Number(demandSurge?.surgeAmount || 0);
+  const surgePercent = Number(demandSurge?.adjustmentPercent || 0);
+  const preSurgeBaseFare = demandSurge?.originalBaseFare ?? Math.max(0, baseVehicleFare - surgeAmount);
+  const surgeLabel = demandSurge?.matchedFestivalName
+    ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})`
+    : (demandSurge?.tierLabel || '');
+  const surgeConditionText = demandSurge
+    ? `${demandSurge.weekdayName || ''} (${demandSurge.travelDateIST || ''}) • ${String(demandSurge.journeyDirection || '').replace(/_/g, ' ')}`
+    : '';
+
+  // Exact GST (5%) itemized calculation aligned with checkout & /api/public/book
+  const gstAmount = taxBreakdown?.gstAmount ?? breakdown.gstAmount ?? Math.round((baseVehicleFare * 0.05) / 1.05);
+  const taxableBaseFare = taxBreakdown?.gstAmount != null ? preSurgeBaseFare : Math.max(0, baseVehicleFare - gstAmount);
   const cgstAmount = Math.round(gstAmount / 2);
   const sgstAmount = gstAmount - cgstAmount;
 
-  // Payments Ledger
+  // Payments Ledger — strictly derived from actual verified transactions
   const successfulPayments = booking.payments?.filter((p: any) => p.status === 'success') || [];
   const totalPaid = successfulPayments.reduce((sum: number, p: any) => sum + Number(p.amount), 0);
-  const scheduledBalance = balanceAmount || Math.max(0, customerPayable - tokenAmount);
-  const remainingBalance = totalPaid > 0 ? Math.max(0, customerPayable - totalPaid) : scheduledBalance;
+  const requiredTokenAmount = Math.round(customerPayable * 0.3);
+  const remainingBalance = Math.max(0, customerPayable - totalPaid);
+  const derivedPaymentStatus: 'PAID' | 'PARTIALLY PAID' | 'UNPAID' =
+    customerPayable > 0 && remainingBalance <= 0
+      ? 'PAID'
+      : totalPaid > 0
+        ? 'PARTIALLY PAID'
+        : 'UNPAID';
 
   // Dynamic trip-type detection
   const rawTripType = String(booking.trip_type || booking.service_type || 'one_way').toLowerCase();
@@ -214,13 +261,15 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
         'Extra local stops or route extensions outside booked corridor',
       ];
 
-  // Dynamic Terms & Conditions based on trip type
+  // Dynamic Terms & Conditions based on trip type (MMT-style clear policy)
   const tripTerms = isOneWay
     ? [
-        { title: 'Doorstep Pickup & Direct Drop', desc: 'Chauffeur arrives at your exact scheduled address. Covers direct highway transit to destination with reasonable refreshment halts.' },
-        { title: 'Tolls & State Permits Covered', desc: 'All standard electronic FASTag toll plaza taxes and inter-state passenger vehicle entry permits are prepaid and included.' },
-        { title: '100% Refundable Token', desc: 'Advance token payment is 100% refundable if cancellation is notified 24 hours prior to scheduled departure.' },
-        { title: 'Hill Route AC Protocol', desc: 'Air conditioning may be switched off temporarily on steep mountain hairpin inclines to ensure engine power and maximum road safety.' },
+        { title: 'One Pickup & One Drop', desc: 'Valid for one direct doorstep pickup and one drop location only. Extra pickup/drop points or off-route detours will be charged extra.' },
+        { title: 'Tolls & State Permits Covered', desc: 'All standard electronic FASTag highway tolls and inter-state commercial border entry permits are prepaid and included.' },
+        { title: 'Extra KM & Waiting Charges', desc: 'Extra distance beyond booked route charged per km as per vehicle class. First 30 mins waiting free; thereafter ₹150/hr.' },
+        { title: 'Driver Allowance & AC Protocol', desc: 'Driver food and daily allowance included. AC may be switched off temporarily on steep hill hairpin climbs for engine safety.' },
+        { title: 'Parking & Airport Entry', desc: 'Airport, railway station, hotel, or monument parking charges are payable directly by the passenger at actuals.' },
+        { title: '100% Refundable Token', desc: 'Advance token payment is 100% refundable if cancellation is notified at least 24 hours prior to scheduled pickup time.' },
       ]
     : isRoundTrip
     ? [
@@ -242,18 +291,112 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
         { title: '100% Refundable Token', desc: 'Token is 100% refundable if cancelled at least 24 hours before scheduled airport transfer.' },
       ];
 
-  // Document Classification (Works for both initial reservation & trip-end completion)
-  const isFullyPaid = booking.payment_status === 'paid' || remainingBalance === 0;
+  // Document Classification — STRICT RULE: Never show PAID when any balance remains due!
+  const isFullyPaid = customerPayable > 0 && remainingBalance <= 0;
+  const isPartiallyPaid = !isFullyPaid && totalPaid > 0;
   const isTripCompleted = booking.status === 'completed';
+  const isPaidAtTripEnd = String(booking.payment_status || '').toLowerCase() === 'paid' || isTripCompleted;
   const vehicleProfile = getVehicleProfile(booking.vehicle_categories?.name);
 
-  const documentTitle = isTripCompleted
-    ? 'Official Tax Invoice & Trip Completion Receipt'
-    : isFullyPaid
-    ? 'Official Tax Invoice & Verified Payment Receipt'
-    : 'Proforma Tax Invoice & Booking Confirmation';
+  const isQuotationMode = docMode === 'quotation';
+  const isConfirmationMode = docMode === 'confirmation';
+  const isFinalMode = docMode === 'final';
+  // Detect Full Cash to Driver / No Advance Received bookings (never show fake 30% token or PARTIALLY PAID!)
+  const isCashToDriver =
+    String(breakdown.payment_choice || '').toLowerCase() === 'cash_to_driver' ||
+    (totalPaid === 0 && Number(snapshot.token_amount ?? 0) === 0 && String(booking.payment_status || '').toLowerCase() === 'unpaid');
+  const treatAsFinalPaid = isFinalMode || isPaidAtTripEnd;
+  // PERMANENT LOCK: Never show driver/vehicle details on Quotation or Confirmed Booking Invoice
+  const showDriverVehicleSection = !isQuotationMode && !isConfirmationMode;
+  const stageBadgeLabel = isQuotationMode
+    ? 'QUOTATION'
+    : treatAsFinalPaid
+      ? 'FULLY PAID'
+      : isConfirmationMode
+        ? (totalPaid > 0 ? 'PARTIALLY PAID' : isCashToDriver ? 'NOT PAID · PAY TO DRIVER' : 'UNPAID')
+        : derivedPaymentStatus;
+  const stageBadgeTone = isQuotationMode
+    ? 'bg-blue-100 text-blue-800 border border-blue-300'
+    : treatAsFinalPaid || isFullyPaid
+      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+      : isConfirmationMode
+        ? (totalPaid > 0
+            ? 'bg-amber-100 text-amber-800 border border-amber-300'
+            : 'bg-rose-100 text-rose-800 border border-rose-300')
+        : isPartiallyPaid
+          ? 'bg-amber-100 text-amber-800 border border-amber-300'
+          : 'bg-rose-100 text-rose-800 border border-rose-300';
+  const confirmationTokenPaid = isCashToDriver ? 0 : (totalPaid > 0 ? totalPaid : Number(snapshot.token_amount || 0));
+  const confirmationBalanceDue = Math.max(0, customerPayable - confirmationTokenPaid);
+  const actualAdvanceRecorded = totalPaid > 0 && totalPaid < customerPayable
+    ? totalPaid
+    : Number(snapshot.token_amount || 0);
+  const finalTokenPaid = isCashToDriver || actualAdvanceRecorded <= 0 ? 0 : Math.min(customerPayable, actualAdvanceRecorded);
+  const finalBalancePaidToDriver = Math.max(0, customerPayable - finalTokenPaid);
+  // Check BOTH snake_case (from quotation/booking save) and camelCase (legacy), and default Airport Transfer + One-Way to Included!
+  const tollsIncluded =
+    typeof breakdown.toll_included === 'boolean'
+      ? breakdown.toll_included
+      : breakdown.tollsIncluded !== undefined
+        ? Boolean(breakdown.tollsIncluded)
+        : (isOneWay || isAirport);
+  const stateTaxIncluded =
+    typeof breakdown.state_tax_included === 'boolean'
+      ? breakdown.state_tax_included
+      : breakdown.stateTaxIncluded !== undefined
+        ? Boolean(breakdown.stateTaxIncluded)
+        : (isOneWay || isAirport);
 
-  const invoiceNumber = `INV-${booking.booking_reference}`;
+  const documentTitle = isQuotationMode
+    ? 'Official Trip Quotation & Fare Estimate'
+    : isConfirmationMode
+      ? 'Confirmed Booking Invoice & Token Receipt'
+      : isFinalMode || isTripCompleted
+        ? 'Official Final Trip Completion Invoice'
+        : isFullyPaid
+          ? 'Official Tax Invoice & Verified Payment Receipt'
+          : 'Proforma Tax Invoice & Booking Confirmation';
+
+  const linkedInv = Array.isArray(booking.invoices) ? booking.invoices[0] : booking.invoices;
+  const invoiceNumber = linkedInv?.invoice_number || breakdown.invoice_number || `INV-${booking.booking_reference}`;
+
+  // PERMANENT LOCK: Stage-wise document dates (IST)
+  // Quotation & Confirmation = Quote / Booking Creation Date (from breakdown or ref YYYYMMDD, fallback created_at)
+  // Final Completed Trip Invoice = Trip End Date (completed_at / updated_at / pickup_datetime)
+  const refDateMatch = String(booking.booking_reference || '').match(/(20\d{2})(\d{2})(\d{2})/);
+  const parsedRefDate = refDateMatch
+    ? `${refDateMatch[1]}-${refDateMatch[2]}-${refDateMatch[3]}T12:00:00+05:30`
+    : null;
+  const quoteOrConfirmDateIso =
+    breakdown.quote_date || breakdown.booking_created_date || parsedRefDate || booking.created_at;
+  const tripEndDateIso =
+    breakdown.trip_end_date ||
+    booking.completed_at ||
+    booking.return_datetime ||
+    booking.pickup_datetime ||
+    quoteOrConfirmDateIso;
+  const formatIstShortDate = (iso?: string | null) => {
+    if (!iso) return '—';
+    const dt = new Date(iso);
+    if (isNaN(dt.getTime())) return '—';
+    return dt.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+  };
+  const displayDocDateLabel = isQuotationMode
+    ? 'Date of Quote:'
+    : isConfirmationMode
+      ? 'Date Issued:'
+      : isFinalMode || isTripCompleted
+        ? 'Date of Invoice:'
+        : 'Date of Invoice:';
+  const displayDocDateValue =
+    isFinalMode || (docMode === 'auto' && isTripCompleted)
+      ? formatIstShortDate(tripEndDateIso)
+      : formatIstShortDate(quoteOrConfirmDateIso);
 
   // Customer and journey details faithfully preserved for official travel tax invoice
   const actualName = booking.customers?.full_name || breakdown.customerFullName || 'Valued Passenger';
@@ -262,19 +405,19 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
   const actualPickup = booking.pickup_address || breakdown.pickupAddress || '—';
   const actualDrop = booking.drop_address || breakdown.dropAddress || '—';
 
-  // Driver & Commercial Vehicle Assignment Extraction
-  let assignedDriverName = booking.driver_name || '';
-  let assignedDriverPhone = booking.driver_phone || '';
-  let assignedVehicleNumber = booking.vehicle_number || '';
-  let assignedVehicleModel = booking.vehicle_model || '';
+  // Driver & Commercial Vehicle Assignment Extraction (fleet_assignments + fare_snapshot breakdown fallback)
+  let assignedDriverName = booking.driver_name || breakdown.driver_name || '';
+  let assignedDriverPhone = booking.driver_phone || breakdown.driver_phone || '';
+  let assignedVehicleNumber = booking.vehicle_number || breakdown.vehicle_reg || '';
+  let assignedVehicleModel = booking.vehicle_model || breakdown.vehicle_model || '';
 
-  // Safe check if booking_assignments is populated
-  if (booking.booking_assignments && Array.isArray(booking.booking_assignments) && booking.booking_assignments.length > 0) {
-    const a = booking.booking_assignments[0];
-    if (a?.drivers?.full_name) assignedDriverName = a.drivers.full_name;
-    if (a?.drivers?.phone) assignedDriverPhone = a.drivers.phone;
-    if (a?.actual_fleet?.registration_number) assignedVehicleNumber = a.actual_fleet.registration_number;
-    if (a?.actual_fleet?.model) assignedVehicleModel = a.actual_fleet.model;
+  const fa = Array.isArray(booking.fleet_assignments) ? booking.fleet_assignments[0] : booking.fleet_assignments;
+  if (fa) {
+    const drv = Array.isArray(fa.drivers) ? fa.drivers[0] : fa.drivers;
+    const flt = Array.isArray(fa.actual_fleet) ? fa.actual_fleet[0] : fa.actual_fleet;
+    if (drv?.full_name) assignedDriverName = drv.full_name;
+    if (drv?.phone) assignedDriverPhone = drv.phone;
+    if (flt?.registration_number) assignedVehicleNumber = flt.registration_number;
   }
 
   // Parse intermediate stops
@@ -288,29 +431,131 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
 
   return (
     <div className="min-h-screen bg-slate-100 print:bg-white text-slate-900 font-sans print:py-0">
-      {/* Print-specific style rules to guarantee ONLY the invoice card prints */}
+      {/* Print-specific A4 corporate PDF style rules — screen layout untouched */}
       <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: A4 portrait;
+          margin: 7mm 8mm 8mm 8mm;
+        }
         @media print {
+          *, *::before, *::after {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           body, html {
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
-            color: #000000 !important;
-            font-size: 11pt !important;
+            color: #0f172a !important;
+            font-size: 9pt !important;
+            line-height: 1.3 !important;
+            width: 100% !important;
           }
           header, footer, nav, aside, .print\\:hidden {
             display: none !important;
           }
           .invoice-sheet {
-            border: none !important;
+            border: 0.75pt solid #cbd5e1 !important;
+            border-radius: 8px !important;
             box-shadow: none !important;
-            margin: 0 !important;
+            margin: 0 auto !important;
             padding: 0 !important;
             max-width: 100% !important;
             width: 100% !important;
+            overflow: hidden !important;
           }
+          .invoice-sheet > div:last-child {
+            padding: 12px 16px 14px 16px !important;
+          }
+          .invoice-sheet .pb-6 { padding-bottom: 10px !important; }
+          .invoice-sheet .py-6 { padding-top: 9px !important; padding-bottom: 9px !important; }
+          .invoice-sheet .py-4 { padding-top: 8px !important; padding-bottom: 8px !important; }
+          .invoice-sheet .my-6 { margin-top: 9px !important; margin-bottom: 9px !important; }
+          .invoice-sheet .my-5 { margin-top: 8px !important; margin-bottom: 8px !important; }
+          .invoice-sheet .mt-8 { margin-top: 10px !important; }
+          .invoice-sheet .pt-6 { padding-top: 8px !important; }
+          .invoice-sheet .p-4 { padding: 8px 10px !important; }
+          .invoice-sheet .p-5 { padding: 10px 12px !important; }
+          .invoice-sheet .gap-6 { gap: 12px !important; }
+          .invoice-sheet .gap-5 { gap: 10px !important; }
+          .invoice-sheet .gap-4 { gap: 8px !important; }
+          .invoice-sheet .gap-3\\.5 { gap: 8px !important; }
+          .invoice-sheet table th,
+          .invoice-sheet table td {
+            padding: 5px 8px !important;
+            font-size: 8.5pt !important;
+          }
+          .invoice-sheet .grid-cols-1.md\\:grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          }
+          .invoice-sheet .grid-cols-1.md\\:grid-cols-2,
+          .invoice-sheet .grid-cols-1.sm\\:grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          }
+          .invoice-sheet .grid-cols-1.sm\\:grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          }
+          .invoice-sheet .grid-cols-1.sm\\:grid-cols-12 {
+            grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+          }
+          .invoice-sheet .sm\\:col-span-7 {
+            grid-column: span 7 / span 7 !important;
+          }
+          .invoice-sheet .sm\\:col-span-5 {
+            grid-column: span 5 / span 5 !important;
+          }
+          .invoice-sheet .grid-cols-4.sm\\:grid-cols-7 {
+            grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+          }
+          .invoice-sheet .flex-col.sm\\:flex-row {
+            flex-direction: row !important;
+          }
+          .invoice-sheet .flex-col.sm\\:flex-row-reverse {
+            flex-direction: row-reverse !important;
+          }
+          .invoice-sheet .sm\\:text-right {
+            text-align: right !important;
+          }
+          .invoice-sheet .sm\\:text-left {
+            text-align: left !important;
+          }
+          .invoice-sheet .sm\\:w-64 {
+            width: 195px !important;
+          }
+          .invoice-sheet .h-32 {
+            height: 100px !important;
+          }
+          .invoice-sheet .h-12 {
+            height: 34px !important;
+          }
+          .invoice-sheet .max-h-9 {
+            max-height: 26px !important;
+          }
+          .invoice-sheet .w-20.h-20.sm\\:w-24.sm\\:h-24 {
+            width: 68px !important;
+            height: 68px !important;
+          }
+          .invoice-sheet .text-3xl.sm\\:text-4xl {
+            font-size: 20pt !important;
+          }
+          .invoice-sheet .text-lg.sm\\:text-2xl {
+            font-size: 13pt !important;
+          }
+          .invoice-sheet .text-xl {
+            font-size: 12pt !important;
+          }
+          .invoice-sheet .text-lg {
+            font-size: 11pt !important;
+          }
+          .invoice-sheet > div > div,
+          .invoice-sheet table,
+          .invoice-sheet tr,
           .page-break-inside-avoid {
-            page-break-inside: avoid;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          .animate-pulse {
+            animation: none !important;
           }
         }
       `}} />
@@ -319,36 +564,61 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
       <InvoicePrintToolbar bookingReference={booking.booking_reference} documentTitle={documentTitle} />
 
       {/* Main A4 Printable Document Container */}
-      <div className="invoice-sheet max-w-4xl mx-auto my-6 sm:my-8 print:my-0 p-6 sm:p-10 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none">
+      <div className="invoice-sheet max-w-4xl mx-auto my-6 sm:my-8 print:my-0 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none overflow-hidden">
         
-        {/* Top Colorful Header Gradient Stripe */}
-        <div className="h-2.5 w-full bg-gradient-to-r from-brand-blue via-emerald-500 to-brand-green rounded-t-xl -mt-6 sm:-mt-10 -mx-6 sm:-mx-10 mb-6 sm:mb-8 print:hidden" />
+        {/* Top Colorful Header Gradient Stripe — Full Edge-to-Edge Width */}
+        <div className="h-2.5 w-full bg-gradient-to-r from-brand-blue via-emerald-500 to-brand-green" />
 
-        {/* Header: Brand Logo & Registered Helpline Desk */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b-2 border-brand-blue/30 gap-6">
-          <div className="space-y-2">
-            <div className="relative w-56 sm:w-64 h-16 sm:h-20 shrink-0">
-              <Image
-                src="/logo.jpg"
-                alt="Urgent Taxis Official Logo"
-                fill
-                priority
-                sizes="260px"
-                className="object-contain object-left"
-              />
+        <div className="p-6 sm:p-10 print:p-6">
+
+        {/* Header: Strictly 4-Side Aligned Brand Block & Registered Helpline Desk */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch pb-5 border-b-2 border-brand-blue/30">
+          <div className="sm:col-span-7 flex flex-col justify-between gap-2.5 h-full">
+            <div className="flex items-center gap-2.5">
+              <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+                <Image
+                  src="/images/urgent-taxis-invoice-logo.jpg"
+                  alt="Urgent Taxis Official Logo"
+                  fill
+                  priority
+                  sizes="96px"
+                  className="object-contain"
+                />
+              </div>
+              <div className="inline-flex flex-col w-fit">
+                <div className="text-3xl sm:text-4xl font-black tracking-tight leading-none whitespace-nowrap">
+                  <span className="text-[#1e3a8a]">URGENT</span>{' '}
+                  <span className="text-[#16a34a]">TAXIS</span>
+                </div>
+                <div className="w-full mt-1 leading-tight">
+                  <span className="block w-full text-[15px] sm:text-[18.5px] font-extrabold text-slate-700 tracking-[0.03em] text-center whitespace-nowrap">
+                    Fast To Your Destination
+                  </span>
+                  <span className="block w-full text-[14.5px] sm:text-[17.5px] font-bold text-emerald-700 tracking-[0.025em] text-center whitespace-nowrap">
+                    Your Quick Ride Solution!
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="text-[11px] text-slate-600 font-medium leading-relaxed">
+            <div className="text-[11px] text-slate-600 font-medium leading-relaxed border-t border-slate-200/80 pt-2">
               <strong className="text-slate-900 block font-bold">Urgent Taxis — Commercial Transport Desk</strong>
               Railway Station Road, Masuri, NH-9 Corridor, Ghaziabad, UP 201015
+              <span className="block text-slate-900 font-black mt-0.5">
+                GSTIN: <strong className="font-mono font-black text-brand-blue">{breakdown.companyGstin || '09BQZPA5843D1ZJ'}</strong>
+              </span>
             </div>
           </div>
 
-          <div className="text-left sm:text-right text-xs text-slate-600 space-y-1 bg-gradient-to-br from-blue-50/70 to-emerald-50/50 p-4 rounded-2xl border border-blue-200/80 shrink-0 shadow-2xs">
-            <p><strong className="text-slate-900">24x7 Transport Helpline:</strong> <span className="tabular-nums font-bold text-brand-blue">+91 7310651940</span></p>
-            <p><strong className="text-slate-900">WhatsApp Dispatch Desk:</strong> <span className="tabular-nums font-bold text-emerald-700">+91 8595066033</span></p>
-            <p><strong className="text-slate-900">Official Support Email:</strong> <span className="text-slate-700 font-medium">info@urgenttaxis.com</span></p>
-            <p><strong className="text-slate-900">Online Portal:</strong> <span className="text-brand-blue font-bold">urgenttaxis.com</span></p>
-            <p className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider pt-0.5">Govt. Verified Yellow-Plate Commercial Fleet</p>
+          <div className="sm:col-span-5 flex flex-col justify-between h-full text-left sm:text-right text-xs text-slate-600 bg-gradient-to-br from-blue-50/70 to-emerald-50/50 p-4 rounded-2xl border border-blue-200/80 shadow-2xs">
+            <div className="space-y-1.5">
+              <p><strong className="text-slate-900">24x7 Transport Helpline:</strong> <span className="tabular-nums font-bold text-brand-blue">+91 7310651940</span></p>
+              <p><strong className="text-slate-900">WhatsApp Dispatch Desk:</strong> <span className="tabular-nums font-bold text-emerald-700">+91 8595066033</span></p>
+              <p><strong className="text-slate-900">Official Support Email:</strong> <span className="text-slate-700 font-medium">info@urgenttaxis.com</span></p>
+              <p><strong className="text-slate-900">Online Portal:</strong> <span className="text-brand-blue font-bold">urgenttaxis.com</span></p>
+            </div>
+            <p className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider border-t border-blue-200/70 pt-2 mt-2">
+              Govt. Verified Yellow-Plate Commercial Fleet
+            </p>
           </div>
         </div>
 
@@ -356,7 +626,19 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
         <div className="my-6 p-4 sm:p-5 bg-gradient-to-r from-slate-50 via-blue-50/40 to-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brand-blue text-white text-[10px] font-black uppercase tracking-wider mb-1.5">
-              <span>{isTripCompleted ? 'Trip Completed' : isFullyPaid ? 'Payment Confirmed' : 'Booking Scheduled'}</span>
+              <span>
+                {isQuotationMode
+                  ? 'QUOTATION'
+                  : isConfirmationMode
+                    ? (isFullyPaid ? 'BOOKING CONFIRMED · FULLY PAID' : totalPaid > 0 ? 'BOOKING CONFIRMED · PARTIALLY PAID' : 'BOOKING CONFIRMED')
+                    : isFinalMode
+                      ? 'TRIP COMPLETED · FULL PAID'
+                      : isTripCompleted
+                        ? 'Trip Completed'
+                        : isFullyPaid
+                          ? 'Payment Confirmed'
+                          : 'Booking Scheduled'}
+              </span>
             </div>
             <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight uppercase">
               {documentTitle}
@@ -373,146 +655,144 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
           <div className="text-left sm:text-right text-xs space-y-1 shrink-0 bg-white p-3 rounded-xl border border-slate-200">
             <p><span className="text-slate-500">Invoice No:</span> <strong className="tabular-nums text-slate-900 font-bold">{invoiceNumber}</strong></p>
             <p><span className="text-slate-500">Booking Ref:</span> <strong className="tabular-nums text-brand-blue font-black">{booking.booking_reference}</strong></p>
-            <p><span className="text-slate-500">Date Issued:</span> <span className="text-slate-700 font-semibold">{new Date(booking.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span></p>
+            <p><span className="text-slate-500">{displayDocDateLabel}</span> <span className="text-slate-700 font-semibold">{displayDocDateValue}</span></p>
             <p>
               <span className="text-slate-500">Status: </span>
-              <span className={`inline-block font-black uppercase text-[10px] px-2.5 py-0.5 rounded-full ${
-                isFullyPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
-                booking.payment_status === 'partially_paid' ? 'bg-blue-100 text-blue-800 border border-blue-300' : 'bg-slate-100 text-slate-700 border border-slate-300'
-              }`}>
-                {booking.payment_status.replace('_', ' ')}
+              <span className={`inline-block font-black uppercase text-[10px] px-2.5 py-0.5 rounded-full ${stageBadgeTone}`}>
+                {stageBadgeLabel}
               </span>
             </p>
           </div>
         </div>
 
-        {/* Customer Details & Journey Specifications Grid (SEC-01 Masked) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pb-6 border-b border-slate-200 text-xs">
-          {/* Customer Info */}
+        {/* Locked Stage Grid: 2-Col (Quotation/Confirmation — NO Driver Details) | 3-Col (Final Trip Invoice) */}
+        <div className={`grid grid-cols-1 ${showDriverVehicleSection ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3.5 pb-6 border-b border-slate-200 text-xs`}>
+          {/* 1. Customer Details */}
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-            <div className="flex justify-between items-center mb-1">
-              <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Billed To (Passenger Details)</h2>
-              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">Verified Passenger</span>
+            <div className="flex justify-between items-center gap-1 mb-1">
+              <h2 className="text-[11px] font-black text-slate-800 uppercase tracking-wider">1. Customer Details</h2>
+              <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">Verified</span>
             </div>
             <div className="space-y-1.5 tabular-nums">
               <p><span className="text-slate-500 block text-[10px] uppercase font-semibold font-sans">Name</span><strong className="text-sm text-slate-900 font-bold">{actualName}</strong></p>
-              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold font-sans">Contact Phone</span><span className="text-slate-800 font-semibold">{actualPhone}</span></p>
-              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold font-sans">Email</span><span className="text-slate-700">{actualEmail}</span></p>
+              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold font-sans">Mobile</span><span className="text-slate-800 font-semibold">{actualPhone}</span></p>
+              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold font-sans">Email</span><span className="text-slate-700 break-all">{actualEmail}</span></p>
             </div>
           </div>
 
-          {/* Journey Specs */}
+          {/* 2. Route & Schedule Details (Service Type bold at top + Passengers & Luggage) */}
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-            <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1">Journey &amp; Vehicle Specifications</h2>
+            <h2 className="text-[11px] font-black text-slate-800 uppercase tracking-wider mb-1">2. Route &amp; Schedule</h2>
             <div className="space-y-1.5">
-              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold">Service Type</span><strong className="capitalize text-brand-blue font-bold text-sm">{booking.trip_type === 'local' ? 'Local Hourly Rental' : booking.trip_type === 'airport' ? 'Airport Transfer' : booking.trip_type.replace('_', ' ')} Service</strong></p>
-              <p><span className="text-slate-500 block text-[10px] uppercase font-semibold">Assigned Category</span><strong className="text-slate-900 font-bold">{booking.vehicle_categories?.name || 'Commercial Sedan / SUV'}</strong></p>
-              <div className="flex gap-4">
-                <p><span className="text-slate-500 block text-[10px] uppercase font-semibold">Passengers</span><span className="text-slate-800 font-semibold">{booking.passenger_count || 1} Persons</span></p>
-                <p><span className="text-slate-500 block text-[10px] uppercase font-semibold">Luggage</span><span className="text-slate-800 font-semibold">{booking.luggage_count || 0} Bags</span></p>
+              <div className="pb-1.5 border-b border-slate-200/80">
+                <span className="text-slate-500 text-[9px] uppercase font-bold block tracking-wider">Service Type</span>
+                <strong className="text-sm font-black text-brand-blue tracking-tight">
+                  {booking.trip_type === 'one_way'
+                    ? 'One-Way Outstation'
+                    : booking.trip_type === 'round_trip'
+                      ? 'Round-Trip Outstation'
+                      : booking.trip_type === 'local'
+                        ? 'Local Rental'
+                        : booking.trip_type === 'airport'
+                          ? 'Airport Transfer'
+                          : String(booking.trip_type || 'Outstation').replace(/_/g, ' ')}
+                </strong>
+              </div>
+              <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Pickup</span><span className="text-slate-900 font-semibold">{actualPickup}</span></p>
+              {actualDrop && actualDrop !== '—' && !isRental && (
+                <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Drop</span><span className="text-slate-900 font-semibold">{actualDrop}</span></p>
+              )}
+              {isRoundTrip && breakdown.finalDropAddress && breakdown.finalDropAddress !== actualPickup && (
+                <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Return Drop</span><span className="text-blue-900 font-semibold">{breakdown.finalDropAddress}</span></p>
+              )}
+              {isRental && (
+                <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Usage Scope</span><span className="text-emerald-700 font-semibold">Local ({breakdown.packageName || 'Hourly Package'})</span></p>
+              )}
+              {intermediateStops.length > 0 && (
+                <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Stops</span><span className="text-brand-blue font-bold">{intermediateStops.join(' ➔ ')}</span></p>
+              )}
+              <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Pickup Time</span><span className="text-slate-900 font-bold tabular-nums">{formatDateTimeReadable(booking.pickup_datetime)}</span></p>
+              {booking.return_datetime && (
+                <p><span className="text-slate-500 text-[10px] uppercase font-bold block">Return Time</span><span className="text-slate-900 font-bold tabular-nums">{formatDateTimeReadable(booking.return_datetime)}</span></p>
+              )}
+              <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-200/70">
+                <p><span className="text-slate-500 block text-[9px] uppercase font-bold">Passengers</span><strong className="text-slate-800 text-[10px]">{booking.passenger_count || 1} Pax</strong></p>
+                <p><span className="text-slate-500 block text-[9px] uppercase font-bold">Luggage</span><strong className="text-slate-800 text-[10px]">{booking.luggage_count || 0} Bags</strong></p>
               </div>
             </div>
           </div>
+
+          {/* 3. Driver & Vehicle Details — Shown ONLY on Final / Completed Trip Invoice */}
+          {showDriverVehicleSection && (
+            <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200 space-y-2 page-break-inside-avoid">
+              <div className="flex justify-between items-center gap-1 mb-1">
+                <h2 className="text-[11px] font-black text-emerald-900 uppercase tracking-wider">3. Driver &amp; Vehicle</h2>
+                <span className="text-[9px] font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-full border border-emerald-300">
+                  Verified
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <p>
+                  <span className="text-emerald-800 text-[10px] uppercase font-bold block">Driver Name &amp; Mobile</span>
+                  <strong className="text-slate-900 font-black text-xs block">{assignedDriverName || 'Assigned before pickup'}</strong>
+                  {assignedDriverPhone && <span className="text-slate-700 font-semibold tabular-nums">{assignedDriverPhone}</span>}
+                </p>
+                <p>
+                  <span className="text-emerald-800 text-[10px] uppercase font-bold block">Vehicle Category</span>
+                  <strong className="text-blue-800 font-black text-xs">{booking.vehicle_categories?.name || vehicleProfile.title}</strong>
+                </p>
+                <p>
+                  <span className="text-emerald-800 text-[10px] uppercase font-bold block">Brand &amp; Model</span>
+                  <strong className="text-slate-900 font-bold text-xs block">{assignedVehicleModel || vehicleProfile.models}</strong>
+                </p>
+                <p>
+                  <span className="text-emerald-800 text-[10px] uppercase font-bold block">Vehicle Number</span>
+                  <strong className="text-slate-900 font-black font-mono text-xs block">{assignedVehicleNumber || 'Yellow-Plate Cab'}</strong>
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Route Details Card */}
-        <div className="py-4 border-b border-slate-200 text-xs">
-          <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-2.5">Route &amp; Schedule Details</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <span className="text-slate-500 text-[10px] uppercase font-bold block">Pickup Address</span>
-              <p className="text-slate-900 font-semibold mt-0.5">{actualPickup}</p>
-            </div>
-            {actualDrop && actualDrop !== '—' && !isRental && (
-              <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Drop Address</span>
-                <p className="text-slate-900 font-semibold mt-0.5">{actualDrop}</p>
-              </div>
-            )}
-            {isRoundTrip && breakdown.finalDropAddress && breakdown.finalDropAddress !== actualPickup && (
-              <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Final Return Drop</span>
-                <p className="text-blue-900 font-semibold mt-0.5">{breakdown.finalDropAddress}</p>
-              </div>
-            )}
-            {isRental && (
-              <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Usage Scope</span>
-                <p className="text-emerald-700 font-semibold mt-0.5">Local City Travel in {actualPickup.split(',')[0].trim()} ({breakdown.packageName || 'Hourly Package'})</p>
-              </div>
-            )}
-            {intermediateStops.length > 0 && (
-              <div className="sm:col-span-2">
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Intermediate Stops</span>
-                <p className="text-brand-blue font-bold mt-0.5">{intermediateStops.join(' ➔ ')}</p>
-              </div>
-            )}
-            <div>
-              <span className="text-slate-500 text-[10px] uppercase font-bold block">Pickup Departure Schedule</span>
-              <p className="text-slate-900 font-bold mt-0.5 tabular-nums">{formatDateTimeReadable(booking.pickup_datetime)}</p>
-            </div>
-            {booking.return_datetime && (
-              <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Return Departure Schedule</span>
-                <p className="text-slate-900 font-bold mt-0.5 tabular-nums">{formatDateTimeReadable(booking.return_datetime)}</p>
-              </div>
-            )}
-            {isRoundTrip && (
-              <>
-                <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold block">Estimated Final Arrival</span>
-                  <p className="text-emerald-900 font-bold mt-0.5 tabular-nums">
-                    {breakdown.estimatedFinalArrival?.readableDateTime || 'End of journey'}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-bold block">Distance &amp; Allowance Baseline</span>
-                  <p className="text-slate-800 font-semibold mt-0.5">
-                    {breakdown.outboundDistanceKm || Math.round(breakdown.actualDistanceKm / 2) || 0} km Outbound + {breakdown.returnDistanceKm || Math.round(breakdown.actualDistanceKm / 2) || 0} km Return = {breakdown.actualTotalDistanceKm || breakdown.actualDistanceKm || 0} km Actual (Billable: {breakdown.billableKm || Math.max(breakdown.actualDistanceKm || 0, (breakdown.tripDays || 1) * 250)} km via 250 km/day quota)
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Selected Vehicle Showcase with Cutout & Specs */}
-        <div className="my-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-[#101935] to-[#0a1128] text-white flex flex-col sm:flex-row items-center justify-between gap-5 shadow-sm border border-slate-800">
-          <div className="relative w-44 h-24 sm:w-52 sm:h-28 shrink-0 flex items-center justify-center bg-white/5 rounded-2xl p-2 border border-white/10">
+        {/* Selected Vehicle Showcase — Soft Showroom Gradient & Car Facing Inward on Right */}
+        <div className="my-5 p-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center gap-4 shadow-2xs border border-blue-200/80">
+          <div className="w-56 h-32 sm:w-64 sm:h-36 shrink-0 flex items-center justify-center">
             <Image
               src={vehicleProfile.image}
               alt={vehicleProfile.title}
-              width={220}
-              height={110}
-              className="max-h-24 w-auto object-contain drop-shadow"
+              width={320}
+              height={160}
+              className="w-full h-full object-contain drop-shadow-md mix-blend-multiply"
             />
           </div>
 
-          <div className="flex-1 space-y-1.5 text-center sm:text-left">
+          <div className="flex-1 min-w-0 space-y-2 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
                 {vehicleProfile.tag}
               </span>
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300">
                 Assigned Vehicle Class
               </span>
             </div>
-            <h3 className="text-base sm:text-xl font-black text-white">
-              {vehicleProfile.title}
-            </h3>
-            <p className="text-xs text-slate-300 font-medium">
-              {vehicleProfile.models}
-            </p>
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 text-[11px] text-slate-200">
-              <span className="bg-white/10 px-2.5 py-1 rounded-lg">👥 {vehicleProfile.seats}</span>
-              <span className="bg-white/10 px-2.5 py-1 rounded-lg">🧳 {vehicleProfile.bags}</span>
-              <span className="bg-emerald-400/20 text-emerald-300 px-2.5 py-1 rounded-lg font-bold">❄️ Chilled Dual AC</span>
-              <span className="bg-blue-400/20 text-blue-300 px-2.5 py-1 rounded-lg font-bold">🚕 Commercial Yellow Plate</span>
+            <div>
+              <h3 className="text-lg font-black text-slate-900 leading-tight">
+                {vehicleProfile.title}
+              </h3>
+              <p className="text-[11px] text-slate-600 font-medium mt-0.5">
+                {vehicleProfile.models}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[11px]">
+              <span className="bg-white border border-slate-300 text-slate-900 px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">👥 {vehicleProfile.seats}</span>
+              <span className="bg-white border border-slate-300 text-slate-900 px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">🧳 {vehicleProfile.bags}</span>
+              <span className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">❄️ Dual AC</span>
+              <span className="bg-blue-50 border border-blue-300 text-blue-900 px-2.5 py-1 rounded-lg font-bold whitespace-nowrap">🚕 Yellow Plate</span>
             </div>
           </div>
         </div>
 
-        {/* Multi-Platform Assured Fleet Partners Strip (12 Top Aggregators) */}
+        {/* Multi-Platform Assured Fleet Partners Strip — Clean 2 Balanced Rows */}
         <div className="py-4 border-b border-slate-200">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
             <div>
@@ -529,7 +809,7 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
             </span>
           </div>
 
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
             {[
               { src: '/partners/makemytrip.svg', alt: 'MakeMyTrip' },
               { src: '/partners/goibibo.png', alt: 'Goibibo' },
@@ -545,10 +825,15 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
               { src: '/partners/justdial.png', alt: 'Justdial Taxis' },
               { src: '/partners/tripadvisor.jpg', alt: 'Tripadvisor' },
             ].map((p) => (
-              <div key={p.alt} className="h-11 rounded-lg bg-slate-50 border border-slate-200/80 p-1.5 flex items-center justify-center hover:bg-white transition-colors shadow-2xs">
-                <Image src={p.src} alt={p.alt} width={80} height={26} className="max-h-6 w-auto object-contain" />
+              <div key={p.alt} className="h-12 rounded-lg bg-slate-50 border border-slate-200/80 p-1 flex items-center justify-center hover:bg-white transition-colors shadow-2xs overflow-hidden">
+                <Image src={p.src} alt={p.alt} width={110} height={40} className="max-h-9 w-full object-contain" />
               </div>
             ))}
+            <div className="h-12 rounded-lg bg-slate-50 border border-slate-200/80 p-1 flex items-center justify-center hover:bg-white transition-colors shadow-2xs overflow-hidden">
+              <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#ec5b24] text-white font-black text-sm tracking-tight leading-none">
+                ixigo
+              </span>
+            </div>
           </div>
         </div>
 
@@ -576,8 +861,8 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
                 <td className="py-2.5 px-3">
                   <strong className="block text-slate-900 font-bold">
                     {isRoundTrip
-                      ? `Taxable Base Vehicle Distance Hire (${breakdown.billableKm || Math.max(breakdown.actualDistanceKm || 0, (breakdown.tripDays || 1) * 250)} km @ ₹${breakdown.vehicleRate || 12}/km)`
-                      : 'Taxable Base Vehicle Hire & Fuel Allowance'}
+                      ? `Base Fare (${breakdown.billableKm || Math.max(breakdown.actualDistanceKm || 0, (breakdown.tripDays || 1) * 250)} km @ ₹${breakdown.vehicleRate || 12}/km)`
+                      : 'Base Fare'}
                   </strong>
                   <span className="text-[11px] text-slate-500">
                     {isRoundTrip
@@ -591,38 +876,80 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
                 <td className="py-2.5 px-3 text-right tabular-nums font-bold">₹{taxableBaseFare.toLocaleString('en-IN')}</td>
               </tr>
 
-              {/* FASTag Tolls & Permits */}
+              {/* Dynamic Demand Surge & Condition (when applicable) */}
+              {surgeAmount > 0 && (
+                <tr className="bg-amber-50/60">
+                  <td className="py-2.5 px-3">
+                    <strong className="block text-amber-950 font-bold">
+                      Demand Surge (+{surgePercent}% • {surgeLabel})
+                    </strong>
+                    <span className="text-[11px] text-amber-800">
+                      Condition: {surgeConditionText}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 text-center text-amber-800 font-bold">+{surgePercent}% Surge</td>
+                  <td className="py-2.5 px-3 text-right tabular-nums font-bold text-amber-950">
+                    +₹{surgeAmount.toLocaleString('en-IN')}
+                  </td>
+                </tr>
+              )}
+
+              {/* FASTag Tolls (Separate Row) */}
               <tr>
                 <td className="py-2.5 px-3">
-                  <strong className="block text-slate-900 font-bold">FASTag Tolls &amp; Inter-State Passenger Border Taxes</strong>
+                  <strong className="block text-slate-900 font-bold">FASTag Tolls</strong>
                   <span className="text-[11px] text-slate-500">
-                    {isOneWay ? 'Prepaid and fully included for this one-way journey.' : 'Payable at actuals as incurred along highway toll plazas.'}
+                    {tollsIncluded
+                      ? 'Highway & expressway FASTag toll charges included in this fare.'
+                      : 'Highway & expressway FASTag toll charges excluded (payable at actuals).'}
                   </span>
                 </td>
-                <td className="py-2.5 px-3 text-center text-emerald-700 font-bold">{isOneWay ? 'Prepaid Included' : 'At Actuals'}</td>
-                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-emerald-700">{isOneWay ? '₹0 Extra' : 'As Incurred'}</td>
+                <td className={`py-2.5 px-3 text-center font-bold ${tollsIncluded ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {tollsIncluded ? 'Included' : 'Excluded'}
+                </td>
+                <td className={`py-2.5 px-3 text-right font-bold ${tollsIncluded ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {tollsIncluded ? 'Included' : 'Excluded'}
+                </td>
               </tr>
 
-              {/* Chauffeur Daily Allowance */}
+              {/* Inter-State Passenger Border Tax (Separate Row) */}
+              <tr>
+                <td className="py-2.5 px-3">
+                  <strong className="block text-slate-900 font-bold">Inter-State Passenger Border Tax</strong>
+                  <span className="text-[11px] text-slate-500">
+                    {stateTaxIncluded
+                      ? 'Inter-state commercial border permit & state entry tax included in this fare.'
+                      : 'Inter-state commercial border permit & state entry tax excluded (payable at actuals).'}
+                  </span>
+                </td>
+                <td className={`py-2.5 px-3 text-center font-bold ${stateTaxIncluded ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {stateTaxIncluded ? 'Included' : 'Excluded'}
+                </td>
+                <td className={`py-2.5 px-3 text-right font-bold ${stateTaxIncluded ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {stateTaxIncluded ? 'Included' : 'Excluded'}
+                </td>
+              </tr>
+
+              {/* Driver Allowance */}
               <tr>
                 <td className="py-2.5 px-3">
                   <strong className="block text-slate-900 font-bold">
                     {isRoundTrip
-                      ? `Chauffeur Daily Maintenance Allowance (${breakdown.tripDays || 1} Days)`
-                      : 'Chauffeur Daily Maintenance Allowance'}
+                      ? `Driver Allowance (${breakdown.tripDays || 1} Days)`
+                      : 'Driver Allowance'}
                   </strong>
-                  <span className="text-[11px] text-slate-500">Professional chauffeur food and daily maintenance allowance included.</span>
+                  <span className="text-[11px] text-slate-500">Driver food and daily allowance included.</span>
                 </td>
                 <td className="py-2.5 px-3 text-center text-emerald-700 font-bold">Included</td>
-                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-emerald-700">₹0 Extra</td>
+                <td className="py-2.5 px-3 text-right tabular-nums font-bold text-emerald-700">Included</td>
               </tr>
 
-              {/* Explicit Goods & Services Tax (GST 5%) Itemization */}
+              {/* GST (5%) */}
               <tr className="bg-emerald-50/40">
                 <td className="py-2.5 px-3">
-                  <strong className="block text-emerald-950 font-black">Goods &amp; Services Tax (GST 5% - Statutory Transport Levy)</strong>
+                  <strong className="block text-emerald-950 font-black">GST (5%)</strong>
                   <span className="text-[11px] text-emerald-700">
-                    Mandatory Ministry of Finance road transport tax (CGST 2.5%: ₹{cgstAmount.toLocaleString('en-IN')} + SGST 2.5%: ₹{sgstAmount.toLocaleString('en-IN')}).
+                    CGST 2.5%: ₹{cgstAmount.toLocaleString('en-IN')} + SGST 2.5%: ₹{sgstAmount.toLocaleString('en-IN')}
                   </span>
                 </td>
                 <td className="py-2.5 px-3 text-center text-emerald-800 font-black">5.0% Tax</td>
@@ -665,26 +992,72 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
           </table>
         </div>
 
-        {/* Payment Policy Ledger (30% Token / 70% Balance) */}
+        {/* Payment Policy Ledger (Stage-Wise: Quotation / Confirmation / Final) */}
         <div className="py-6 border-b border-slate-200">
-          <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-3">Two-Stage Payment Schedule &amp; Collection</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
+          <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider mb-3">
+            {isQuotationMode
+              ? 'Quotation Advance Payment Condition (30% / 70%)'
+              : treatAsFinalPaid
+                ? 'Final Trip Settlement — Full Paid (Balance Paid to Driver)'
+                : isConfirmationMode
+                  ? 'Confirmed Booking — Received Token & Balance'
+                  : 'Two-Stage Payment Schedule & Collection'}
+          </h2>
+          <div className={`grid grid-cols-1 ${isQuotationMode ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3.5 text-xs`}>
             <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl">
-              <span className="text-emerald-800 block text-[10px] uppercase font-black tracking-wider">30% Advance Token</span>
-              <span className="text-xl font-black text-emerald-950 block mt-0.5 tabular-nums">₹{tokenAmount.toLocaleString('en-IN')}</span>
-              <span className="text-[11px] text-emerald-700 block mt-1 font-medium">Guarantees chauffeur reservation &amp; dispatch</span>
+              <span className="text-emerald-800 block text-[10px] uppercase font-black tracking-wider">
+                {isConfirmationMode || treatAsFinalPaid ? 'Advance Received' : '30% Advance Token'}
+              </span>
+              <span className="text-xl font-black text-emerald-950 block mt-0.5 tabular-nums">
+                ₹{(treatAsFinalPaid ? finalTokenPaid : isConfirmationMode ? confirmationTokenPaid : requiredTokenAmount).toLocaleString('en-IN')}
+              </span>
+              <span className="text-[11px] text-emerald-700 block mt-1 font-medium">
+                {isQuotationMode
+                  ? 'Required in advance to confirm cab & chauffeur'
+                  : isCashToDriver || finalTokenPaid === 0
+                    ? '₹0 Advance — Full fare paid to driver'
+                    : 'Received & verified for booking confirmation'}
+              </span>
             </div>
 
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-slate-600 block text-[10px] uppercase font-black tracking-wider">Verified Advance Received</span>
-              <span className="text-xl font-black text-slate-900 block mt-0.5 tabular-nums">₹{totalPaid.toLocaleString('en-IN')}</span>
-              <span className="text-[11px] text-slate-500 block mt-1 font-medium">Recorded in platform audit log</span>
-            </div>
+            {!isQuotationMode && (
+              isConfirmationMode && !treatAsFinalPaid ? (
+                <div className={`p-4 border rounded-xl ${totalPaid > 0 ? 'bg-amber-50/80 border-amber-200' : 'bg-rose-50/80 border-rose-200'}`}>
+                  <span className={`block text-[10px] uppercase font-black tracking-wider ${totalPaid > 0 ? 'text-amber-800' : 'text-rose-800'}`}>Payment Status</span>
+                  <span className={`text-xl font-black block mt-0.5 ${totalPaid > 0 ? 'text-amber-900' : 'text-rose-900'}`}>
+                    {totalPaid > 0 ? 'PARTIALLY PAID' : 'NOT PAID'}
+                  </span>
+                  <span className={`text-[11px] block mt-1 font-medium ${totalPaid > 0 ? 'text-amber-700' : 'text-rose-700'}`}>
+                    {totalPaid > 0
+                      ? 'Advance token received; booking confirmed'
+                      : 'Full booking balance payable directly to driver'}
+                  </span>
+                </div>
+              ) : (
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                  <span className="text-slate-600 block text-[10px] uppercase font-black tracking-wider">
+                    {treatAsFinalPaid ? 'Balance Paid to Driver' : 'Verified Advance Received'}
+                  </span>
+                  <span className="text-xl font-black text-slate-900 block mt-0.5 tabular-nums">
+                    ₹{(treatAsFinalPaid ? finalBalancePaidToDriver : totalPaid).toLocaleString('en-IN')}
+                  </span>
+                  <span className="text-[11px] text-slate-500 block mt-1 font-medium">
+                    {treatAsFinalPaid ? 'Paid directly to driver on trip completion' : 'Recorded in platform audit log'}
+                  </span>
+                </div>
+              )
+            )}
 
             <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl">
-              <span className="text-brand-blue block text-[10px] uppercase font-black tracking-wider">70% Balance Due</span>
-              <span className="text-xl font-black text-brand-blue block mt-0.5 tabular-nums">₹{remainingBalance.toLocaleString('en-IN')}</span>
-              <span className="text-[11px] text-slate-600 block mt-1 font-medium">Pay directly to driver via Cash or UPI at drop</span>
+              <span className="text-brand-blue block text-[10px] uppercase font-black tracking-wider">
+                {treatAsFinalPaid ? 'Payment Status' : 'Balance Due to Driver'}
+              </span>
+              <span className={`text-xl font-black block mt-0.5 tabular-nums ${treatAsFinalPaid ? 'text-emerald-700' : 'text-brand-blue'}`}>
+                {treatAsFinalPaid ? 'PAID' : `₹${(isQuotationMode ? Math.max(0, customerPayable - requiredTokenAmount) : isConfirmationMode ? confirmationBalanceDue : remainingBalance).toLocaleString('en-IN')}`}
+              </span>
+              <span className="text-[11px] text-slate-600 block mt-1 font-medium">
+                {isFinalMode ? 'Token received & remaining balance paid to driver' : 'Pay directly to driver via Cash or UPI at drop'}
+              </span>
             </div>
           </div>
         </div>
@@ -743,16 +1116,20 @@ export default async function BookingInvoicePage({ params }: { params: Promise<{
             ))}
           </div>
           <p className="text-[10px] text-slate-400 italic mt-3">
-            * Note: Urgent Taxis operates under official Motor Vehicles Act guidelines. Tax invoice with GSTIN is issued upon verified business request.
+            * Note: Urgent Taxis operates under official Motor Vehicles Act guidelines. Registered GSTIN: 09BQZPA5843D1ZJ.
           </p>
         </div>
 
-        {/* Document Footer */}
-        <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
-          <span>This is an official computer-generated travel invoice. No physical signature required.</span>
-          <span className="font-bold text-slate-700">Urgent Taxis Desk: +91 7310651940 | WhatsApp: +91 8595066033</span>
+        {/* Document Footer (Centered: Contact line above, Computer-generated line below) */}
+        <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col items-center justify-center text-center text-xs text-slate-500 gap-1">
+          <span className="font-bold text-slate-800">Urgent Taxis Desk: +91 7310651940 | WhatsApp: +91 8595066033</span>
+          <span>
+            {isQuotationMode
+              ? 'This is an official computer-generated travel quotation. No physical signature required.'
+              : 'This is an official computer-generated travel invoice. No physical signature required.'}
+          </span>
         </div>
-
+        </div>
       </div>
     </div>
   );

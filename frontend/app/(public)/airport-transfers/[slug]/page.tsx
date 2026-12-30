@@ -556,7 +556,20 @@ export default async function AirportRoutePage({ params }: AirportRoutePageProps
         />
 
         {/* Other Airport Routes */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-4">
+          {data.slug === 'indirapuram-to-delhi-airport' && (
+            <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-slate-700 font-medium">
+                Looking for local rentals or outstation cabs beyond the airport?
+              </span>
+              <Link
+                href="/taxi-service/indirapuram"
+                className="font-extrabold text-blue-700 hover:underline inline-flex items-center gap-1"
+              >
+                Taxi service in Indirapuram <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
           <h2 className="text-lg sm:text-xl font-bold text-brand-blue mb-4">
             Other Airport Transfer Routes
           </h2>

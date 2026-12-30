@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ModernDatePicker from '@/components/admin/ModernDatePicker';
+import { adminPrompt } from '@/components/admin/AdminPromptHost';
 
 interface RecoveriesClientProps {
   customers: any[];
@@ -125,7 +127,13 @@ export default function RecoveriesClient({
   };
 
   const handleReverseTx = async (txId: string) => {
-    const reason = window.prompt('Enter mandatory reversal reason (min 3 characters):');
+    const reason = await adminPrompt({
+      title: 'Reverse Transaction',
+      label: 'Enter mandatory reversal reason (min 3 characters):',
+      placeholder: 'Reversal reason',
+      minLength: 3,
+      confirmText: 'Reverse',
+    });
     if (!reason || reason.trim().length < 3) return;
     const res = await fetch('/api/admin/recoveries', {
       method: 'PATCH',
@@ -141,7 +149,13 @@ export default function RecoveriesClient({
   };
 
   const handleWriteOff = async (recoveryId: string) => {
-    const reason = window.prompt('Enter mandatory write-off reason (min 5 characters):');
+    const reason = await adminPrompt({
+      title: 'Write Off Recovery',
+      label: 'Enter mandatory write-off reason (min 5 characters):',
+      placeholder: 'Write-off reason',
+      minLength: 5,
+      confirmText: 'Write Off',
+    });
     if (!reason || reason.trim().length < 5) return;
     const res = await fetch('/api/admin/recoveries', {
       method: 'PATCH',
@@ -363,12 +377,7 @@ export default function RecoveriesClient({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Due Date</label>
-                <input
-                  type="date"
-                  value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
-                />
+                <ModernDatePicker value={dueDate} onChange={setDueDate} placeholder="Due Date" />
               </div>
             </div>
             <div>

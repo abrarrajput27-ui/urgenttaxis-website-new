@@ -9,13 +9,40 @@
  *     - Festival:           +40%
  *     - Festival + Weekend: +50%
  *   LOW-DEMAND ROUTES (both outbound and return directions):
- *     - Normal day:         +60%
- *     - Normal weekend:     +80%
+ *     - Normal day:         +30%
+ *     - Normal weekend:     +40%
  *     - Festival:           +85%
  *     - Festival + Weekend: +95%
  */
 
 export type DemandClassification = 'STANDARD' | 'LOW_DEMAND' | 'REMOTE';
+export type PlaceType = 'HILL_STATION' | 'CITY';
+export type ClassificationPrecedence =
+  | 'EXPLICIT_ROUTE_OVERRIDE'
+  | 'HILL_TO_HILL_POLICY'
+  | 'LOW_DEMAND_REGISTRY'
+  | 'STANDARD_DEFAULT';
+
+export interface HillStationEntry {
+  id: string;
+  canonicalName: string;
+  state: string;
+  aliases: string[];
+  active: boolean;
+}
+
+export interface RouteClassificationResult {
+  originCanonical: string;
+  destinationCanonical: string;
+  originType: PlaceType;
+  destinationType: PlaceType;
+  routeCategory: DemandClassification;
+  routeDirection: JourneyDirection;
+  selectedMatrix: 'STANDARD' | 'LOW_DEMAND';
+  classificationReason: string;
+  ruleOrRegistryId: string | null;
+  precedenceMatched: ClassificationPrecedence;
+}
 
 export type JourneyDirection =
   | 'NCR_OUTBOUND'
@@ -82,6 +109,7 @@ export interface VehicleRateMasterEntry {
   categoryKey: string;
   label: string;
   modelExamples: string;
+  unit?: 'per_km' | 'fixed_package' | 'per_day';
   perKmRate: number;
   minFare: number;
   minBillingKm: number;
@@ -89,6 +117,22 @@ export interface VehicleRateMasterEntry {
   roundTripMinKmPerDay: number;
   active: boolean;
   effectiveFrom: string;
+  effectiveTo?: string;
+  notes?: string;
+}
+
+export interface RoutePricingOverrideEntry {
+  id: string;
+  pickupPattern: string;
+  dropPattern: string;
+  direction: 'outbound' | 'return' | 'both';
+  serviceType: ServiceCategoryKey | 'all';
+  categoryKey: string; // 'all' or specific vehicle key
+  overrideMode: 'fixed_fare' | 'per_km' | 'discount_percent';
+  value: number;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  active: boolean;
   notes?: string;
 }
 
@@ -98,6 +142,27 @@ export interface TaxAndPaymentConfig {
   balancePercent: number; // default 70
   maxDiscountPercent: number;
   repositioningPremiumMax: number;
+}
+
+export type ServiceCategoryKey =
+  | 'one_way'
+  | 'round_trip'
+  | 'airport_transfer'
+  | 'railway_transfer'
+  | 'local_rental';
+
+export interface ServiceIncludedOptions {
+  fuel: boolean;
+  driverAllowance: boolean;
+  tolls: boolean;
+  stateTax: boolean;
+  nightCharge: boolean;
+  gst: boolean;
+}
+
+export interface ServiceCategorySetting {
+  active: boolean;
+  includedOptions: ServiceIncludedOptions;
 }
 
 export interface CentralFareConfig {
@@ -118,11 +183,22 @@ export interface CentralFareConfig {
     festival: number;
     festivalWeekend: number;
   };
+  localRentalSurge?: {
+    enabled: boolean;
+    normal: number;
+    weekend: number;
+    festival: number;
+    festivalWeekend: number;
+  };
   taxAndPayment: TaxAndPaymentConfig;
   vehicleRates: VehicleRateMasterEntry[];
   lowDemandDestinations: LowDemandDestinationEntry[];
   festivals: FestivalCalendarEntry[];
   dayRules: DayWiseRuleEntry[];
+  serviceCategorySettings?: Record<ServiceCategoryKey, ServiceCategorySetting>;
+  routeOverrides?: RoutePricingOverrideEntry[];
+  hillToHillEnabled?: boolean;
+  hillStationRegistry?: HillStationEntry[];
 }
 
 export interface DemandSurgeInput {
@@ -133,6 +209,7 @@ export interface DemandSurgeInput {
   serviceType?: 'one_way' | 'round_trip' | 'local_rental' | 'airport_transfer' | 'railway_transfer' | 'tempo_traveller';
   repositioningPremium?: number;
   config?: CentralFareConfig;
+  explicitOverrideId?: string | null;
 }
 
 export interface DemandSurgeResult {
@@ -152,6 +229,15 @@ export interface DemandSurgeResult {
   repositioningPremium: number;
   regularFare: number;
   configVersion: string;
+  precedenceReason?: string;
+  originCanonical?: string;
+  destinationCanonical?: string;
+  originType?: PlaceType;
+  destinationType?: PlaceType;
+  selectedMatrix?: 'STANDARD' | 'LOW_DEMAND';
+  classificationReason?: string;
+  ruleOrRegistryId?: string | null;
+  precedenceMatched?: ClassificationPrecedence;
 }
 
 export interface TaxAndPaymentBreakdownInput {
@@ -179,32 +265,91 @@ const NCR_TOKENS = [
   'new delhi',
   'noida',
   'greater noida',
+  'noida extension',
   'ghaziabad',
   'indirapuram',
   'vaishali',
   'vasundhara',
+  'sahibabad',
+  'kaushambi',
+  'crossing republik',
+  'raj nagar',
+  'masuri',
+  'dasna',
+  'modinagar',
+  'muradnagar',
+  'loni',
+  'hapur',
+  'pilkhuwa',
+  'dadri',
+  'sikandrabad',
   'gurgaon',
   'gurugram',
+  'manesar',
+  'sohna',
   'faridabad',
+  'ballabhgarh',
+  'bahadurgarh',
+  'sonipat',
+  'kundli',
   'igi airport',
   'indira gandhi international airport',
   'delhi airport',
   'jewar',
+  'noida airport',
   'hindon',
   'ncr',
 ];
 
+export const DEFAULT_HILL_STATIONS: HillStationEntry[] = [
+  { id: 'hs-nainital', canonicalName: 'Nainital', state: 'Uttarakhand', aliases: ['nainital', 'tallital', 'mallital', 'naini lake'], active: true },
+  { id: 'hs-bhimtal', canonicalName: 'Bhimtal', state: 'Uttarakhand', aliases: ['bhimtal'], active: true },
+  { id: 'hs-sattal', canonicalName: 'Sattal', state: 'Uttarakhand', aliases: ['sattal'], active: true },
+  { id: 'hs-naukuchiatal', canonicalName: 'Naukuchiatal', state: 'Uttarakhand', aliases: ['naukuchiatal'], active: true },
+  { id: 'hs-kainchi-dham', canonicalName: 'Kainchi Dham', state: 'Uttarakhand', aliases: ['kainchi dham', 'kainchi'], active: true },
+  { id: 'hs-ranikhet', canonicalName: 'Ranikhet', state: 'Uttarakhand', aliases: ['ranikhet'], active: true },
+  { id: 'hs-almora', canonicalName: 'Almora', state: 'Uttarakhand', aliases: ['almora'], active: true },
+  { id: 'hs-mukteshwar', canonicalName: 'Mukteshwar', state: 'Uttarakhand', aliases: ['mukteshwar'], active: true },
+  { id: 'hs-binsar', canonicalName: 'Binsar', state: 'Uttarakhand', aliases: ['binsar', 'binsar wildlife sanctuary'], active: true },
+  { id: 'hs-kausani', canonicalName: 'Kausani', state: 'Uttarakhand', aliases: ['kausani'], active: true },
+  { id: 'hs-chaukori', canonicalName: 'Chaukori', state: 'Uttarakhand', aliases: ['chaukori'], active: true },
+  { id: 'hs-munsiyari', canonicalName: 'Munsiyari', state: 'Uttarakhand', aliases: ['munsiyari', 'munsyari'], active: true },
+  { id: 'hs-mussoorie', canonicalName: 'Mussoorie', state: 'Uttarakhand', aliases: ['mussoorie', 'landour', 'kempty falls'], active: true },
+  { id: 'hs-dhanaulti', canonicalName: 'Dhanaulti', state: 'Uttarakhand', aliases: ['dhanaulti'], active: true },
+  { id: 'hs-kanatal', canonicalName: 'Kanatal', state: 'Uttarakhand', aliases: ['kanatal'], active: true },
+  { id: 'hs-lansdowne', canonicalName: 'Lansdowne', state: 'Uttarakhand', aliases: ['lansdowne'], active: true },
+  { id: 'hs-chakrata', canonicalName: 'Chakrata', state: 'Uttarakhand', aliases: ['chakrata', 'chakrata hill station'], active: true },
+  { id: 'hs-chopta', canonicalName: 'Chopta', state: 'Uttarakhand', aliases: ['chopta', 'tungnath chopta'], active: true },
+  { id: 'hs-auli', canonicalName: 'Auli', state: 'Uttarakhand', aliases: ['auli', 'joshimath auli'], active: true },
+  { id: 'hs-sankri', canonicalName: 'Sankri', state: 'Uttarakhand', aliases: ['sankri', 'sankri base camp'], active: true },
+  { id: 'hs-tehri', canonicalName: 'New Tehri', state: 'Uttarakhand', aliases: ['new tehri', 'tehri dam'], active: true },
+  { id: 'hs-shimla', canonicalName: 'Shimla', state: 'Himachal Pradesh', aliases: ['shimla', 'kufri', 'mashobra'], active: true },
+  { id: 'hs-manali', canonicalName: 'Manali', state: 'Himachal Pradesh', aliases: ['manali', 'solang valley', 'rohtang', 'kullu manali'], active: true },
+  { id: 'hs-kasauli', canonicalName: 'Kasauli', state: 'Himachal Pradesh', aliases: ['kasauli'], active: true },
+  { id: 'hs-dalhousie', canonicalName: 'Dalhousie', state: 'Himachal Pradesh', aliases: ['dalhousie', 'khajjiar'], active: true },
+  { id: 'hs-dharamshala', canonicalName: 'Dharamshala', state: 'Himachal Pradesh', aliases: ['dharamshala', 'mcleodganj', 'mcleod ganj'], active: true },
+  { id: 'hs-kasol', canonicalName: 'Kasol', state: 'Himachal Pradesh', aliases: ['kasol', 'parvati valley'], active: true },
+  { id: 'hs-spiti', canonicalName: 'Spiti', state: 'Himachal Pradesh', aliases: ['spiti', 'kaza'], active: true },
+  { id: 'hs-mount-abu', canonicalName: 'Mount Abu', state: 'Rajasthan', aliases: ['mount abu'], active: true },
+  { id: 'hs-darjeeling', canonicalName: 'Darjeeling', state: 'West Bengal', aliases: ['darjeeling'], active: true },
+  { id: 'hs-gangtok', canonicalName: 'Gangtok', state: 'Sikkim', aliases: ['gangtok'], active: true },
+  { id: 'hs-ooty', canonicalName: 'Ooty', state: 'Tamil Nadu', aliases: ['ooty', 'udhagamandalam'], active: true },
+  { id: 'hs-munnar', canonicalName: 'Munnar', state: 'Kerala', aliases: ['munnar'], active: true },
+  { id: 'hs-pahalgam', canonicalName: 'Pahalgam', state: 'Jammu & Kashmir', aliases: ['pahalgam'], active: true },
+  { id: 'hs-gulmarg', canonicalName: 'Gulmarg', state: 'Jammu & Kashmir', aliases: ['gulmarg'], active: true },
+];
+
 export const DEFAULT_LOW_DEMAND_DESTINATIONS: LowDemandDestinationEntry[] = [
-  { id: 'ld-chakrata', canonicalName: 'Chakrata', state: 'Uttarakhand', aliases: ['chakrata', 'chakrata hill station'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-munsiyari', canonicalName: 'Munsiyari', state: 'Uttarakhand', aliases: ['munsiyari', 'munsyari'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-binsar', canonicalName: 'Binsar', state: 'Uttarakhand', aliases: ['binsar', 'binsar wildlife sanctuary'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-chaukori', canonicalName: 'Chaukori', state: 'Uttarakhand', aliases: ['chaukori'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-mukteshwar', canonicalName: 'Mukteshwar', state: 'Uttarakhand', aliases: ['mukteshwar'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-auli', canonicalName: 'Auli', state: 'Uttarakhand', aliases: ['auli', 'joshimath auli'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-lansdowne', canonicalName: 'Lansdowne', state: 'Uttarakhand', aliases: ['lansdowne'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-kanatal', canonicalName: 'Kanatal', state: 'Uttarakhand', aliases: ['kanatal'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-chopta', canonicalName: 'Chopta', state: 'Uttarakhand', aliases: ['chopta', 'tungnath chopta'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
-  { id: 'ld-sankri', canonicalName: 'Sankri', state: 'Uttarakhand', aliases: ['sankri', 'sankri base camp'], classification: 'LOW_DEMAND', normalPercent: 60, weekendPercent: 80, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-chakrata', canonicalName: 'Chakrata', state: 'Uttarakhand', aliases: ['chakrata', 'chakrata hill station'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-munsiyari', canonicalName: 'Munsiyari', state: 'Uttarakhand', aliases: ['munsiyari', 'munsyari'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-binsar', canonicalName: 'Binsar', state: 'Uttarakhand', aliases: ['binsar', 'binsar wildlife sanctuary'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-chaukori', canonicalName: 'Chaukori', state: 'Uttarakhand', aliases: ['chaukori'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-mukteshwar', canonicalName: 'Mukteshwar', state: 'Uttarakhand', aliases: ['mukteshwar'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-auli', canonicalName: 'Auli', state: 'Uttarakhand', aliases: ['auli', 'joshimath auli'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-lansdowne', canonicalName: 'Lansdowne', state: 'Uttarakhand', aliases: ['lansdowne'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-kanatal', canonicalName: 'Kanatal', state: 'Uttarakhand', aliases: ['kanatal'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-chopta', canonicalName: 'Chopta', state: 'Uttarakhand', aliases: ['chopta', 'tungnath chopta'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
+  { id: 'ld-sankri', canonicalName: 'Sankri', state: 'Uttarakhand', aliases: ['sankri', 'sankri base camp'], classification: 'LOW_DEMAND', normalPercent: 30, weekendPercent: 40, festivalPercent: 85, festivalWeekendPercent: 95, outboundApplicable: true, returnApplicable: true, active: true },
 ];
 
 export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
@@ -215,14 +360,14 @@ export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
     startDate: '2026-12-20',
     endDate: '2027-01-05',
     standardPercent: 40,
-    standardWeekendPercent: 50,
-    lowDemandPercent: 85,
-    lowDemandWeekendPercent: 95,
+    standardWeekendPercent: 40,
+    lowDemandPercent: 40,
+    lowDemandWeekendPercent: 40,
     applicableCities: [],
     priority: 100,
-    active: true,
+    active: false,
     recurringDec20Jan5: true,
-    notes: 'Recurring Dec 20 through Jan 5 inclusive.',
+    notes: 'Dec 20–Jan 5 double surge disabled; capped at 1.4x (+40%) max for Delhi/Noida/NCR.',
   },
   {
     id: 'fest-republic-day',
@@ -230,8 +375,8 @@ export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
     category: 'Republic Day',
     startDate: '2026-01-26',
     endDate: '2026-01-26',
-    standardPercent: 40,
-    standardWeekendPercent: 50,
+    standardPercent: 85,
+    standardWeekendPercent: 95,
     lowDemandPercent: 85,
     lowDemandWeekendPercent: 95,
     applicableCities: [],
@@ -244,8 +389,8 @@ export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
     category: 'Independence Day',
     startDate: '2026-08-15',
     endDate: '2026-08-15',
-    standardPercent: 40,
-    standardWeekendPercent: 50,
+    standardPercent: 85,
+    standardWeekendPercent: 95,
     lowDemandPercent: 85,
     lowDemandWeekendPercent: 95,
     applicableCities: [],
@@ -258,8 +403,8 @@ export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
     category: 'Gandhi Jayanti',
     startDate: '2026-10-02',
     endDate: '2026-10-02',
-    standardPercent: 40,
-    standardWeekendPercent: 50,
+    standardPercent: 85,
+    standardWeekendPercent: 95,
     lowDemandPercent: 85,
     lowDemandWeekendPercent: 95,
     applicableCities: [],
@@ -269,30 +414,40 @@ export const DEFAULT_FESTIVALS: FestivalCalendarEntry[] = [
 ];
 
 export const DEFAULT_DAY_RULES: DayWiseRuleEntry[] = [
-  { dayIndex: 0, dayName: 'Sunday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: true, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 1, dayName: 'Monday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: true, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 2, dayName: 'Tuesday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: false, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 3, dayName: 'Wednesday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: false, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 4, dayName: 'Thursday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 5, dayName: 'Friday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
-  { dayIndex: 6, dayName: 'Saturday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 15, standardWeekendPercent: 37, lowDemandNormalPercent: 60, lowDemandWeekendPercent: 80, active: true },
+  { dayIndex: 0, dayName: 'Sunday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: true, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 1, dayName: 'Monday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: true, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 2, dayName: 'Tuesday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: false, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 3, dayName: 'Wednesday', ncrOutboundWeekendEligible: false, ncrReturnWeekendEligible: false, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 4, dayName: 'Thursday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 5, dayName: 'Friday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
+  { dayIndex: 6, dayName: 'Saturday', ncrOutboundWeekendEligible: true, ncrReturnWeekendEligible: false, standardNormalPercent: 30, standardWeekendPercent: 40, lowDemandNormalPercent: 30, lowDemandWeekendPercent: 40, active: true },
 ];
 
 export const DEFAULT_VEHICLE_RATES: VehicleRateMasterEntry[] = [
-  { categoryKey: 'hatchback', label: 'Hatchback', modelExamples: 'WagonR, Swift, Celerio', perKmRate: 12, minFare: 1800, minBillingKm: 150, extraKmRate: 12, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
-  { categoryKey: 'sedan', label: 'Sedan', modelExamples: 'Dzire, Etios, Aura', perKmRate: 14, minFare: 2100, minBillingKm: 150, extraKmRate: 14, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
-  { categoryKey: 'ertiga', label: 'Ertiga / SUV-MUV', modelExamples: 'Maruti Ertiga, XL6', perKmRate: 16, minFare: 2600, minBillingKm: 150, extraKmRate: 16, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
-  { categoryKey: 'innova_crysta', label: 'Innova Crysta', modelExamples: 'Toyota Innova Crysta', perKmRate: 24, minFare: 3600, minBillingKm: 150, extraKmRate: 24, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'hatchback', label: 'Hatchback', modelExamples: 'WagonR, Swift, Celerio', unit: 'per_km', perKmRate: 12, minFare: 1800, minBillingKm: 150, extraKmRate: 12, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'sedan', label: 'Sedan', modelExamples: 'Dzire, Etios, Aura', unit: 'per_km', perKmRate: 14, minFare: 2100, minBillingKm: 150, extraKmRate: 14, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'ertiga', label: 'Ertiga / SUV-MUV', modelExamples: 'Maruti Ertiga, XL6', unit: 'per_km', perKmRate: 16, minFare: 2600, minBillingKm: 150, extraKmRate: 16, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'innova', label: 'Innova', modelExamples: 'Toyota Innova', unit: 'per_km', perKmRate: 20, minFare: 3000, minBillingKm: 150, extraKmRate: 20, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'innova_crysta', label: 'Innova Crysta', modelExamples: 'Toyota Innova Crysta', unit: 'per_km', perKmRate: 24, minFare: 3600, minBillingKm: 150, extraKmRate: 24, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01' },
+  { categoryKey: 'tempo_traveller', label: 'Tempo Traveller', modelExamples: 'Force Tempo Traveller 12-26 Seater', unit: 'per_km', perKmRate: 26, minFare: 5000, minBillingKm: 250, extraKmRate: 26, roundTripMinKmPerDay: 250, active: true, effectiveFrom: '2026-01-01', notes: 'Group vehicle: online quote request required on public booking.' },
 ];
+
+export const DEFAULT_SERVICE_CATEGORY_SETTINGS: Record<ServiceCategoryKey, ServiceCategorySetting> = {
+  one_way: { active: true, includedOptions: { fuel: true, driverAllowance: true, tolls: true, stateTax: true, nightCharge: false, gst: true } },
+  round_trip: { active: true, includedOptions: { fuel: true, driverAllowance: true, tolls: false, stateTax: false, nightCharge: false, gst: true } },
+  airport_transfer: { active: true, includedOptions: { fuel: true, driverAllowance: true, tolls: true, stateTax: true, nightCharge: false, gst: true } },
+  railway_transfer: { active: true, includedOptions: { fuel: true, driverAllowance: true, tolls: true, stateTax: true, nightCharge: false, gst: true } },
+  local_rental: { active: true, includedOptions: { fuel: true, driverAllowance: true, tolls: false, stateTax: false, nightCharge: false, gst: true } },
+};
 
 export const DEFAULT_CENTRAL_FARE_CONFIG: CentralFareConfig = {
   version: '2026.12.1',
   status: 'approved',
   updatedAt: '2026-12-08T00:00:00.000Z',
   updatedBy: 'System Baseline',
-  standardApproved: false,
-  standardMatrix: { normal: 15, weekend: 37, festival: 40, festivalWeekend: 50 },
-  lowDemandMatrix: { normal: 60, weekend: 80, festival: 85, festivalWeekend: 95 },
+  standardApproved: true,
+  standardMatrix: { normal: 30, weekend: 40, festival: 40, festivalWeekend: 40 },
+  lowDemandMatrix: { normal: 30, weekend: 40, festival: 40, festivalWeekend: 40 },
   taxAndPayment: {
     gstPercent: 5,
     advancePercent: 30,
@@ -304,6 +459,29 @@ export const DEFAULT_CENTRAL_FARE_CONFIG: CentralFareConfig = {
   lowDemandDestinations: DEFAULT_LOW_DEMAND_DESTINATIONS,
   festivals: DEFAULT_FESTIVALS,
   dayRules: DEFAULT_DAY_RULES,
+  serviceCategorySettings: DEFAULT_SERVICE_CATEGORY_SETTINGS,
+  hillToHillEnabled: true,
+  hillStationRegistry: DEFAULT_HILL_STATIONS,
+};
+
+/**
+ * Intended draft configuration (+60%, +80%, +85%, +95%) prepared for Admin review.
+ * Draft-only: never active or published automatically.
+ */
+export const INTENDED_DRAFT_FARE_CONFIG: CentralFareConfig = {
+  ...DEFAULT_CENTRAL_FARE_CONFIG,
+  version: 'draft-2026.12-60-80-85-95',
+  status: 'draft',
+  updatedBy: 'Prepared Draft',
+  standardMatrix: { normal: 60, weekend: 80, festival: 85, festivalWeekend: 95 },
+  lowDemandMatrix: { normal: 60, weekend: 80, festival: 85, festivalWeekend: 95 },
+  dayRules: DEFAULT_DAY_RULES.map((r) => ({
+    ...r,
+    standardNormalPercent: 60,
+    standardWeekendPercent: 80,
+    lowDemandNormalPercent: 60,
+    lowDemandWeekendPercent: 80,
+  })),
 };
 
 function normalizePlace(raw: string): string {
@@ -372,6 +550,29 @@ export function determineJourneyDirection(pickup: string, drop: string): Journey
   return 'NON_NCR_POINT_TO_POINT';
 }
 
+function matchWholeTerm(normPlace: string, rawTerm: string): boolean {
+  const term = normalizePlace(rawTerm);
+  if (!normPlace || !term) return false;
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|\\s)${escaped}(?:$|\\s)`).test(normPlace);
+}
+
+export function matchHillStation(
+  location: string,
+  registry: HillStationEntry[] = DEFAULT_HILL_STATIONS,
+): HillStationEntry | null {
+  const norm = normalizePlace(location);
+  if (!norm) return null;
+  for (const entry of registry) {
+    if (!entry.active) continue;
+    if (matchWholeTerm(norm, entry.canonicalName)) return entry;
+    if (entry.aliases.some((alias) => alias.trim().length > 0 && matchWholeTerm(norm, alias))) {
+      return entry;
+    }
+  }
+  return null;
+}
+
 export function matchLowDemandDestination(
   pickup: string,
   drop: string,
@@ -382,10 +583,11 @@ export function matchLowDemandDestination(
   const normDrop = normalizePlace(drop);
   for (const entry of registry) {
     if (!entry.active || entry.classification === 'STANDARD') continue;
-    const matchTarget = (norm: string) =>
-      norm &&
-      (norm.includes(normalizePlace(entry.canonicalName)) ||
-        entry.aliases.some((a) => norm.includes(normalizePlace(a))));
+    const matchTarget = (norm: string) => {
+      if (!norm) return false;
+      if (matchWholeTerm(norm, entry.canonicalName)) return true;
+      return entry.aliases.some((a) => a.trim().length > 0 && matchWholeTerm(norm, a));
+    };
     const dropMatches = matchTarget(normDrop);
     const pickupMatches = matchTarget(normPickup);
     if (dropMatches && entry.outboundApplicable) return entry;
@@ -395,6 +597,111 @@ export function matchLowDemandDestination(
     }
   }
   return null;
+}
+
+/**
+ * Single Authoritative Route Classification Engine.
+ * Precedence:
+ *   1. Explicit approved route override (explicitOverrideId)
+ *   2. Hill-to-Hill rule (Hill Station -> Hill Station => LOW_DEMAND for outbound & return)
+ *   3. Explicit Low-Demand Registry rule
+ *   4. Standard route default
+ */
+export function classifyRouteDemand(params: {
+  pickupLocation: string;
+  dropLocation: string;
+  config?: CentralFareConfig;
+  explicitOverrideId?: string | null;
+}): RouteClassificationResult {
+  const cfg = params.config ?? DEFAULT_CENTRAL_FARE_CONFIG;
+  const hillRegistry =
+    cfg.hillStationRegistry && cfg.hillStationRegistry.length > 0
+      ? cfg.hillStationRegistry
+      : DEFAULT_HILL_STATIONS;
+  const hillToHillEnabled = cfg.hillToHillEnabled !== false;
+
+  const direction = determineJourneyDirection(params.pickupLocation, params.dropLocation);
+  const originHill = matchHillStation(params.pickupLocation, hillRegistry);
+  const destHill = matchHillStation(params.dropLocation, hillRegistry);
+  const originType: PlaceType = originHill ? 'HILL_STATION' : 'CITY';
+  const destinationType: PlaceType = destHill ? 'HILL_STATION' : 'CITY';
+  const originCanonical = originHill?.canonicalName || (params.pickupLocation || '').split(',')[0].trim() || params.pickupLocation;
+  const destinationCanonical = destHill?.canonicalName || (params.dropLocation || '').split(',')[0].trim() || params.dropLocation;
+
+  const lowDemandEntry = matchLowDemandDestination(
+    params.pickupLocation,
+    params.dropLocation,
+    direction,
+    cfg.lowDemandDestinations,
+  );
+
+  // Precedence 1: Explicit approved route override (still records Hill/Low-Demand metadata if applicable, or marks override)
+  if (params.explicitOverrideId) {
+    const isHillToHill = hillToHillEnabled && originType === 'HILL_STATION' && destinationType === 'HILL_STATION';
+    const routeCategory: DemandClassification = isHillToHill
+      ? 'LOW_DEMAND'
+      : lowDemandEntry
+        ? lowDemandEntry.classification
+        : 'STANDARD';
+    return {
+      originCanonical,
+      destinationCanonical,
+      originType,
+      destinationType,
+      routeCategory,
+      routeDirection: direction,
+      selectedMatrix: routeCategory === 'STANDARD' ? 'STANDARD' : 'LOW_DEMAND',
+      classificationReason: `Explicit approved route override (${params.explicitOverrideId}) applied over ${routeCategory} classification`,
+      ruleOrRegistryId: params.explicitOverrideId,
+      precedenceMatched: 'EXPLICIT_ROUTE_OVERRIDE',
+    };
+  }
+
+  // Precedence 2: Hill-to-Hill Policy (Outbound & Return)
+  if (hillToHillEnabled && originType === 'HILL_STATION' && destinationType === 'HILL_STATION') {
+    return {
+      originCanonical,
+      destinationCanonical,
+      originType,
+      destinationType,
+      routeCategory: 'LOW_DEMAND',
+      routeDirection: direction,
+      selectedMatrix: 'LOW_DEMAND',
+      classificationReason: `Hill-to-Hill policy: ${originCanonical} (${originHill?.state}) -> ${destinationCanonical} (${destHill?.state}) uses LOW_DEMAND matrix for both outbound and return`,
+      ruleOrRegistryId: `hill-to-hill:${originHill?.id}->${destHill?.id}`,
+      precedenceMatched: 'HILL_TO_HILL_POLICY',
+    };
+  }
+
+  // Precedence 3: Explicit Low-Demand Registry rule
+  if (lowDemandEntry) {
+    return {
+      originCanonical,
+      destinationCanonical,
+      originType,
+      destinationType,
+      routeCategory: lowDemandEntry.classification,
+      routeDirection: direction,
+      selectedMatrix: 'LOW_DEMAND',
+      classificationReason: `Low-Demand Registry match: ${lowDemandEntry.canonicalName} (${lowDemandEntry.state}) on ${direction}`,
+      ruleOrRegistryId: lowDemandEntry.id,
+      precedenceMatched: 'LOW_DEMAND_REGISTRY',
+    };
+  }
+
+  // Precedence 4: Standard route default
+  return {
+    originCanonical,
+    destinationCanonical,
+    originType,
+    destinationType,
+    routeCategory: 'STANDARD',
+    routeDirection: direction,
+    selectedMatrix: 'STANDARD',
+    classificationReason: `Standard route default (${originType} -> ${destinationType}, ${direction})`,
+    ruleOrRegistryId: null,
+    precedenceMatched: 'STANDARD_DEFAULT',
+  };
 }
 
 export function matchActiveFestival(
@@ -423,24 +730,31 @@ export function matchActiveFestival(
 export function evaluateDemandSurge(input: DemandSurgeInput): DemandSurgeResult {
   const cfg = input.config ?? DEFAULT_CENTRAL_FARE_CONFIG;
   const base = Math.max(0, Math.round(input.baseFare));
-  const direction = determineJourneyDirection(input.pickupLocation, input.dropLocation);
   const ist = toAsiaKolkataDateParts(input.pickupDateTime);
 
-  const lowDemandEntry = matchLowDemandDestination(
-    input.pickupLocation,
-    input.dropLocation,
-    direction,
-    cfg.lowDemandDestinations,
-  );
-  const demandCategory: DemandClassification = lowDemandEntry
-    ? lowDemandEntry.classification
-    : 'STANDARD';
+  const routeClass = classifyRouteDemand({
+    pickupLocation: input.pickupLocation,
+    dropLocation: input.dropLocation,
+    config: cfg,
+    explicitOverrideId: input.explicitOverrideId,
+  });
+  const direction = routeClass.routeDirection;
+  const demandCategory: DemandClassification = routeClass.routeCategory;
+  const lowDemandEntry =
+    routeClass.precedenceMatched === 'LOW_DEMAND_REGISTRY'
+      ? matchLowDemandDestination(input.pickupLocation, input.dropLocation, direction, cfg.lowDemandDestinations)
+      : null;
+  const matchedDestLabel =
+    routeClass.precedenceMatched === 'HILL_TO_HILL_POLICY'
+      ? `${routeClass.originCanonical} -> ${routeClass.destinationCanonical}`
+      : lowDemandEntry?.canonicalName ?? (demandCategory !== 'STANDARD' ? routeClass.destinationCanonical : null);
 
   const dayRule = cfg.dayRules.find((r) => r.dayIndex === ist.dayIndex && r.active);
   const isWeekendEligible = Boolean(
     dayRule &&
       ((direction === 'NCR_OUTBOUND' && dayRule.ncrOutboundWeekendEligible) ||
-        (direction === 'NCR_RETURN' && dayRule.ncrReturnWeekendEligible)),
+        (direction === 'NCR_RETURN' && dayRule.ncrReturnWeekendEligible) ||
+        (direction === 'NON_NCR_POINT_TO_POINT' && (ist.dayIndex === 0 || ist.dayIndex === 6))),
   );
 
   const matchedFestival = matchActiveFestival(
@@ -457,23 +771,23 @@ export function evaluateDemandSurge(input: DemandSurgeInput): DemandSurgeResult 
   let tierLabel: string;
   let adjustmentPercent: number;
 
-  if (demandCategory !== 'STANDARD' && lowDemandEntry) {
+  if (demandCategory !== 'STANDARD') {
     if (isFestivalEligible && isWeekendEligible) {
       selectedTier = 'LOW_DEMAND_FESTIVAL_WEEKEND';
       tierLabel = 'Low-Demand Festival + Weekend';
-      adjustmentPercent = matchedFestival?.lowDemandWeekendPercent ?? lowDemandEntry.festivalWeekendPercent ?? cfg.lowDemandMatrix.festivalWeekend;
+      adjustmentPercent = cfg.lowDemandMatrix.festivalWeekend ?? matchedFestival?.lowDemandWeekendPercent ?? lowDemandEntry?.festivalWeekendPercent ?? cfg.lowDemandMatrix.normal;
     } else if (isFestivalEligible) {
       selectedTier = 'LOW_DEMAND_FESTIVAL';
       tierLabel = 'Low-Demand Festival';
-      adjustmentPercent = matchedFestival?.lowDemandPercent ?? lowDemandEntry.festivalPercent ?? cfg.lowDemandMatrix.festival;
+      adjustmentPercent = cfg.lowDemandMatrix.festival ?? matchedFestival?.lowDemandPercent ?? lowDemandEntry?.festivalPercent ?? cfg.lowDemandMatrix.normal;
     } else if (isWeekendEligible) {
       selectedTier = 'LOW_DEMAND_WEEKEND';
       tierLabel = 'Low-Demand Weekend';
-      adjustmentPercent = dayRule?.lowDemandWeekendPercent ?? lowDemandEntry.weekendPercent ?? cfg.lowDemandMatrix.weekend;
+      adjustmentPercent = cfg.lowDemandMatrix.weekend ?? dayRule?.lowDemandWeekendPercent ?? lowDemandEntry?.weekendPercent ?? cfg.lowDemandMatrix.normal;
     } else {
       selectedTier = 'LOW_DEMAND_NORMAL';
       tierLabel = 'Low-Demand Normal Day';
-      adjustmentPercent = lowDemandEntry.normalPercent ?? cfg.lowDemandMatrix.normal;
+      adjustmentPercent = cfg.lowDemandMatrix.normal ?? lowDemandEntry?.normalPercent ?? 30;
     }
   } else {
     if (!cfg.standardApproved) {
@@ -483,21 +797,24 @@ export function evaluateDemandSurge(input: DemandSurgeInput): DemandSurgeResult 
     } else if (isFestivalEligible && isWeekendEligible) {
       selectedTier = 'STANDARD_FESTIVAL_WEEKEND';
       tierLabel = 'Standard Festival + Weekend';
-      adjustmentPercent = matchedFestival?.standardWeekendPercent ?? cfg.standardMatrix.festivalWeekend;
+      adjustmentPercent = cfg.standardMatrix.festivalWeekend ?? matchedFestival?.standardWeekendPercent;
     } else if (isFestivalEligible) {
       selectedTier = 'STANDARD_FESTIVAL';
       tierLabel = 'Standard Festival';
-      adjustmentPercent = matchedFestival?.standardPercent ?? cfg.standardMatrix.festival;
+      adjustmentPercent = cfg.standardMatrix.festival ?? matchedFestival?.standardPercent;
     } else if (isWeekendEligible) {
       selectedTier = 'STANDARD_WEEKEND';
       tierLabel = 'Standard Weekend';
-      adjustmentPercent = dayRule?.standardWeekendPercent ?? cfg.standardMatrix.weekend;
+      adjustmentPercent = cfg.standardMatrix.weekend ?? dayRule?.standardWeekendPercent;
     } else {
       selectedTier = 'STANDARD_NORMAL';
       tierLabel = 'Standard Normal Day';
-      adjustmentPercent = dayRule?.standardNormalPercent ?? cfg.standardMatrix.normal;
+      adjustmentPercent = cfg.standardMatrix.normal ?? dayRule?.standardNormalPercent;
     }
   }
+
+  // PERMANENT FARE LOCK: Always apply the EXACT surge % configured & published in Admin Fare Management.
+  // Do NOT apply any silent hardcoded cap that overrides the Admin setting.
 
   const surgeAmount = Math.round((base * adjustmentPercent) / 100);
   const repoCap = cfg.taxAndPayment.repositioningPremiumMax ?? 2500;
@@ -507,10 +824,27 @@ export function evaluateDemandSurge(input: DemandSurgeInput): DemandSurgeResult 
   );
   const regularFare = base + surgeAmount + repositioningPremium;
 
+  const precedenceReason =
+    demandCategory !== 'STANDARD'
+      ? isFestivalEligible && isWeekendEligible
+        ? `Low-Demand (${matchedDestLabel}, ${direction}) + Festival (${matchedFestival?.name}) + Weekend (${ist.dayName}) -> ${adjustmentPercent}% (non-stacking)`
+        : isFestivalEligible
+          ? `Low-Demand (${matchedDestLabel}, ${direction}) + Festival (${matchedFestival?.name}) -> ${adjustmentPercent}%`
+          : isWeekendEligible
+            ? `Low-Demand (${matchedDestLabel}, ${direction}) + Weekend (${ist.dayName}) -> ${adjustmentPercent}%`
+            : `Low-Demand (${matchedDestLabel}, ${direction}) Normal Day -> ${adjustmentPercent}%`
+      : isFestivalEligible && isWeekendEligible
+        ? `Standard + Festival (${matchedFestival?.name}) + Weekend (${ist.dayName}) -> ${adjustmentPercent}% (non-stacking)`
+        : isFestivalEligible
+          ? `Standard + Festival (${matchedFestival?.name}) -> ${adjustmentPercent}%`
+          : isWeekendEligible
+            ? `Standard + Weekend (${ist.dayName}) -> ${adjustmentPercent}%`
+            : `Standard Normal Day (${ist.dayName}) -> ${adjustmentPercent}%`;
+
   return {
     originalBaseFare: base,
     demandCategory,
-    matchedDestination: lowDemandEntry?.canonicalName ?? null,
+    matchedDestination: matchedDestLabel,
     journeyDirection: direction,
     travelDateIST: ist.dateStr,
     weekdayName: ist.dayName,
@@ -524,6 +858,15 @@ export function evaluateDemandSurge(input: DemandSurgeInput): DemandSurgeResult 
     repositioningPremium,
     regularFare,
     configVersion: cfg.version,
+    precedenceReason,
+    originCanonical: routeClass.originCanonical,
+    destinationCanonical: routeClass.destinationCanonical,
+    originType: routeClass.originType,
+    destinationType: routeClass.destinationType,
+    selectedMatrix: routeClass.selectedMatrix,
+    classificationReason: routeClass.classificationReason,
+    ruleOrRegistryId: routeClass.ruleOrRegistryId,
+    precedenceMatched: routeClass.precedenceMatched,
   };
 }
 
@@ -586,6 +929,7 @@ export function computeAuthoritativeCentralFare(params: {
   discountAmount?: number;
   repositioningPremium?: number;
   config?: CentralFareConfig;
+  explicitOverrideId?: string | null;
 }): AuthoritativeFareResult {
   const cfg = params.config ?? DEFAULT_CENTRAL_FARE_CONFIG;
   const baseVehicleFare = Math.max(0, Math.round(params.baseVehicleFare));
@@ -598,6 +942,7 @@ export function computeAuthoritativeCentralFare(params: {
     pickupDateTime: params.pickupDateTime,
     repositioningPremium: params.repositioningPremium,
     config: cfg,
+    explicitOverrideId: params.explicitOverrideId,
   });
 
   const taxBreakdown = calculateTaxAndPaymentBreakdown({
@@ -615,6 +960,62 @@ export function computeAuthoritativeCentralFare(params: {
     balanceAmount: taxBreakdown.balancePayable,
     configVersion: cfg.version,
     demandSurge,
+    taxBreakdown,
+  };
+}
+
+/**
+ * Cross-category Round-Trip fare calculation: evaluates outbound and return legs
+ * independently against their respective Asia/Kolkata travel dates.
+ */
+export function computeRoundTripCentralFare(params: {
+  outboundBaseFare: number;
+  returnBaseFare: number;
+  addOnTotal?: number;
+  pickupLocation: string;
+  dropLocation: string;
+  finalDropLocation?: string;
+  outboundDateTime: string | Date;
+  returnDateTime: string | Date;
+  discountAmount?: number;
+  config?: CentralFareConfig;
+}) {
+  const cfg = params.config ?? DEFAULT_CENTRAL_FARE_CONFIG;
+  const addOnTotal = Math.max(0, Math.round(params.addOnTotal ?? 0));
+  const finalDrop = params.finalDropLocation || params.pickupLocation;
+
+  const outboundSurge = evaluateDemandSurge({
+    baseFare: Math.max(0, Math.round(params.outboundBaseFare)),
+    pickupLocation: params.pickupLocation,
+    dropLocation: params.dropLocation,
+    pickupDateTime: params.outboundDateTime,
+    config: cfg,
+  });
+
+  const returnSurge = evaluateDemandSurge({
+    baseFare: Math.max(0, Math.round(params.returnBaseFare)),
+    pickupLocation: params.dropLocation,
+    dropLocation: finalDrop,
+    pickupDateTime: params.returnDateTime,
+    config: cfg,
+  });
+
+  const combinedRegularFare = outboundSurge.regularFare + returnSurge.regularFare + addOnTotal;
+  const taxBreakdown = calculateTaxAndPaymentBreakdown({
+    regularFare: combinedRegularFare,
+    discountAmount: params.discountAmount,
+    gstPercent: cfg.taxAndPayment.gstPercent,
+    advancePercent: cfg.taxAndPayment.advancePercent,
+  });
+
+  return {
+    outboundSurge,
+    returnSurge,
+    addOnTotal,
+    customerPayable: taxBreakdown.finalPayable,
+    tokenAmount: taxBreakdown.advancePayable,
+    balanceAmount: taxBreakdown.balancePayable,
+    configVersion: cfg.version,
     taxBreakdown,
   };
 }

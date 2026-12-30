@@ -7,6 +7,11 @@ export const dynamic = 'force-dynamic';
 const VALID_MODULES: Record<string, WacrmModuleKey> = {
   inbox: 'inbox',
   contacts: 'contacts',
+  import: 'import',
+  'import-history': 'import-history',
+  'personal-chats': 'personal-chats',
+  templates: 'templates',
+  'meta-status': 'meta-status',
   pipelines: 'pipelines',
   broadcasts: 'broadcasts',
   automations: 'automations',
@@ -14,6 +19,7 @@ const VALID_MODULES: Record<string, WacrmModuleKey> = {
   agents: 'agents',
   dashboard: 'dashboard',
   settings: 'settings',
+  audit: 'audit',
 };
 
 export default async function WhatsAppModulePage({
@@ -26,23 +32,15 @@ export default async function WhatsAppModulePage({
   const slug = resolved.module?.[0] || 'inbox';
   const initialModule: WacrmModuleKey = VALID_MODULES[slug] || 'inbox';
 
-  const [{ data: customers }, { data: drivers }, { data: vendors }, { data: bookings }] = await Promise.all([
-    supabase.from('customers').select('id, full_name, phone').order('full_name').limit(150),
-    supabase.from('drivers').select('id, full_name, phone').eq('is_active', true).order('full_name').limit(150),
-    supabase.from('vendors').select('id, company_name, contact_person, phone').eq('is_active', true).order('company_name').limit(150),
-    supabase
-      .from('bookings')
-      .select(`
-        id, booking_reference, trip_type, pickup_address, drop_address, pickup_datetime, status, payment_status,
-        customers ( id, full_name, phone ),
-        vehicle_categories ( name ),
-        fare_snapshots ( customer_payable, token_amount, balance_amount ),
-        fleet_assignments ( actual_fleet ( registration_number ), drivers ( full_name, phone ) ),
-        invoices ( id, invoice_number )
-      `)
-      .order('created_at', { ascending: false })
-      .limit(150),
-  ]);
+  const { data: bookings } = await supabase
+    .from('bookings')
+    .select('id, booking_reference, pickup_address, drop_address, status, payment_status, customers ( id, full_name, phone )')
+    .order('created_at', { ascending: false })
+    .limit(25);
+
+  const customers: any[] = [];
+  const drivers: any[] = [];
+  const vendors: any[] = [];
 
   return (
     <AdminShell user={currentUser}>

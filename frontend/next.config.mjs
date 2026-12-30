@@ -1,5 +1,14 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  turbopack: {
+    root: __dirname,
+  },
+  allowedDevOrigins: ['localhost', '127.0.0.1'],
   ...(process.env.WACRM_USE_SERVICE_BINDING === '1' ? { output: 'standalone' } : {}),
   poweredByHeader: false,
   compress: true,
@@ -7,6 +16,7 @@ const nextConfig = {
     optimizePackageImports: ['lucide-react', 'react-icons', 'date-fns'],
   },
   images: {
+    unoptimized: true,
     formats: ['image/webp', 'image/avif'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
@@ -116,18 +126,6 @@ const nextConfig = {
         ],
       },
       {
-        source: '/:path*',
-        has: [
-          {
-            type: 'query',
-            key: 'wpg_token',
-          },
-        ],
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
-      {
         source: '/checkout',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -159,18 +157,6 @@ const nextConfig = {
       },
       {
         source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '([a-zA-Z0-9-]+\\.vercel\\.app)',
-          },
-        ],
-        headers: [
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
-      {
-        source: '/:path*',
         headers: [
           { key: 'X-DNS-Prefetch-Control', value: 'on' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
@@ -184,42 +170,6 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      // Legacy domain canonical redirect (urgenttaxis.in / www.urgenttaxis.in -> https://urgenttaxis.com)
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '((www\\.)?urgenttaxis\\.in)',
-          },
-        ],
-        destination: 'https://urgenttaxis.com/:path*',
-        permanent: true,
-      },
-      // WWW to apex canonical redirect
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: 'www\\.urgenttaxis\\.com',
-          },
-        ],
-        destination: 'https://urgenttaxis.com/:path*',
-        permanent: true,
-      },
-      // Vercel deployment domain canonical redirect to main domain
-      {
-        source: '/:path*',
-        has: [
-          {
-            type: 'host',
-            value: '([a-zA-Z0-9-]+\\.vercel\\.app)',
-          },
-        ],
-        destination: 'https://urgenttaxis.com/:path*',
-        permanent: true,
-      },
       // 301 Permanent Redirects: Gurugram Airport (artificial route) -> Delhi Airport (Canonical IGI Airport)
       { source: '/routes/gurugram-airport-to-agra-taxi', destination: '/routes/delhi-airport-to-agra-taxi', permanent: true },
       { source: '/routes/gurugram-airport-to-mathura-taxi', destination: '/routes/delhi-airport-to-mathura-taxi', permanent: true },
@@ -267,6 +217,24 @@ const nextConfig = {
       // Legacy / vanity 404 resolution: Delhi to Noida Taxi -> Canonical Noida Taxi Service Hub
       { source: '/routes/delhi-to-noida-taxi', destination: '/taxi-service/noida', permanent: true },
       { source: '/delhi-to-noida-taxi', destination: '/taxi-service/noida', permanent: true },
+
+      // Duplicate alias route consolidation (Phase 2 SEO)
+      { source: '/routes/noida-airport-to-agra-taxi', destination: '/routes/noida-international-airport-to-agra-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-mathura-taxi', destination: '/routes/noida-international-airport-to-mathura-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-vrindavan-taxi', destination: '/routes/noida-international-airport-to-vrindavan-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-lucknow-taxi', destination: '/routes/noida-international-airport-to-lucknow-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-kanpur-taxi', destination: '/routes/noida-international-airport-to-kanpur-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-varanasi-taxi', destination: '/routes/noida-international-airport-to-varanasi-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-ayodhya-taxi', destination: '/routes/noida-international-airport-to-ayodhya-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-prayagraj-taxi', destination: '/routes/noida-international-airport-to-prayagraj-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-bareilly-taxi', destination: '/routes/noida-international-airport-to-bareilly-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-moradabad-taxi', destination: '/routes/noida-international-airport-to-moradabad-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-gorakhpur-taxi', destination: '/routes/noida-international-airport-to-gorakhpur-taxi', permanent: true },
+      { source: '/routes/noida-airport-to-aligarh-taxi', destination: '/routes/noida-international-airport-to-aligarh-taxi', permanent: true },
+      { source: '/routes/noida-international-airport-to-new-delhi-taxi', destination: '/routes/noida-international-airport-to-delhi-taxi', permanent: true },
+      { source: '/routes/new-delhi-to-noida-international-airport-taxi', destination: '/routes/delhi-to-noida-international-airport-taxi', permanent: true },
+      { source: '/routes/delhi-airport-to-new-delhi-taxi', destination: '/routes/delhi-airport-to-delhi-taxi', permanent: true },
+      { source: '/routes/new-delhi-to-delhi-airport-taxi', destination: '/routes/delhi-to-delhi-airport-taxi', permanent: true },
     ];
   },
 };

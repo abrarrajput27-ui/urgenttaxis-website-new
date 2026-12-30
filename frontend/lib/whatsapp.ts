@@ -272,5 +272,5 @@ export function generateWhatsAppLink(
   );
 
   const text = lines.join('\n');
-  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`;
+  return `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(text)}`;
 }

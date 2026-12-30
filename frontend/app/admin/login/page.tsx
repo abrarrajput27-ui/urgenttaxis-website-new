@@ -36,23 +36,29 @@ export default function AdminLoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
     setInfoMsg(null);
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Authentication request timed out. Please check your network or Supabase connectivity.')), 10000)
+      );
+      const { data, error } = await Promise.race([
+        supabase.auth.signInWithPassword({ email, password }),
+        timeoutPromise,
+      ]);
       if (error) {
         setErrorMsg(error.message);
-        setLoading(false);
         return;
       }
       if (data.user) {
-        router.push('/admin/dashboard');
-        router.refresh();
+        window.location.assign('/admin/dashboard');
       }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'An unexpected error occurred.');
+    } finally {
       setLoading(false);
     }
   };
@@ -70,7 +76,11 @@ export default function AdminLoginPage() {
         redirectTo: `${window.location.origin}/admin/login`,
       });
       if (error) setErrorMsg(error.message);
-      else setInfoMsg(`Password reset email sent to ${email.trim()}. Open the link from your inbox.`);
+      else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        setInfoMsg(`Local test mode: Reset email routed to local Mailpit (http://127.0.0.1:54324) for ${email.trim()}. No external email sent.`);
+      } else {
+        setInfoMsg(`Password reset email sent to ${email.trim()}. Open the link from your inbox.`);
+      }
     } finally {
       setLoading(false);
     }

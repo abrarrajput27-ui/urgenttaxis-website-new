@@ -17,7 +17,7 @@
  *   Step 4: /booking-confirmation/[ref] page (Confirmed)
  */
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FaMapMarkerAlt,
@@ -42,6 +42,8 @@ import {
 import { resolveAccurateRoute } from '@/lib/distance-resolver';
 import { formatLocationWithState, POPULAR_AUTOCOMPLETE_CITIES } from '@/lib/location-authority';
 import { calculateReturnTimeline, formatDateReadable, getAvailableTimeSlots, clampTimeToAvailable, getLocalTodayStr } from '@/lib/date-utils';
+import { useCentralFareConfig } from '@/lib/pricing/use-central-fare-config';
+import { calculateAuthoritativeFare } from '@/lib/pricing/master-fare-engine';
 
 export type MmtTripType = 'one_way' | 'round_trip' | 'airport_transfer' | 'local_rental';
 
@@ -71,20 +73,66 @@ const AIRPORT_ZONES = [
   'Meerut',
 ];
 
+const emptySubscribe = () => () => {};
+
 // Helper: Format date into MMT-style: { day: '8', monthYear: "Nov '26", weekday: 'Sunday' }
 function formatMmtDate(dateStr: string) {
   if (!dateStr) return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
   try {
     const [y, m, d] = dateStr.split('-').map(Number);
-    const dateObj = new Date(y, m - 1, d);
+    const dateObj = new Date(Date.UTC(y, m - 1, d));
     if (isNaN(dateObj.getTime())) return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
     const day = String(d);
-    const month = dateObj.toLocaleDateString('en-US', { month: 'short' });
+    const month = dateObj.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
     const year = String(y).slice(-2);
-    const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
+    const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
     return { day, monthYear: `${month} '${year}`, weekday };
   } catch {
     return { day: '--', monthYear: 'Select Date', weekday: 'Choose date' };
+  }
+}
+
+// Helper: Deterministic IST date (YYYY-MM-DD) with optional day offset
+function getIstDateStr(offsetDays = 0): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(Date.now() + offsetDays * 86400000));
+  } catch {
+    const d = new Date(Date.now() + offsetDays * 86400000);
+    return d.toISOString().split('T')[0];
+  }
+}
+
+// Helper: Compute minimum booking time in IST (current IST time + 45 mins buffer)
+function getIstMinTimeForToday(): string {
+  try {
+    const todayIst = getIstDateStr(0);
+    const buffered = new Date(Date.now() + 45 * 60 * 1000);
+    const bufferedDateIst = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(buffered);
+    if (bufferedDateIst > todayIst) {
+      return '23:59';
+    }
+    const hhmm = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(buffered);
+    return hhmm === '24:00' ? '00:00' : hhmm;
+  } catch {
+    const now = new Date(Date.now() + 45 * 60 * 1000);
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
   }
 }
 
@@ -111,6 +159,8 @@ export default function MmtBookingWidget({
   className = '',
 }: MmtBookingWidgetProps) {
   const router = useRouter();
+  const centralFareConfig = useCentralFareConfig();
+  void centralFareConfig;
 
   // ── Trip Type State ──
   const [tripType, setTripType] = useState<MmtTripType>('one_way');
@@ -122,52 +172,40 @@ export default function MmtBookingWidget({
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [swapAnim, setSwapAnim] = useState(false);
 
-  // ── Dates & Times State ──
-  const todayStr = useMemo(() => getLocalTodayStr(), []);
-
-  // Compute minimum booking time (current time + 45 mins buffer to prevent past/expired bookings)
-  const getMinTimeForToday = () => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() + 45);
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
-  };
-
-  const defaultReturnStr = useMemo(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return d.toISOString().split('T')[0];
-  }, []);
-
-  const [pickupDate, setPickupDate] = useState(todayStr);
-  const [returnDate, setReturnDate] = useState(defaultReturnStr);
-  const [pickupTime, setPickupTime] = useState(() => {
-    const minT = getMinTimeForToday();
-    return '09:00' > minT ? '09:00' : minT;
-  });
+  // ── Dates & Times State (deterministic on SSR/initial render; hydrated in IST via useSyncExternalStore) ──
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const todayStr = isClient ? getLocalTodayStr() : '';
+  const minTimeForToday = isClient ? getIstMinTimeForToday() : '09:00';
+  const [pickupDateOverride, setPickupDate] = useState('');
+  const [returnDateOverride, setReturnDate] = useState('');
+  const [pickupTimeOverride, setPickupTime] = useState<string | null>(null);
+  const pickupDate = pickupDateOverride || todayStr;
+  const returnDate = returnDateOverride || (isClient ? getIstDateStr(2) : '');
+  const pickupTime = pickupTimeOverride ?? (isClient ? ('09:00' > minTimeForToday ? '09:00' : minTimeForToday) : '09:00');
   // Recommended default return departure time: 11:59 PM (23:59), independently selectable
   const [returnTime, setReturnTime] = useState('23:59');
   // Final return drop location (default: prefilled with origin, but fully editable)
   const [finalDrop, setFinalDrop] = useState('');
   const [isCustomReturnDrop, setIsCustomReturnDrop] = useState(false);
 
-  const minTimeForToday = useMemo(() => getMinTimeForToday(), [pickupDate]);
-
   // Periodic auto-refresh interval for valid dispatch time (Zero-Error Search Guarantee)
   useEffect(() => {
     const timer = setInterval(() => {
       const nowStr = getLocalTodayStr();
       if (pickupDate === nowStr) {
-        const minT = getMinTimeForToday();
-        setPickupTime((prev) => (prev < minT ? minT : prev));
+        const minT = getIstMinTimeForToday();
+        setPickupTime((prev) => {
+          const current = prev ?? ('09:00' > minT ? '09:00' : minT);
+          return current < minT ? minT : current;
+        });
       }
     }, 30000); // Check every 30 seconds
     return () => clearInterval(timer);
   }, [pickupDate]);
 
   const handleDateChange = (newDate: string) => {
-    if (!newDate || newDate < todayStr) newDate = todayStr;
+    const currentToday = todayStr || getLocalTodayStr();
+    if (!newDate || newDate < currentToday) newDate = currentToday;
     setPickupDate(newDate);
     if (newDate > returnDate) {
       setReturnDate(newDate);
@@ -415,7 +453,7 @@ export default function MmtBookingWidget({
       }
     }
     return null;
-  }, [origin, destination, stops, tripType, defaultDistanceKm, pickupDate, pickupTime, returnDate, returnTime, finalDrop, isCustomReturnDrop, roundTripTimeline]);
+  }, [origin, destination, stops, tripType, defaultDistanceKm, pickupDate, pickupTime, returnDate, returnTime, finalDrop, isCustomReturnDrop, roundTripTimeline, centralFareConfig]);
 
   // ── Search Submission (Step 1 ➔ Step 2: /cabs) ──
   const handleSearchCabs = (e: React.FormEvent) => {
@@ -451,14 +489,15 @@ export default function MmtBookingWidget({
       }
     }
 
-    if (pickupDate < todayStr) {
+    const currentToday = todayStr || getLocalTodayStr();
+    if (pickupDate < currentToday) {
       setErrorMsg('Departure date cannot be in the past.');
       return;
     }
 
     let effectivePickupTime = pickupTime;
-    if (pickupDate === todayStr) {
-      const minT = getMinTimeForToday();
+    if (pickupDate === currentToday) {
+      const minT = getIstMinTimeForToday();
       if (pickupTime < minT) {
         // Auto-refresh to earliest dispatch time seamlessly so search never errors
         effectivePickupTime = minT;
@@ -1428,7 +1467,8 @@ export default function MmtBookingWidget({
             </div>
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleSearchCabs}
               id="search-cabs-button"
               className="w-full sm:w-auto px-8 sm:px-12 py-3.5 sm:py-4 bg-[#059669] hover:bg-[#047857] active:scale-95 text-white font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl hover:shadow-2xl transition-all flex items-center justify-center gap-2 cursor-pointer group"
             >
@@ -1444,12 +1484,12 @@ export default function MmtBookingWidget({
             Popular:
           </span>
           {[
-            { from: 'Delhi', to: 'Agra', fare: '₹2,499' },
-            { from: 'Delhi', to: 'Jaipur', fare: '₹3,299' },
-            { from: 'Delhi', to: 'Haridwar', fare: '₹2,899' },
-            { from: 'Delhi', to: 'Dehradun', fare: '₹3,199' },
-            { from: 'Delhi', to: 'Nainital', fare: '₹3,999' },
-            { from: 'Ghaziabad', to: 'Haldwani', fare: '₹3,899' },
+            { from: 'Delhi', to: 'Agra' },
+            { from: 'Delhi', to: 'Jaipur' },
+            { from: 'Delhi', to: 'Haridwar' },
+            { from: 'Delhi', to: 'Dehradun' },
+            { from: 'Delhi', to: 'Nainital' },
+            { from: 'Ghaziabad', to: 'Haldwani' },
           ].map((r) => (
             <button
               key={`${r.from}-${r.to}`}
@@ -1460,9 +1500,9 @@ export default function MmtBookingWidget({
                 setDestination(r.to);
                 setStops([]);
               }}
-              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-brand-green text-slate-700 font-bold text-[11px] border border-slate-200/80 transition-colors cursor-pointer"
+              className="px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-brand-green text-slate-700 font-bold text-[11px] border border-slate-200/80 transition-colors cursor-pointer"
             >
-              {r.from} ➔ {r.to} <span className="text-slate-400 font-normal">({r.fare})</span>
+              {r.from} ➔ {r.to}
             </button>
           ))}
         </div>

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 export default function DocumentUploadForm({ bookingReference }: { bookingReference: string }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
-  const [docType, setDocType] = useState('AADHAAR');
+  const [docType, setDocType] = useState('AADHAAR_FRONT');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<{ success: boolean; message: string } | null>(null);
 
@@ -73,11 +73,15 @@ export default function DocumentUploadForm({ bookingReference }: { bookingRefere
             onChange={(e) => setDocType(e.target.value)}
             className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand-blue"
           >
-            <option value="AADHAAR">Aadhaar Card</option>
+            <option value="AADHAAR_FRONT">Aadhaar Card (Front)</option>
+            <option value="AADHAAR_BACK">Aadhaar Card (Back)</option>
             <option value="PAN">PAN Card</option>
-            <option value="PASSPORT">Passport</option>
-            <option value="DRIVING_LICENSE">Driving License</option>
-            <option value="VOTER_ID">Voter ID</option>
+            <option value="PASSPORT_FRONT">Passport (Front)</option>
+            <option value="PASSPORT_BACK">Passport (Back)</option>
+            <option value="DRIVING_LICENSE_FRONT">Driving License (Front)</option>
+            <option value="DRIVING_LICENSE_BACK">Driving License (Back)</option>
+            <option value="VOTER_ID_FRONT">Voter ID (Front)</option>
+            <option value="VOTER_ID_BACK">Voter ID (Back)</option>
           </select>
         </div>
 

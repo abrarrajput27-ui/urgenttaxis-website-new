@@ -1521,11 +1521,6 @@ export const CORRIDOR_TOLL_MAPPINGS: Record<string, {
     tollIds: ['chhajrasi-nh9'],
     crossingStates: ['Uttar Pradesh'],
   },
-  // Lucknow to Varanasi / Kashi (Intra-state UP via NH-731 / Purvanchal)
-  'lucknow-varanasi': {
-    tollIds: [],
-    crossingStates: [],
-  },
   // Lucknow to Ayodhya (NH-27 Ahmadpur Toll - Intra-state UP)
   'lucknow-ayodhya': {
     tollIds: ['ahmadpur-nh27'],

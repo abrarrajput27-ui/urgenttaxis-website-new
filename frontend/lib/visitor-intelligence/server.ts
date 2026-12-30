@@ -189,11 +189,19 @@ export async function addSuppression(params: {
 }
 
 export async function recordVisitorEvent(payload: TrackEventPayload, userAgent?: string | null) {
+  const botSuspected = isBotUserAgent(userAgent);
+  // Skip crawlers/bots before hitting Supabase (prevents massive egress & log ingestion)
+  if (
+    botSuspected &&
+    payload.eventName !== 'booking_completed' &&
+    payload.eventName !== 'payment_completed'
+  ) {
+    return { ok: true, sessionId: null, deduplicated: false, skippedBot: true };
+  }
   const admin = supabaseAdmin();
   const cleanToken = payload.sessionToken.trim().slice(0, 128);
   const cleanIdemp = payload.eventIdempotencyKey.trim().slice(0, 128);
   const cleanPath = (payload.pagePath || '/').trim().slice(0, 300);
-  const botSuspected = isBotUserAgent(userAgent);
   const incomingStage = eventToStage(payload.eventName);
 
   // 1. Check existing session

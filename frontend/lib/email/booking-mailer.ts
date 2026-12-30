@@ -150,8 +150,12 @@ export async function sendBookingConfirmationEmail(
   // 4. Inspect provider credentials
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   const emailFrom = process.env.EMAIL_FROM?.trim() || 'Urgent Taxis <info@urgenttaxis.com>';
+  const sbUrlForMail = String(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '');
+  const isStrictlyLocalMailpit =
+    process.env.NODE_ENV !== 'production' &&
+    (sbUrlForMail.startsWith('http://127.0.0.1') || sbUrlForMail.startsWith('http://localhost'));
 
-  if (!resendApiKey) {
+  if (!resendApiKey && !isStrictlyLocalMailpit) {
     // If credentials missing, release any temporary reservation so future dispatches with valid keys are permitted
     if (reservationId) {
       try {
@@ -187,7 +191,7 @@ export async function sendBookingConfirmationEmail(
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://urgenttaxis.com';
   const confirmationUrl = `${siteUrl}/booking-confirmation/${bookingReference}`;
-  const invoiceUrl = `${confirmationUrl}/invoice`;
+  const invoiceUrl = `${confirmationUrl}/invoice?mode=confirmation`;
 
   const emailSubject = `Booking ${data.bookingStatus === 'confirmed' ? 'Confirmed' : 'Received'}: ${bookingReference} – Urgent Taxis`;
 
@@ -252,7 +256,7 @@ export async function sendBookingConfirmationEmail(
       <!-- Payment Breakdown -->
       <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 14px; display: flex; justify-content: space-between;">
         <div>
-          <span style="font-size: 12px; color: #1e40af; font-weight: 700; text-transform: uppercase; display: block;">30% Advance Token</span>
+          <span style="font-size: 12px; color: #1e40af; font-weight: 700; text-transform: uppercase; display: block;">${data.tokenAmount > 0 ? 'Advance Paid / Token' : 'Advance Received (Unpaid / Cash to Driver)'}</span>
           <span style="font-size: 18px; font-weight: 800; color: #1e3a8a;">₹${data.tokenAmount.toLocaleString('en-IN')}</span>
         </div>
         <div style="text-align: right;">
@@ -279,6 +283,63 @@ export async function sendBookingConfirmationEmail(
 </body>
 </html>
   `;
+
+  if (!resendApiKey && isStrictlyLocalMailpit) {
+    try {
+      const mailpitUrl = process.env.LOCAL_MAILPIT_URL || 'http://127.0.0.1:54324';
+      const mpRes = await fetch(`${mailpitUrl}/api/v1/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          From: { Email: 'local-crm@urgenttaxis.test', Name: 'Urgent Taxis CRM (Local)' },
+          To: [{ Email: recipientEmail, Name: data.customerName }],
+          Subject: emailSubject,
+          HTML: emailHtml,
+        }),
+      });
+      const mpJson = (await mpRes.json().catch(() => ({}))) as { ID?: string };
+      if (!mpRes.ok) {
+        if (reservationId) {
+          await supabaseAdmin().from('customer_communications').delete().eq('id', reservationId);
+        }
+        return {
+          success: false,
+          status: 'DISPATCH_FAILED',
+          error: `Local Mailpit HTTP ${mpRes.status}`,
+        };
+      }
+      const msgId = `MAILPIT_LOCAL:${mpJson.ID || 'CAPTURED'}`;
+      sentBookingEmailCache.add(deduplicationKey);
+      if (reservationId) {
+        await supabaseAdmin()
+          .from('customer_communications')
+          .update({ message_summary: `Local Mailpit confirmation captured (${msgId}) for reference ${bookingReference}` })
+          .eq('id', reservationId);
+      } else if (data.bookingId && data.customerId) {
+        await supabaseAdmin().from('customer_communications').insert({
+          customer_id: data.customerId,
+          booking_id: data.bookingId,
+          channel: 'EMAIL',
+          direction: 'OUTBOUND',
+          message_summary: `Local Mailpit confirmation captured (${msgId}) for reference ${bookingReference}`,
+        });
+      }
+      return { success: true, status: 'SENT', messageId: msgId };
+    } catch (mpErr: unknown) {
+      if (reservationId) {
+        try {
+          await supabaseAdmin().from('customer_communications').delete().eq('id', reservationId);
+        } catch {
+          // ignore cleanup failure
+        }
+      }
+      return {
+        success: false,
+        status: 'DISPATCH_FAILED',
+        error: mpErr instanceof Error ? mpErr.message : 'Local Mailpit error',
+      };
+    }
+  }
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -397,4 +458,138 @@ export function getEmailServiceConfigStatus(): {
     provider: 'Resend (REST API)',
     missingVariables: missing,
   };
+}
+
+export interface DocumentEmailPayload {
+  to: string;
+  subject: string;
+  text: string;
+  attachment?: {
+    filename: string;
+    contentBase64: string;
+    contentType?: string;
+  };
+}
+
+export interface DocumentEmailResult {
+  status: 'Not Connected' | 'Dry-Run' | 'Sent' | 'Failed';
+  providerRef: string;
+  failureReason: string | null;
+}
+
+export async function sendDocumentEmail(payload: DocumentEmailPayload): Promise<DocumentEmailResult> {
+  const emailDryRun = process.env.EMAIL_DRY_RUN !== 'false';
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+
+  if (!resendKey) {
+    // Safe LOCAL-ONLY Mailpit capture fallback (strictly blocked in production!)
+    const sbUrl = String(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '');
+    const isStrictlyLocal =
+      process.env.NODE_ENV !== 'production' &&
+      (sbUrl.startsWith('http://127.0.0.1') || sbUrl.startsWith('http://localhost'));
+
+    if (isStrictlyLocal) {
+      try {
+        const mailpitUrl = process.env.LOCAL_MAILPIT_URL || 'http://127.0.0.1:54324';
+        const mpRes = await fetch(`${mailpitUrl}/api/v1/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            From: { Email: 'local-crm@urgenttaxis.test', Name: 'Urgent Taxis CRM (Local)' },
+            To: [{ Email: payload.to }],
+            Subject: payload.subject,
+            Text: payload.text,
+            Attachments: payload.attachment
+              ? [{
+                  Filename: payload.attachment.filename,
+                  ContentType: payload.attachment.contentType || 'application/pdf',
+                  Content: payload.attachment.contentBase64,
+                }]
+              : [],
+          }),
+        });
+        const mpJson = (await mpRes.json().catch(() => ({}))) as { ID?: string };
+        if (mpRes.ok) {
+          return {
+            status: 'Sent',
+            providerRef: `MAILPIT_LOCAL:${mpJson.ID || 'CAPTURED'}`,
+            failureReason: null,
+          };
+        }
+      } catch {
+        // Fall through cleanly to Not Connected
+      }
+    }
+
+    return {
+      status: 'Not Connected',
+      providerRef: 'RESEND_API_KEY_MISSING',
+      failureReason: 'RESEND_API_KEY is not configured',
+    };
+  }
+
+  if (payload.attachment) {
+    const { filename, contentBase64, contentType } = payload.attachment;
+    if (!filename.toLowerCase().endsWith('.pdf') || !contentBase64.trim() || (contentType && contentType !== 'application/pdf')) {
+      return {
+        status: 'Failed',
+        providerRef: 'INVALID_ATTACHMENT',
+        failureReason: 'Attachment must be a non-empty PDF file',
+      };
+    }
+  }
+
+  if (emailDryRun) {
+    return {
+      status: 'Dry-Run',
+      providerRef: 'EMAIL_DRY_RUN',
+      failureReason: null,
+    };
+  }
+
+  try {
+    const fromEmail = process.env.RESEND_FROM_EMAIL || 'Urgent Taxis <bookings@urgenttaxis.com>';
+    const body: Record<string, unknown> = {
+      from: fromEmail,
+      to: [payload.to],
+      subject: payload.subject,
+      text: payload.text,
+    };
+    if (payload.attachment) {
+      body.attachments = [
+        {
+          filename: payload.attachment.filename,
+          content: payload.attachment.contentBase64,
+        },
+      ];
+    }
+
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    const resJson = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok || !resJson.id) {
+      return {
+        status: 'Failed',
+        providerRef: 'RESEND_ERROR',
+        failureReason: resJson.message || `Resend HTTP ${res.status}`,
+      };
+    }
+    return {
+      status: 'Sent',
+      providerRef: resJson.id,
+      failureReason: null,
+    };
+  } catch (err: unknown) {
+    return {
+      status: 'Failed',
+      providerRef: 'RESEND_ERROR',
+      failureReason: err instanceof Error ? err.message : 'Network error',
+    };
+  }
 }

@@ -27,11 +27,16 @@ export default async function ActualFleetPage() {
     supabase.from('drivers').select('id, full_name, phone, vendor_id').eq('is_active', true).order('full_name'),
   ]);
 
+  const cleanVariants = (variants || []).filter((v: any) => {
+    const str = `${v.variant_name || ''} ${v.vehicle_models?.brand_name || ''} ${v.vehicle_models?.model_name || ''}`;
+    return !/testbrand|testmodel|testvar|mxcwezhd/i.test(str);
+  });
+
   return (
     <AdminShell user={currentUser}>
       <FleetClient
         initialFleet={fleet || []}
-        variants={variants || []}
+        variants={cleanVariants}
         vendors={vendors || []}
         drivers={drivers || []}
       />

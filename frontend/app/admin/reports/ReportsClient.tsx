@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ModernDatePicker from '@/components/admin/ModernDatePicker';
 
 export default function ReportsClient() {
   const [fromDate, setFromDate] = useState(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
@@ -51,18 +52,12 @@ export default function ReportsClient() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 items-center">
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white"
-          />
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm bg-white"
-          />
+          <div className="min-w-[150px]">
+            <ModernDatePicker value={fromDate} onChange={setFromDate} placeholder="From Date" />
+          </div>
+          <div className="min-w-[150px]">
+            <ModernDatePicker value={toDate} onChange={setToDate} placeholder="To Date" />
+          </div>
           <button
             onClick={exportCsv}
             disabled={!data}

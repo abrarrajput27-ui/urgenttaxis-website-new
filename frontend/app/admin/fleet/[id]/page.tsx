@@ -52,6 +52,7 @@ export default async function VehicleProfilePage({ params }: { params: Promise<{
             </div>
             <p className="text-sm text-slate-500 mt-1">
               {model?.brand_name} {model?.model_name} ({vehicle.vehicle_variants?.variant_name}) &bull;{' '}
+              <span className="font-semibold text-slate-700">Fuel: {vehicle.vehicle_variants?.fuel_type || 'N/A'}</span> &bull;{' '}
               {model?.vehicle_categories?.name || 'Category N/A'} &bull;{' '}
               {vehicle.vendors ? `Vendor: ${vehicle.vendors.company_name}` : 'Company Owned'}
             </p>

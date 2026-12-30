@@ -31,16 +31,18 @@ export async function generateMetadata({ params }: LocalityPageProps): Promise<M
 
   const canonicalUrl = `${BUSINESS_CONFIG.canonicalDomain}/taxi-service/${data.slug}`;
   const pageTitle = (data.metaTitle || '').replace(/\s*\|\s*Urgent\s+Taxis\s*$/i, '').trim();
+  const rawDesc = data.metaDescription || '';
+  const trimmedDesc = rawDesc.length > 155 ? `${rawDesc.slice(0, 152).trim()}...` : rawDesc;
 
   return {
     title: pageTitle,
-    description: data.metaDescription,
+    description: trimmedDesc,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
       title: data.metaTitle,
-      description: data.metaDescription,
+      description: trimmedDesc,
       url: canonicalUrl,
       siteName: BUSINESS_CONFIG.brandName,
       locale: 'en_IN',
@@ -69,8 +71,8 @@ const FLEET_CATEGORIES = [
     models: 'Maruti Suzuki Dzire, Hyundai Aura, Honda Amaze',
     seats: 4,
     bags: 2,
-    rate: '₹12/km',
-    image: '/dzire.webp',
+    rate: '₹14/km',
+    image: '/fleet-brand/dzire.webp',
     idealFor: 'Comfortable family and business trips',
     href: '/fleet/sedan',
   },
@@ -79,8 +81,8 @@ const FLEET_CATEGORIES = [
     models: 'Maruti Suzuki Ertiga (All-New)',
     seats: 6,
     bags: 3,
-    rate: '₹15/km',
-    image: '/ertiga.webp',
+    rate: '₹16/km',
+    image: '/fleet-brand/Ertiga.webp',
     idealFor: 'Spacious family journeys with extra boot space',
     href: '/fleet/suv-muv',
   },
@@ -89,8 +91,8 @@ const FLEET_CATEGORIES = [
     models: 'Toyota Innova Crysta (Luxury Captain Seats)',
     seats: 7,
     bags: 4,
-    rate: '₹22/km',
-    image: '/crysta.webp',
+    rate: '₹24/km',
+    image: '/fleet-brand/crysta-transparent.webp',
     idealFor: 'VIP, hill journeys, and executive highway comfort',
     href: '/fleet/executive-suv',
   },
@@ -143,11 +145,11 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
       telephone: BUSINESS_CONFIG.phone.primaryRaw,
       address: {
         '@type': 'PostalAddress',
-        streetAddress: 'NH-9, Near Masuri Toll Plaza, Masuri',
-        addressLocality: 'Ghaziabad',
-        addressRegion: 'Uttar Pradesh',
-        postalCode: '201015',
-        addressCountry: 'IN',
+        streetAddress: `${BUSINESS_CONFIG.headOffice.shopNumber}, ${BUSINESS_CONFIG.headOffice.building}, ${BUSINESS_CONFIG.headOffice.street}, ${BUSINESS_CONFIG.headOffice.locality}`,
+        addressLocality: BUSINESS_CONFIG.headOffice.city,
+        addressRegion: BUSINESS_CONFIG.headOffice.state,
+        postalCode: BUSINESS_CONFIG.headOffice.postalCode,
+        addressCountry: BUSINESS_CONFIG.headOffice.country,
       },
     },
     hasOfferCatalog: {
@@ -805,8 +807,55 @@ export default async function LocalityPage({ params }: LocalityPageProps) {
         />
 
         {/* ── 7. OTHER SERVICE HUBS IN THE REGION ── */}
-        <section className="bg-slate-100/70 rounded-3xl p-6 sm:p-8 border border-slate-200/80">
-          <div className="mb-4">
+        <section className="bg-slate-100/70 rounded-3xl p-6 sm:p-8 border border-slate-200/80 space-y-6">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-brand-blue mb-1">
+              Related Taxi Services in {data.name}
+            </h2>
+            <p className="text-xs text-slate-500 mb-3">
+              Explore dedicated airport transfers, outstation cabs, local rentals, and group vehicles:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={data.slug === 'indirapuram' ? '/airport-transfers/indirapuram-to-delhi-airport' : '/airport-transfers'}
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Airport Taxi Service in {data.name}
+              </Link>
+              <Link
+                href="/routes"
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Outstation Taxi from {data.name}
+              </Link>
+              <Link
+                href="/local-rentals"
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Local Taxi Rental
+              </Link>
+              <Link
+                href="/tempo-traveller"
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Tempo Traveller Booking
+              </Link>
+              <Link
+                href="/fleet"
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Compare Cab Options
+              </Link>
+              <Link
+                href="/contact"
+                className="px-3.5 py-2 bg-white rounded-xl border border-slate-200/80 hover:border-brand-blue text-xs font-bold text-slate-800 hover:text-brand-blue transition-colors"
+              >
+                Contact / Book Now
+              </Link>
+            </div>
+          </div>
+
+          <div>
             <h2 className="text-lg sm:text-xl font-bold text-brand-blue mb-1">
               Explore Taxi Services in Other Cities &amp; Regions
             </h2>

@@ -58,7 +58,8 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     if (action === 'check_youpi_local') {
-      const localUrl = process.env.YOUPI_LOCAL_URL || 'http://127.0.0.1:4000/health';
+      const baseUrl = (process.env.YOUPI_API_URL || process.env.YOUPI_LOCAL_URL || 'http://127.0.0.1:6100').replace(/\/+$/, '');
+      const localUrl = baseUrl.endsWith('/health') ? baseUrl : `${baseUrl}/health`;
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 1500);

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ModernDatePicker from '@/components/admin/ModernDatePicker';
+import ModernTimePicker from '@/components/admin/ModernTimePicker';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { DynamicPricingRule, VehicleCategory } from '@/types/database';
@@ -411,44 +413,24 @@ export default function SurgeClient({ initialRules, categories }: SurgeClientPro
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">Start Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
-                  />
+                  <ModernDatePicker value={startDate} onChange={setStartDate} placeholder="Start Date" />
                 </div>
 
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">End Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
-                  />
+                  <ModernDatePicker value={endDate} onChange={setEndDate} placeholder="End Date" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">Start Time (Optional)</label>
-                  <input
-                    type="time"
-                    value={startTime}
-                    onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
-                  />
+                  <ModernTimePicker value={startTime} onChange={setStartTime} placeholder="Start Time" />
                 </div>
 
                 <div>
                   <label className="block text-slate-600 font-semibold mb-1">End Time (Optional)</label>
-                  <input
-                    type="time"
-                    value={endTime}
-                    onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 focus:outline-none focus:border-blue-600 font-mono"
-                  />
+                  <ModernTimePicker value={endTime} onChange={setEndTime} placeholder="End Time" />
                 </div>
               </div>
 

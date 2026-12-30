@@ -8,7 +8,7 @@ import { PaymentTransactionRecord } from '@/lib/payments/types';
 
 export default function PaymentClient() {
   const searchParams = useSearchParams();
-  const initialRef = searchParams.get('ref') || 'UT-TEST-DEL-AGR';
+  const initialRef = searchParams.get('booking') || searchParams.get('ref') || 'UT-TEST-DEL-AGR';
   const initialAmount = Number(searchParams.get('amount') || 930) || 930;
   const initialName = searchParams.get('name') || 'Test Passenger';
   const initialPhone = searchParams.get('phone') || '9876543210';
@@ -23,6 +23,71 @@ export default function PaymentClient() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [resultMessage, setResultMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [latestTx, setLatestTx] = useState<PaymentTransactionRecord | null>(null);
+  const [liveSession, setLiveSession] = useState<{
+    paymentId: string;
+    orderId: string;
+    amount: string;
+    status: string;
+    checkoutUrl: string;
+  } | null>(null);
+
+  const handleCreateLiveYoupiSession = async () => {
+    setIsProcessing(true);
+    setResultMessage(null);
+    try {
+      const res = await fetch('/api/public/youpi/create-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          booking_reference: bookingReference.trim(),
+          amount: Number(amount),
+          method: 'MANUAL_UPI',
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setResultMessage({ ok: false, text: json.message || 'Failed to create YouPI-PG session.' });
+      } else {
+        setLiveSession({
+          paymentId: json.paymentId,
+          orderId: json.orderId,
+          amount: json.amount,
+          status: json.status,
+          checkoutUrl: json.checkoutUrl,
+        });
+        setResultMessage({
+          ok: true,
+          text: `Live YouPI-PG session created (${json.paymentId}) — Status: ${json.status}. Open Checkout Portal to scan real UPI QR & submit UTR.`,
+        });
+      }
+    } catch {
+      setResultMessage({ ok: false, text: 'Network error contacting YouPI-PG session API.' });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleRefreshLiveYoupiStatus = async () => {
+    if (!liveSession?.paymentId) return;
+    setIsProcessing(true);
+    try {
+      const res = await fetch(`/api/public/youpi/status?paymentId=${encodeURIComponent(liveSession.paymentId)}`);
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setLiveSession((prev) => (prev ? { ...prev, status: json.status } : prev));
+        setResultMessage({
+          ok: true,
+          text: `YouPI-PG Status for ${json.orderId}: ${json.status} (${json.settlementState || 'PENDING'})`,
+        });
+      } else {
+        setResultMessage({ ok: false, text: json.message || 'Unable to refresh status.' });
+      }
+    } catch {
+      setResultMessage({ ok: false, text: 'Network error checking YouPI-PG status.' });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const upiUri = `upi://pay?pa=urgenttaxis.test@mockupi&pn=${encodeURIComponent('URGENT TAXIS')}&am=${Number(amount || 0)}&cu=INR&tn=${encodeURIComponent(bookingReference)}`;
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
@@ -50,7 +115,7 @@ export default function PaymentClient() {
       } else {
         setResultMessage({
           ok: true,
-          text: `Token payment recorded for ${bookingReference}! Booking status: ${data.booking_status || 'confirmed'}.`,
+          text: `Token payment recorded for ${bookingReference}! Booking status: ${data.newBookingStatus || 'confirmed'}.`,
         });
       }
     } catch {
@@ -111,10 +176,10 @@ export default function PaymentClient() {
             </p>
           </div>
           <Link
-            href="/admin/payments"
+            href="/"
             className="text-xs font-black text-brand-blue hover:underline shrink-0 bg-white px-3 py-1.5 rounded-lg border border-amber-200"
           >
-            Admin Payments →
+            Back to Home →
           </Link>
         </div>
 
@@ -283,6 +348,42 @@ export default function PaymentClient() {
                       className="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900"
                     />
                   </div>
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={handleCreateLiveYoupiSession}
+                    className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm uppercase tracking-wider rounded-xl shadow-md transition cursor-pointer disabled:opacity-50"
+                  >
+                    {isProcessing ? 'Connecting Gateway...' : 'Pay via Live YouPI-PG Gateway'}
+                  </button>
+                  {liveSession && (
+                    <div className="bg-white border border-emerald-300 rounded-xl p-3 space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-emerald-800">Session: {liveSession.paymentId.slice(0, 8)}...</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-black uppercase">
+                          {liveSession.status}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={liveSession.checkoutUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 text-center py-2 px-3 bg-brand-blue text-white font-bold rounded-lg hover:bg-blue-900 transition"
+                        >
+                          Open YouPI Checkout QR →
+                        </a>
+                        <button
+                          type="button"
+                          onClick={handleRefreshLiveYoupiStatus}
+                          disabled={isProcessing}
+                          className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-lg transition cursor-pointer"
+                        >
+                          Refresh Status
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <button
                     type="button"
                     disabled={isProcessing}

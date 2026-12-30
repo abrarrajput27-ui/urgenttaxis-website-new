@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FaPaperPlane, FaWhatsapp, FaCheckCircle, FaCar } from 'react-icons/fa';
 import { BUSINESS_CONFIG } from '@/lib/config';
 import { getLocalTodayStr } from '@/lib/date-utils';
+import { trackWhatsAppClick } from '@/lib/analytics';
 
 export default function ContactInquiryForm() {
   const [formData, setFormData] = useState({
@@ -17,6 +18,7 @@ export default function ContactInquiryForm() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [lastWaUrl, setLastWaUrl] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,8 +53,10 @@ export default function ContactInquiryForm() {
     ];
 
     const waUrl = `https://wa.me/${BUSINESS_CONFIG.phone.whatsappRaw}?text=${encodeURIComponent(lines.join('\n'))}`;
+    trackWhatsAppClick('contact_inquiry_form');
+    setLastWaUrl(waUrl);
     setSubmitted(true);
-    window.open(waUrl, '_blank');
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -77,6 +81,25 @@ export default function ContactInquiryForm() {
           <p className="text-xs text-slate-600 font-medium">
             Our dispatch supervisor is reviewing your request on WhatsApp. We will reply within 5-10 minutes.
           </p>
+          {lastWaUrl && (
+            <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2">
+              <a
+                href={lastWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+              >
+                <FaWhatsapp className="text-sm" />
+                Open WhatsApp Now
+              </a>
+              <a
+                href={`tel:${BUSINESS_CONFIG.phone.primaryRaw}`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-blue hover:bg-blue-900 text-white text-xs font-bold"
+              >
+                Call {BUSINESS_CONFIG.phone.primary}
+              </a>
+            </div>
+          )}
           <button
             onClick={() => setSubmitted(false)}
             className="text-xs font-bold text-brand-blue underline hover:text-brand-green"

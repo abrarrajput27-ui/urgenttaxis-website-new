@@ -1,28 +1,35 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import VisitorTrackerMount from "@/components/public/VisitorTrackerMount";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
-  display: "swap",
-});
+export const viewport: Viewport = {
+  themeColor: '#1D4ED8',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://urgenttaxis.com'),
   title: "Urgent Taxis - Reliable Outstation Cab Booking",
   description: "Book reliable sedan, SUV, and outstation cabs in Ghaziabad and Delhi NCR with transparent pricing.",
+  applicationName: 'Urgent Taxis',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Urgent Taxis',
+  },
   icons: {
     icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
       { url: '/logo.jpg', sizes: '32x32' },
-      { url: '/logo.jpg', sizes: '192x192' },
     ],
-    shortcut: '/logo.jpg',
+    shortcut: '/icons/icon-192.png',
     apple: [
-      { url: '/logo.jpg', sizes: '180x180' },
+      { url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
   },
   verification: {
@@ -39,18 +46,14 @@ export default function RootLayout({
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-MTVMVSHF';
 
   return (
-    <html lang="en-IN" className={`${inter.variable} h-full antialiased font-sans`}>
+    <html lang="en-IN" className="h-full antialiased font-sans">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <link rel="preload" href="/fonts/83afe278b6a6bb3c-s.p.2bn3s6zvc0dyp.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://maps.google.com" />
         <link rel="dns-prefetch" href="https://maps.google.com" />
-        <link rel="preconnect" href="https://maps.googleapis.com" />
         <link rel="dns-prefetch" href="https://maps.googleapis.com" />
-        <link rel="preconnect" href="https://maps.gstatic.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://maps.gstatic.com" />
-        <link rel="preconnect" href="https://www.google.com" />
         <link rel="dns-prefetch" href="https://www.google.com" />
       </head>
       <body className="min-h-full flex flex-col bg-brand-white text-slate-900 w-full max-w-full overflow-x-hidden">

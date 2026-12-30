@@ -16,8 +16,9 @@
  * 5. Universal Non-Zero Fallback: Always resolves valid highway km and realistic duration for arbitrary addresses.
  */
 
-import masterRoutesData from './data/processed-master-routes.json';
+import masterRoutesData from './data/master-routes-lite.json';
 import { getLocationState } from './location-authority';
+import { findVerifiedMasterRoute } from './pricing/routes';
 
 
 export interface AccurateRouteResult {
@@ -179,24 +180,18 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   faridabad: { lat: 28.4089, lng: 77.3178 },
   ballabgarh: { lat: 28.3370, lng: 77.3240 },
   palwal: { lat: 28.1440, lng: 77.3260 },
-  panipat: { lat: 29.3909, lng: 76.9635 },
   samalkha: { lat: 29.2380, lng: 77.0130 },
-  sonipat: { lat: 28.9931, lng: 77.0151 },
   murthal: { lat: 29.0290, lng: 77.0860 },
   kundli: { lat: 28.8770, lng: 77.1260 },
-  karnal: { lat: 29.6857, lng: 76.9905 },
   kurukshetra: { lat: 29.9695, lng: 76.8783 },
-  ambala: { lat: 30.3782, lng: 76.7767 },
   'ambala-cantt': { lat: 30.3340, lng: 76.8400 },
   panchkula: { lat: 30.6942, lng: 76.8606 },
   yamunanagar: { lat: 30.1290, lng: 77.2674 },
   jagadhri: { lat: 30.1727, lng: 77.2986 },
-  rohtak: { lat: 28.8955, lng: 76.6066 },
   bahadurgarh: { lat: 28.6924, lng: 76.9240 },
   jhajjar: { lat: 28.6080, lng: 76.6570 },
   rewari: { lat: 28.1830, lng: 76.6190 },
   bhiwani: { lat: 28.7830, lng: 76.1330 },
-  hisar: { lat: 29.1492, lng: 75.7217 },
   hansi: { lat: 29.1020, lng: 75.9620 },
   sirsa: { lat: 29.5349, lng: 75.0290 },
   fatehabad: { lat: 29.5130, lng: 75.4540 },
@@ -248,6 +243,7 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   naukuchiatal: { lat: 29.3210, lng: 79.5840, isHill: true },
   bhowali: { lat: 29.3800, lng: 79.5200, isHill: true },
   'kainchi-dham': { lat: 29.4230, lng: 79.5160, isHill: true },
+  kainchi: { lat: 29.4230, lng: 79.5160, isHill: true },
   mukteshwar: { lat: 29.4722, lng: 79.6478, isHill: true },
   almora: { lat: 29.5971, lng: 79.6591, isHill: true },
   ranikhet: { lat: 29.6434, lng: 79.4322, isHill: true },
@@ -356,94 +352,53 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   jhunjhunu: { lat: 28.1300, lng: 75.4000 },
 
   // Himachal Pradesh Destinations (Valleys & Hill Stations)
-  shimla: { lat: 31.1048, lng: 77.1734, isHill: true },
   kufri: { lat: 31.0980, lng: 77.2680, isHill: true },
   narkanda: { lat: 31.2580, lng: 77.4580, isHill: true },
   chail: { lat: 30.9670, lng: 77.1900, isHill: true },
   solan: { lat: 30.9084, lng: 77.0999, isHill: true },
-  kasauli: { lat: 30.9013, lng: 76.9649, isHill: true },
   parwanoo: { lat: 30.8350, lng: 76.9580 },
   manali: { lat: 32.2432, lng: 77.1892, isHill: true },
   kullu: { lat: 31.9579, lng: 77.1095, isHill: true },
   kasol: { lat: 32.0100, lng: 77.3150, isHill: true },
   manikaran: { lat: 32.0270, lng: 77.3490, isHill: true },
   mandi: { lat: 31.7087, lng: 76.9320, isHill: true },
-  bilaspur: { lat: 31.3400, lng: 76.7600 },
-  dharamshala: { lat: 32.2190, lng: 76.3234, isHill: true },
   mcleodganj: { lat: 32.2426, lng: 76.3213, isHill: true },
   palampur: { lat: 32.1109, lng: 76.5363, isHill: true },
   'bir-billing': { lat: 32.0460, lng: 76.7170, isHill: true },
-  dalhousie: { lat: 32.5387, lng: 75.9710, isHill: true },
   khajjiar: { lat: 32.5520, lng: 76.0600, isHill: true },
 
   // Punjab, Chandigarh, Jammu & Kashmir
-  chandigarh: { lat: 30.7333, lng: 76.7794 },
-  mohali: { lat: 30.7046, lng: 76.7179 },
   zirakpur: { lat: 30.6425, lng: 76.8173 },
-  ludhiana: { lat: 30.9010, lng: 75.8573 },
-  jalandhar: { lat: 31.3260, lng: 75.5762 },
-  amritsar: { lat: 31.6340, lng: 74.8723 },
-  patiala: { lat: 30.3398, lng: 76.3869 },
-  bathinda: { lat: 30.2110, lng: 74.9455 },
-  pathankot: { lat: 32.2689, lng: 75.6499 },
-  jammu: { lat: 32.7266, lng: 74.8570 },
-  katra: { lat: 32.9922, lng: 74.9318, isHill: true },
-  'vaishno-devi': { lat: 32.9922, lng: 74.9318, isHill: true },
+  'wagah-border': { lat: 31.6009, lng: 74.6061 },
+  udhampur: { lat: 32.9220, lng: 75.1331, isHill: true },
+  patnitop: { lat: 33.0881, lng: 75.2868, isHill: true },
   'srinagar-kashmir': { lat: 34.0837, lng: 74.7973, isHill: true },
-  gulmarg: { lat: 34.0484, lng: 74.3805, isHill: true },
-  pahalgam: { lat: 34.0150, lng: 75.3150, isHill: true },
+  sonamarg: { lat: 34.3024, lng: 75.2966, isHill: true },
+  'fatehpur-sikri': { lat: 27.0972, lng: 77.6652 },
+  sariska: { lat: 27.3785, lng: 76.4346 },
+  bodhgaya: { lat: 24.6817, lng: 84.9682 },
 
   // Major All-India Metros & State Capitals (Ensures "duniya ki har location" calculation)
   mumbai: { lat: 19.0760, lng: 72.8777 },
   pune: { lat: 18.5204, lng: 73.8567 },
   nagpur: { lat: 21.1458, lng: 79.0882 },
   shirdi: { lat: 19.7667, lng: 74.4767 },
-  ahmedabad: { lat: 23.0225, lng: 72.5714 },
-  surat: { lat: 21.1702, lng: 72.8311 },
-  vadodara: { lat: 22.3072, lng: 73.1812 },
-  bengaluru: { lat: 12.9716, lng: 77.5946 },
-  bangalore: { lat: 12.9716, lng: 77.5946 },
-  hyderabad: { lat: 17.3850, lng: 78.4867 },
-  chennai: { lat: 13.0827, lng: 80.2707 },
-  kolkata: { lat: 22.5726, lng: 88.3639 },
-  howrah: { lat: 22.5958, lng: 88.2636 },
-  siliguri: { lat: 26.7271, lng: 88.3953 },
-  durgapur: { lat: 23.5204, lng: 87.3119 },
-  asansol: { lat: 23.6889, lng: 86.9661 },
-  darjeeling: { lat: 27.0410, lng: 88.2663, isHill: true },
 
   // Bihar Major Hubs & Districts
-  patna: { lat: 25.5941, lng: 85.1376 },
-  gaya: { lat: 24.7914, lng: 85.0002 },
-  'bodh-gaya': { lat: 24.6961, lng: 84.9870 },
-  muzaffarpur: { lat: 26.1209, lng: 85.3647 },
-  bhagalpur: { lat: 25.2425, lng: 87.0050 },
-  darbhanga: { lat: 26.1542, lng: 85.8918 },
-  purnia: { lat: 25.7771, lng: 87.4753 },
-  begusarai: { lat: 25.4182, lng: 86.1272 },
-  chhapra: { lat: 25.7796, lng: 84.7499 },
   saran: { lat: 25.7796, lng: 84.7499 },
-  arrah: { lat: 25.5560, lng: 84.6603 },
   bhojpur: { lat: 25.5560, lng: 84.6603 },
-  katihar: { lat: 25.5400, lng: 87.5700 },
-  sasaram: { lat: 24.9520, lng: 84.0315 },
   dehri: { lat: 24.9126, lng: 84.1843 },
   'dehri-on-sone': { lat: 24.9126, lng: 84.1843 },
   bettiah: { lat: 26.8020, lng: 84.5020 },
-  motihari: { lat: 26.6470, lng: 84.9089 },
   samastipur: { lat: 25.8629, lng: 85.7811 },
   madhubani: { lat: 26.3540, lng: 86.0740 },
-  buxar: { lat: 25.5647, lng: 83.9777 },
   kishanganj: { lat: 26.0963, lng: 87.9405 },
   sitamarhi: { lat: 26.5948, lng: 85.4891 },
   gopalganj: { lat: 26.4674, lng: 84.4447 },
   siwan: { lat: 26.2226, lng: 84.3567 },
   nawada: { lat: 24.8878, lng: 85.5436 },
   jamui: { lat: 24.9200, lng: 86.2200 },
-  nalanda: { lat: 25.1357, lng: 85.4435 },
-  rajgir: { lat: 25.0306, lng: 85.4214 },
   'vaishali-bihar': { lat: 25.9868, lng: 85.1270 },
-  munger: { lat: 25.3757, lng: 86.4744 },
   saharsa: { lat: 25.8835, lng: 86.6006 },
   supaul: { lat: 26.1260, lng: 86.6053 },
   madhepura: { lat: 25.9220, lng: 86.7925 },
@@ -498,16 +453,6 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   alibaug: { lat: 18.6414, lng: 72.8722 },
   solapur: { lat: 17.6599, lng: 75.9064 },
   kolhapur: { lat: 16.7050, lng: 74.2433 },
-  bhopal: { lat: 23.2599, lng: 77.4126 },
-  indore: { lat: 22.7196, lng: 75.8577 },
-  gwalior: { lat: 26.2183, lng: 78.1828 },
-  ujjain: { lat: 23.1765, lng: 75.7885 },
-  ranchi: { lat: 23.3441, lng: 85.3096 },
-  raipur: { lat: 21.2514, lng: 81.6296 },
-  bhubaneswar: { lat: 20.2961, lng: 85.8245 },
-  puri: { lat: 19.8135, lng: 85.8312 },
-  guwahati: { lat: 26.1445, lng: 91.7362 },
-  goa: { lat: 15.2993, lng: 74.1240 },
 
   // Nationwide State Hubs, Capitals & Districts Matrix (South, West, East, Central & Northeast)
   'bengaluru': { lat: 12.9716, lng: 77.5946 },
@@ -790,7 +735,6 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   'hisar': { lat: 29.1492, lng: 75.7217 },
   'sonipat': { lat: 28.9931, lng: 77.0151 },
   'srinagar': { lat: 34.0837, lng: 74.7973, isHill: true },
-  'srinagar-jammu-kashmir': { lat: 34.0837, lng: 74.7973, isHill: true },
   'jammu': { lat: 32.7266, lng: 74.857 },
   'katra': { lat: 32.9918, lng: 74.9317, isHill: true },
   'vaishno-devi': { lat: 33.0308, lng: 74.949, isHill: true },
@@ -802,14 +746,9 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   'diskit': { lat: 34.5428, lng: 77.5583, isHill: true },
   'pangong': { lat: 33.7595, lng: 78.6674, isHill: true },
   'shimla': { lat: 31.1048, lng: 77.1734, isHill: true },
-  'manali': { lat: 32.2432, lng: 77.1892, isHill: true },
   'dharamshala': { lat: 32.219, lng: 76.3234, isHill: true },
-  'mcleodganj': { lat: 32.2426, lng: 76.3213, isHill: true },
   'dalhousie': { lat: 32.5387, lng: 75.971, isHill: true },
   'kasauli': { lat: 30.9013, lng: 76.9649, isHill: true },
-  'solan': { lat: 30.9045, lng: 77.0967, isHill: true },
-  'kullu': { lat: 31.9579, lng: 77.1095, isHill: true },
-  'kasol': { lat: 32.01, lng: 77.315, isHill: true },
   'spiti': { lat: 32.2461, lng: 78.0349, isHill: true },
   'kaza': { lat: 32.2276, lng: 78.071, isHill: true },
   'port-blair': { lat: 11.6234, lng: 92.7265 },
@@ -819,8 +758,30 @@ const CITY_COORDINATES: Record<string, GeoPoint> = {
   'silvassa': { lat: 20.2763, lng: 73.0083 },
   'puducherry': { lat: 11.9416, lng: 79.8083 },
   'pondicherry': { lat: 11.9416, lng: 79.8083 },
+  'karaikal': { lat: 10.9254, lng: 79.8380 },
+  'ambagarathur': { lat: 10.9167, lng: 79.7333 },
+  'akkaravattam': { lat: 10.9180, lng: 79.8260 },
+  'yanam': { lat: 16.7333, lng: 82.2167 },
+  'adivipolam': { lat: 16.7410, lng: 82.2210 },
   'kavaratti': { lat: 10.5667, lng: 72.6417 },
   goa: { lat: 15.2993, lng: 74.1240 },
+  // Regional district & town coordinates across states
+  'achhnera': { lat: 27.1800, lng: 77.7700 },
+  'afzalgarh': { lat: 29.4000, lng: 78.6800 },
+  'abohar': { lat: 30.1445, lng: 74.1995 },
+  'adampur': { lat: 31.4342, lng: 75.7204 },
+  'abu-road': { lat: 24.4820, lng: 72.7830 },
+  'agastheeswaram': { lat: 8.1112, lng: 77.5260 },
+  'alipurduar': { lat: 26.4890, lng: 89.5270 },
+  'adra': { lat: 23.4950, lng: 86.6830 },
+  'ahmedpur': { lat: 23.8220, lng: 87.6940 },
+  'aritar': { lat: 27.1930, lng: 88.6850, isHill: true },
+  'ambassa': { lat: 23.9240, lng: 91.8550 },
+  'amarpur': { lat: 23.5260, lng: 91.6410 },
+  'abdullapurmet': { lat: 17.3260, lng: 78.6720 },
+  'achampet': { lat: 16.3950, lng: 78.6410 },
+  'adibadri': { lat: 30.1550, lng: 79.2220, isHill: true },
+  'agastyamuni': { lat: 30.3910, lng: 79.0260, isHill: true },
 };
 
 // -----------------------------------------------------------------------------
@@ -883,32 +844,44 @@ export function normalizeKey(str: string): string {
 /**
  * Searches our vast coordinates matrix for any locality, street, or city mentioned in the input address.
  */
-export function findCoordinatesForAddress(address: string): GeoPoint | null {
+export function findCoordinatesForAddress(address: string, stateContext?: string): GeoPoint | null {
   if (!address || typeof address !== 'string') return null;
 
   const raw = address.toLowerCase();
   const slug = normalizeKey(address);
 
+  const isPlausibleForState = (pt: GeoPoint): boolean => {
+    if (!stateContext || !STATE_CENTROIDS[stateContext]) return true;
+    const sc = STATE_CENTROIDS[stateContext];
+    return haversineDistanceKm(pt.lat, pt.lng, sc.lat, sc.lng) <= 450;
+  };
+
   // 1. Direct match in CITY_COORDINATES
-  if (CITY_COORDINATES[slug]) {
+  if (CITY_COORDINATES[slug] && isPlausibleForState(CITY_COORDINATES[slug])) {
     return CITY_COORDINATES[slug];
   }
 
-  // 2. Tokenized search: check every known location against address string
+  // 2. Tokenized whole-word search: check every known location against address string
   // Sort keys by length descending to match more specific locations first (e.g. "greater-noida-west" before "noida")
   const sortedKeys = Object.keys(CITY_COORDINATES).sort((a, b) => b.length - a.length);
 
   for (const key of sortedKeys) {
+    if (key.length < 3) continue;
     if (key === 'mandi' && (raw.includes('delhi') || raw.includes('azadpur') || raw.includes('ghazipur') || raw.includes('sabzi') || raw.includes('subzi') || raw.includes('ncr') || raw.includes('ghaziabad') || raw.includes('noida'))) {
       continue;
     }
     const readable = key.replace(/-/g, ' ');
-    if (raw.includes(readable) || slug.includes(key)) {
+    const slugBoundary = new RegExp(`(?:^|-)${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:-|$)`);
+    const rawBoundary = new RegExp(`(?:^|[\\s,(])${readable.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[\\s,)])`);
+    if ((rawBoundary.test(raw) || slugBoundary.test(slug)) && isPlausibleForState(CITY_COORDINATES[key])) {
       return CITY_COORDINATES[key];
     }
   }
 
-  // 3. Match against location-authority state resolution (Checks all 20,455 LGD towns & villages)
+  // 3. Match against explicit stateContext or location-authority state resolution
+  if (stateContext && STATE_CENTROIDS[stateContext]) {
+    return STATE_CENTROIDS[stateContext];
+  }
   const resolvedState = getLocationState(address);
   if (resolvedState && STATE_CENTROIDS[resolvedState]) {
     return STATE_CENTROIDS[resolvedState];
@@ -988,7 +961,8 @@ export function formatDurationText(totalMinutes: number): string {
 export function resolveAccurateRoute(
   origin: string,
   destination: string,
-  knownKm: number = 0
+  knownKm: number = 0,
+  destStateContext?: string
 ): AccurateRouteResult {
   const safeOrigin = (origin || 'Delhi NCR').trim();
   const safeDestination = (destination || 'Nainital').trim();
@@ -996,17 +970,65 @@ export function resolveAccurateRoute(
   const normO = normalizeKey(safeOrigin);
   const normD = normalizeKey(safeDestination);
 
-  // 1. Check Master Routes Dataset (Highest Authority)
-  const masterMatch = (masterRoutesData as any[]).find((r) => {
-    const rO = normalizeKey(r.originName);
-    const rD = normalizeKey(r.destName);
-    return (
-      (rO === normO && rD === normD) ||
-      (rO === normD && rD === normO) ||
-      (rO.includes(normO) && rD.includes(normD)) ||
-      (rO.includes(normD) && rD.includes(normO))
-    );
-  });
+  const rawSlug = (s: string) =>
+    (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const rawO = rawSlug(safeOrigin);
+  const rawD = rawSlug(safeDestination);
+
+  // 0. Check Authoritative Verified Master Route Resolver (matches /api/public/calculate-fare)
+  const verifiedCorridor = findVerifiedMasterRoute(undefined, safeOrigin, safeDestination);
+  if (verifiedCorridor && verifiedCorridor.estimated_distance_km > 0) {
+    const isHill =
+      normD.includes('nainital') ||
+      normD.includes('mussoorie') ||
+      normD.includes('shimla') ||
+      normD.includes('manali') ||
+      normD.includes('almora') ||
+      normD.includes('ranikhet') ||
+      normD.includes('mukteshwar') ||
+      normD.includes('bhimtal') ||
+      normD.includes('kasol') ||
+      normD.includes('kasauli');
+
+    return {
+      origin: verifiedCorridor.originName,
+      destination: verifiedCorridor.destName,
+      distanceKm: verifiedCorridor.estimated_distance_km,
+      durationMinutes: verifiedCorridor.estimated_duration_minutes || Math.round((verifiedCorridor.estimated_distance_km / (isHill ? 33 : 55)) * 60),
+      durationText: verifiedCorridor.durationText || formatDurationText(verifiedCorridor.estimated_duration_minutes || 0),
+      isHillRoute: isHill,
+      sedanFare: verifiedCorridor.sedanFare,
+      ertigaFare: verifiedCorridor.ertigaFare,
+      crystaFare: verifiedCorridor.crystaFare,
+      isFromMasterData: true,
+    };
+  }
+
+  // 1. Check Master Routes Dataset (Exact unstripped origin -> destination first, then stripped exact avoiding airport shadowing, then substring)
+  const originMentionsAirport = /airport/i.test(safeOrigin);
+  const destMentionsAirport = /airport/i.test(safeDestination);
+  const exactMasterMatch =
+    (masterRoutesData as any[]).find(
+      (r) => rawSlug(r.originName) === rawO && rawSlug(r.destName) === rawD
+    ) ||
+    (masterRoutesData as any[]).find((r) => {
+      const rO = normalizeKey(r.originName);
+      const rD = normalizeKey(r.destName);
+      const rHasAirport = /airport/i.test(r.originName) || /airport/i.test(r.destName);
+      return rO === normO && rD === normD && (originMentionsAirport || destMentionsAirport || !rHasAirport);
+    }) ||
+    (masterRoutesData as any[]).find((r) => {
+      const rO = normalizeKey(r.originName);
+      const rD = normalizeKey(r.destName);
+      return rO === normO && rD === normD;
+    });
+  const masterMatch =
+    exactMasterMatch ||
+    (masterRoutesData as any[]).find((r) => {
+      const rO = normalizeKey(r.originName);
+      const rD = normalizeKey(r.destName);
+      return rO.includes(normO) && rD.includes(normD);
+    });
 
   if (masterMatch && masterMatch.estimated_distance_km > 0) {
     const isHill =
@@ -1056,7 +1078,7 @@ export function resolveAccurateRoute(
 
   // 3. Geographically accurate calculation from Coordinates Matrix using Smart Address Parser
   const coordOrigin = findCoordinatesForAddress(safeOrigin) || CITY_COORDINATES['ghaziabad']; // Default Urgent Taxis HQ
-  const coordDest = findCoordinatesForAddress(safeDestination) || STATE_CENTROIDS['Uttarakhand'];
+  const coordDest = findCoordinatesForAddress(safeDestination, destStateContext) || (destStateContext ? STATE_CENTROIDS[destStateContext] : undefined) || STATE_CENTROIDS['Uttarakhand'];
 
   if (coordOrigin && coordDest) {
     const straightKm = haversineDistanceKm(coordOrigin.lat, coordOrigin.lng, coordDest.lat, coordDest.lng);

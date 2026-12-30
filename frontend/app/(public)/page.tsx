@@ -12,6 +12,8 @@ import RoutesTabWidget from '@/components/public/RoutesTabWidget';
 import TrustSection from '@/components/public/TrustSection';
 import PageFAQSection from '@/components/public/PageFAQSection';
 import HomepageReviewsSection from '@/components/public/HomepageReviewsSection';
+import { loadCentralFareState } from '@/lib/pricing/config-store';
+import { setActiveCentralConfig } from '@/lib/pricing';
 import {
   FALLBACK_CATEGORIES,
   FALLBACK_LOCATIONS,
@@ -20,14 +22,38 @@ import {
   withTimeout,
 } from '@/lib/data/fallback-data';
 
-export const revalidate = 3600; // Static Edge Caching with 1-Hour ISR (TTFB < 50ms)
+export const revalidate = 300; // 5m ISR cache (prevents CF Error 1102; live fare hydrates via CentralFareHydrator)
 
-export const metadata = constructMetadata({
-  title: 'Taxi Service in Ghaziabad & Outstation Cabs',
-  description: 'Book reliable taxi service in Ghaziabad, Noida & Delhi NCR. Verified AC cabs for outstation trips, IGI airport transfers & local rentals. Call 24/7.',
-});
+export const metadata = {
+  ...constructMetadata({
+    title: 'Urgent Taxis – Taxi Service in Ghaziabad, Noida & Delhi NCR',
+    description: 'Book 24/7 outstation, airport & one-way AC cabs with Urgent Taxis across Ghaziabad, Noida & Delhi NCR. No surge pricing. Call +91 7310651940.',
+    canonicalPath: '/',
+    keywords: [
+      'Urgent Taxis',
+      'Taxi Service in Ghaziabad',
+      'Outstation Cabs Delhi NCR',
+      'Delhi to Haldwani Taxi',
+      'Delhi to Nainital Cab',
+      'Delhi to Ramnagar Jim Corbett Taxi',
+      'Delhi to Rudrapur Kashipur Cab',
+      'Delhi to Dehradun Mussoorie Taxi',
+      'Delhi to Muzaffarnagar Haridwar Rishikesh Cab',
+      'Ghaziabad to Haridwar Rishikesh Taxi',
+      'Noida to Nainital Dehradun Cab',
+      '24x7 Outstation Cab Booking',
+    ],
+  }),
+  title: {
+    absolute: 'Urgent Taxis – Taxi Service in Ghaziabad, Noida & Delhi NCR',
+  },
+};
 
 export default async function HomePage() {
+  const fareState = await loadCentralFareState().catch(() => null);
+  if (fareState?.activeConfig) {
+    setActiveCentralConfig(fareState.activeConfig);
+  }
   let categories = FALLBACK_CATEGORIES;
   let routes = FALLBACK_ROUTES;
   let locations = FALLBACK_LOCATIONS;
@@ -410,6 +436,97 @@ export default async function HomePage() {
 
       {/* 8.5. GOOGLE VERIFIED CUSTOMER REVIEWS SECTION */}
       <HomepageReviewsSection />
+
+      {/* 8.7. PRIORITY 600 KM RADIUS CITIES & DIRECT CALL/QUOTE HUB */}
+      <section className="py-10 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-slate-100">
+        <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-800 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                Direct North India Taxi Network • 600 km Radius Coverage
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
+                24×7 Outstation Cabs Across Uttarakhand, UP &amp; Delhi NCR
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+                Direct operator dispatch from Masuri, Ghaziabad &amp; Delhi NCR to major hill, pilgrimage &amp; business hubs. Call or WhatsApp for instant written quotations.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <a
+                href={`tel:${SITE_CONFIG.phoneRaw}`}
+                className="px-5 py-3 rounded-xl bg-brand-blue hover:bg-blue-700 text-white font-bold text-sm transition-colors shadow-sm"
+              >
+                📞 Call {SITE_CONFIG.phoneDisplay}
+              </a>
+              <a
+                href={generateWhatsAppLink(SITE_CONFIG.whatsapp, {
+                  tripType: 'Outstation Cab',
+                  customMessage: 'Hello Urgent Taxis! Please share an instant cab fare quotation.',
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-3 rounded-xl bg-brand-green hover:bg-brand-green-hover text-white font-bold text-sm transition-colors shadow-sm"
+              >
+                💬 Instant WhatsApp Quote
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
+            {[
+              { label: 'Haldwani Taxi', href: '/taxi-service/haldwani' },
+              { label: 'Nainital Cabs', href: '/taxi-service/nainital' },
+              { label: 'Ramnagar / Corbett', href: '/taxi-service/ramnagar' },
+              { label: 'Rudrapur SIDCUL', href: '/taxi-service/rudrapur' },
+              { label: 'Kashipur Cabs', href: '/taxi-service/kashipur' },
+              { label: 'Dehradun Taxi', href: '/taxi-service/dehradun' },
+              { label: 'Muzaffarnagar Cab', href: '/taxi-service/muzaffarnagar' },
+              { label: 'Mussoorie Taxi', href: '/taxi-service/mussoorie' },
+              { label: 'Rishikesh Cabs', href: '/taxi-service/rishikesh' },
+              { label: 'Haridwar Taxi', href: '/taxi-service/haridwar' },
+              { label: 'Ghaziabad Taxi', href: '/taxi-service/ghaziabad' },
+              { label: 'Delhi NCR Cabs', href: '/taxi-service/delhi' },
+            ].map((hub) => (
+              <Link
+                key={hub.href}
+                href={hub.href}
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 font-semibold text-slate-100 text-center transition-colors"
+              >
+                {hub.label} →
+              </Link>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-white/10">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-2.5 text-center sm:text-left">
+              Top Outstation One-Way Taxi Routes (No Surge)
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-xs">
+              {[
+                { label: 'Delhi to Dehradun Taxi', href: '/routes/delhi-to-dehradun-taxi' },
+                { label: 'Delhi to Haridwar Taxi', href: '/routes/delhi-to-haridwar-taxi' },
+                { label: 'Delhi to Rishikesh Taxi', href: '/routes/delhi-to-rishikesh-taxi' },
+                { label: 'Delhi to Nainital Taxi', href: '/routes/delhi-to-nainital-taxi' },
+                { label: 'Delhi to Haldwani Taxi', href: '/routes/delhi-to-haldwani-taxi' },
+                { label: 'Ghaziabad to Haridwar', href: '/routes/ghaziabad-to-haridwar-taxi' },
+                { label: 'Noida to Dehradun Taxi', href: '/routes/noida-to-dehradun-taxi' },
+                { label: 'Delhi Airport to Ghaziabad', href: '/routes/delhi-airport-to-ghaziabad-taxi' },
+                { label: 'Delhi to Agra Taxi', href: '/routes/delhi-to-agra-taxi' },
+                { label: 'Delhi to Jaipur Taxi', href: '/routes/delhi-to-jaipur-taxi' },
+              ].map((rt) => (
+                <Link
+                  key={rt.href}
+                  href={rt.href}
+                  className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 font-semibold text-emerald-100 text-center transition-colors"
+                >
+                  {rt.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* 9. VISIBLE FAQS SECTION */}
       {/* 9. VISIBLE FAQS SECTION (Migrated to shared PageFAQSection component) */}

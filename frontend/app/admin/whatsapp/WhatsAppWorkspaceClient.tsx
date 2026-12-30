@@ -17,12 +17,22 @@ import {
   Users,
   Workflow,
   Zap,
+  Upload,
+  History,
+  EyeOff,
+  LayoutTemplate,
+  FileSearch,
 } from 'lucide-react';
 import WhatsAppClient from './WhatsAppClient';
 
 export type WacrmModuleKey =
   | 'inbox'
   | 'contacts'
+  | 'import'
+  | 'import-history'
+  | 'personal-chats'
+  | 'templates'
+  | 'meta-status'
   | 'pipelines'
   | 'broadcasts'
   | 'automations'
@@ -30,6 +40,7 @@ export type WacrmModuleKey =
   | 'agents'
   | 'dashboard'
   | 'settings'
+  | 'audit'
   | 'quick-dispatch';
 
 const MODULE_TABS: Array<{
@@ -39,15 +50,21 @@ const MODULE_TABS: Array<{
   wacrmPath: string;
   icon: typeof MessageCircle;
 }> = [
-  { key: 'inbox', label: 'Shared Inbox', href: '/admin/whatsapp', wacrmPath: '/inbox', icon: MessageCircle },
-  { key: 'contacts', label: 'Contacts & Tags', href: '/admin/whatsapp/contacts', wacrmPath: '/contacts', icon: Users },
+  { key: 'dashboard', label: 'WhatsApp Dashboard', href: '/admin/whatsapp/dashboard', wacrmPath: '/dashboard', icon: Activity },
+  { key: 'inbox', label: 'Inbox', href: '/admin/whatsapp', wacrmPath: '/inbox', icon: MessageCircle },
+  { key: 'contacts', label: 'Contacts', href: '/admin/whatsapp/contacts', wacrmPath: '/contacts', icon: Users },
+  { key: 'import', label: 'Import Contacts', href: '/admin/whatsapp/import', wacrmPath: '/contacts?import=1', icon: Upload },
+  { key: 'personal-chats', label: 'Personal Chat Management', href: '/admin/whatsapp/personal-chats', wacrmPath: '/inbox?personal=1', icon: EyeOff },
+  { key: 'templates', label: 'Message Templates', href: '/admin/whatsapp/templates', wacrmPath: '/settings?tab=templates', icon: LayoutTemplate },
+  { key: 'meta-status', label: 'Meta Approval Status', href: '/admin/whatsapp/meta-status', wacrmPath: '/settings?tab=templates', icon: ShieldCheck },
+  { key: 'settings', label: 'WhatsApp Settings', href: '/admin/whatsapp/settings', wacrmPath: '/settings?tab=whatsapp', icon: Settings },
+  { key: 'import-history', label: 'Import History', href: '/admin/whatsapp/import-history', wacrmPath: '/contacts?history=1', icon: History },
+  { key: 'audit', label: 'Activity and Audit Logs', href: '/admin/whatsapp/audit', wacrmPath: '/admin/settings/audit', icon: FileSearch },
   { key: 'pipelines', label: 'Pipelines', href: '/admin/whatsapp/pipelines', wacrmPath: '/pipelines', icon: GitBranch },
   { key: 'broadcasts', label: 'Broadcasts', href: '/admin/whatsapp/broadcasts', wacrmPath: '/broadcasts', icon: Radio },
   { key: 'automations', label: 'Automations', href: '/admin/whatsapp/automations', wacrmPath: '/automations', icon: Zap },
   { key: 'flows', label: 'Flows & Bot', href: '/admin/whatsapp/flows', wacrmPath: '/flows', icon: Workflow },
   { key: 'agents', label: 'AI & Knowledge', href: '/admin/whatsapp/agents', wacrmPath: '/agents', icon: Bot },
-  { key: 'dashboard', label: 'Analytics', href: '/admin/whatsapp/dashboard', wacrmPath: '/dashboard', icon: Activity },
-  { key: 'settings', label: 'API & Settings', href: '/admin/whatsapp/settings', wacrmPath: '/settings', icon: Settings },
   { key: 'quick-dispatch', label: 'Quick wa.me Dispatch', href: '/admin/whatsapp?mode=quick-dispatch', wacrmPath: '', icon: Send },
 ];
 
@@ -116,11 +133,14 @@ export default function WhatsAppWorkspaceClient({
 
   const iframeSrc = useMemo(() => {
     if (!activeTab.wacrmPath) return '';
+    if (activeTab.key === 'audit') {
+      return '/admin/settings/audit';
+    }
     if (status.ssoConfigured) {
       return `/api/admin/whatsapp/sso?target=${encodeURIComponent(activeTab.wacrmPath)}`;
     }
     return `/wacrm-app${activeTab.wacrmPath}`;
-  }, [activeTab.wacrmPath, status.ssoConfigured]);
+  }, [activeTab.key, activeTab.wacrmPath, status.ssoConfigured]);
 
   const handleTabClick = (tab: (typeof MODULE_TABS)[number]) => {
     if (tab.key === 'quick-dispatch') {
@@ -152,11 +172,11 @@ export default function WhatsAppWorkspaceClient({
           >
             ← CRM
           </Link>
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#1d4ed8] to-[#16a34a] text-white">
             <MessageCircle className="h-4 w-4" />
           </span>
           <h1 className="text-sm font-bold text-slate-900">
-            WhatsApp CRM — Original WACRM
+            Urgent Taxis — WhatsApp CRM
           </h1>
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
@@ -243,7 +263,7 @@ export default function WhatsAppWorkspaceClient({
           vendors={vendors}
           bookings={bookings}
         />
-      ) : status.reachable ? (
+      ) : status.reachable || activeModule === 'audit' ? (
         <div
           className="relative flex-1 min-h-0 w-full overflow-hidden bg-[#f0f2f5]"
           style={{ minHeight: 'calc(100vh - 48px)' }}

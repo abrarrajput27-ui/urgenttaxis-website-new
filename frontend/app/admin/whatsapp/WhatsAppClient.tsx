@@ -76,7 +76,7 @@ const TEMPLATES: WaTemplate[] = [
     category: 'Payment Reminder',
     recipientHint: 'customer',
     build: (c) =>
-      `💳 *URGENT TAXIS — PAYMENT LINK*\n\nHello ${c.name},\nPlease complete your payment for booking *${c.bookingRef}*:\n\n💰 *Total Fare:* ₹${c.fare}\n⏳ *Pending Balance / Token:* ₹${c.balance}\n🔗 *Pay Online (QR / UPI):* https://www.urgenttaxis.in/payment?ref=${encodeURIComponent(c.bookingRef)}&amount=${encodeURIComponent(c.balance)}\n\nPlease share the payment confirmation screenshot once paid. Thank you!`,
+      `💳 *URGENT TAXIS — PAYMENT LINK*\n\nHello ${c.name},\nPlease complete your payment for booking *${c.bookingRef}*:\n\n💰 *Total Fare:* ₹${c.fare}\n⏳ *Pending Balance / Token:* ₹${c.balance}\n🔗 *Pay Online (QR / UPI):* https://urgenttaxis.com/payment?ref=${encodeURIComponent(c.bookingRef)}&amount=${encodeURIComponent(c.balance)}\n\nPlease share the payment confirmation screenshot once paid. Thank you!`,
   },
   {
     key: 'customer_followup',
@@ -201,7 +201,7 @@ export default function WhatsAppClient({ customers, drivers, vendors, bookings }
       setFeedback('Please enter or select a valid phone number.');
       return null;
     }
-    const generatedUrl = `https://wa.me/${cleanDigits}?text=${encodeURIComponent(messageText)}`;
+    const generatedUrl = `https://api.whatsapp.com/send?phone=${cleanDigits}&text=${encodeURIComponent(messageText)}`;
     setWaUrl(generatedUrl);
     setSaving(true);
     setFeedback(null);

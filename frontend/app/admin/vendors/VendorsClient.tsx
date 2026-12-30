@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import PortalAccessModal from '@/components/admin/PortalAccessModal';
@@ -15,6 +15,22 @@ export default function VendorsClient({
   const router = useRouter();
   const [showCreate, setShowCreate] = useState(false);
   const [portalTarget, setPortalTarget] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (!showCreate && !portalTarget) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (portalTarget) { setPortalTarget(null); return; }
+      if (showCreate) { setShowCreate(false); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showCreate, portalTarget]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ company_name: '', contact_person: '', phone: '', email: '' });
@@ -89,9 +105,16 @@ export default function VendorsClient({
                   </td>
                 </tr>
               ) : (
-                vendors.map((v: any) => (
+                vendors.map((v: any, idx: number) => {
+                  const vndCode = v.vendor_code || `UT-VND-${String(vendors.length - idx).padStart(4, '0')}`;
+                  return (
                   <tr key={v.id} className="hover:bg-slate-50">
-                    <td className="p-3 font-bold text-slate-900">{v.company_name}</td>
+                    <td className="p-3 font-bold text-slate-900">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{v.company_name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9px] font-mono font-extrabold text-emerald-800">{vndCode}</span>
+                      </div>
+                    </td>
                     <td className="p-3">
                       <div className="font-medium">{v.contact_person}</div>
                       <div className="text-xs text-slate-500">{v.phone}</div>
@@ -144,7 +167,8 @@ export default function VendorsClient({
                       </Link>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -155,7 +179,12 @@ export default function VendorsClient({
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
-              <h2 className="text-lg font-extrabold text-slate-900">Add Vendor</h2>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">Add Vendor</h2>
+                <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-mono font-extrabold text-emerald-800">
+                  Auto Vendor Code: UT-VND-{String(vendors.length + 1).padStart(4, '0')}
+                </span>
+              </div>
               <button onClick={() => setShowCreate(false)} className="font-bold text-slate-500">✕</button>
             </div>
             {error && <div className="p-3 rounded bg-red-50 text-red-700 text-sm">{error}</div>}

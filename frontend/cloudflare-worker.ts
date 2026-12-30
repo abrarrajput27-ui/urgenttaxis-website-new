@@ -81,6 +81,21 @@ export default {
     }
 
     const url = new URL(request.url);
+    const host = (request.headers.get("host") || url.hostname)
+      .toLowerCase()
+      .split(":")[0];
+
+    if (
+      host === "www.urgenttaxis.com" ||
+      host === "urgenttaxis.in" ||
+      host === "www.urgenttaxis.in"
+    ) {
+      const canonicalTarget = new URL(request.url);
+      canonicalTarget.protocol = "https:";
+      canonicalTarget.hostname = "urgenttaxis.com";
+      canonicalTarget.port = "";
+      return Response.redirect(canonicalTarget.toString(), 308);
+    }
 
     if (isWacrmTargetPath(url.pathname) && env.WACRM_WORKER) {
       const bodyBuffer =
@@ -110,6 +125,33 @@ export default {
       return env.WACRM_WORKER.fetch(buildWacrmRequest(request, url, bodyBuffer));
     }
 
-    return openNextWorker.fetch(request, env, ctx);
+    const resp = await openNextWorker.fetch(request, env, ctx);
+    // Apply conditional noindex ONLY on *.vercel.app hosts or ?wpg_token= queries
+    // (OpenNext ignores `has` matchers in next.config.mjs headers, which caused sitewide noindex!)
+    if (host.endsWith(".vercel.app") || url.searchParams.has("wpg_token")) {
+      const headers = new Headers(resp.headers);
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      return new Response(resp.body, {
+        status: resp.status,
+        statusText: resp.statusText,
+        headers,
+      });
+    }
+    return resp;
+  },
+
+  async scheduled(
+    _event: unknown,
+    env: Env,
+    ctx: { waitUntil(p: Promise<unknown>): void },
+  ): Promise<void> {
+    const cronSecret = String(env.CRON_SECRET || "").trim();
+    if (!cronSecret) return;
+    ctx.waitUntil(
+      fetch("https://urgenttaxis.com/api/admin/push/run-alarms", {
+        method: "POST",
+        headers: { "x-cron-secret": cronSecret },
+      }).catch(() => undefined),
+    );
   },
 };

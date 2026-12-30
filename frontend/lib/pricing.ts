@@ -13,12 +13,51 @@
  * 5. TOLLS & STATE TAXES: Always quoted separately as "estimated, paid at actuals", never mixed into fixed cab rental.
  */
 
-import masterRoutesData from './data/processed-master-routes.json';
+import masterRoutesData from './data/master-routes-lite.json';
+import routeVerificationLedger from './data/route-verification-ledger-lite.json';
 import { AIRPORT_ROUTES_DATA } from './data/airport-routes-data';
 import { SITE_CONFIG } from './seo';
 import { resolveAccurateRoute } from './distance-resolver';
 import { isDelhiNcrTransit, calculateRouteTolls } from './tolls';
 import { formatTime12Hour, formatDateReadable, calculateReturnTimeline, ReturnTimelineResult, getLocalTodayStr } from './date-utils';
+import {
+  CentralFareConfig,
+  DEFAULT_CENTRAL_FARE_CONFIG,
+  evaluateDemandSurge,
+} from './pricing/demand-surge';
+
+let runtimeCentralConfig: CentralFareConfig = DEFAULT_CENTRAL_FARE_CONFIG;
+
+export function getActiveCentralConfig(): CentralFareConfig {
+  return runtimeCentralConfig;
+}
+
+export function setActiveCentralConfig(cfg: CentralFareConfig | null | undefined): void {
+  if (cfg && typeof cfg === 'object' && Array.isArray(cfg.vehicleRates)) {
+    runtimeCentralConfig = cfg;
+  }
+}
+
+export function getVehicleRateFromCentralConfig(
+  category: string,
+  cfg: CentralFareConfig = runtimeCentralConfig
+): number {
+  const key = (category || 'sedan').toLowerCase().trim();
+  const findRate = (catKey: string): number | undefined =>
+    cfg.vehicleRates?.find((v) => v.categoryKey === catKey && v.active !== false)?.perKmRate;
+
+  if (key.includes('hatch')) return findRate('hatchback') ?? 12;
+  if (key.includes('ertiga') || key.includes('suv-muv') || key.includes('suv_mpv') || key === 'suv') {
+    return findRate('ertiga') ?? 16;
+  }
+  if (key.includes('crysta') || key.includes('exec') || key.includes('hycross')) {
+    return findRate('innova_crysta') ?? 24;
+  }
+  if (key === 'innova') return findRate('innova') ?? 20;
+  if (key.includes('tempo')) return findRate('tempo_traveller') ?? ROUND_TRIP_PER_KM_RATES[key] ?? 26;
+  if (key === 'sedan') return findRate('sedan') ?? 14;
+  return ROUND_TRIP_PER_KM_RATES[key] || findRate('sedan') || 14;
+}
 
 // -----------------------------------------------------------------------------
 // 1. RATE CONSTANTS (Owner Confirmed Values)
@@ -238,7 +277,33 @@ export interface RouteFareQuote {
   estimatedToll: number;
   isFixed: boolean;
   requiresWhatsAppQuote?: boolean;
+  isExactDirection?: boolean;
+  isRoadDistanceVerified?: boolean;
+  routeVerificationStatus?: 'VERIFIED' | 'PENDING' | 'CORRECTION_REQUIRED' | 'UNRESOLVED';
+  distanceSource?: string | null;
+  distanceVerifiedAt?: string | null;
+  verifiedDistanceKm?: number | null;
 }
+
+const verificationLedgerMap = new Map<
+  string,
+  {
+    status: 'VERIFIED' | 'PENDING' | 'CORRECTION_REQUIRED';
+    distanceSource: string | null;
+    distanceVerifiedAt: string | null;
+    verifiedDistanceKm: number | null;
+  }
+>(
+  (routeVerificationLedger as Array<any>).map((entry) => [
+    entry.slug,
+    {
+      status: entry.status,
+      distanceSource: entry.distanceSource ?? null,
+      distanceVerifiedAt: entry.distanceVerifiedAt ?? null,
+      verifiedDistanceKm: entry.verifiedDistanceKm ?? null,
+    },
+  ])
+);
 
 /**
  * Resolves One-Way Outstation Fare.
@@ -249,19 +314,29 @@ export interface RouteFareQuote {
 export function resolveOneWayFare(
   origin: string,
   destination: string,
-  knownDistanceKm?: number
+  knownDistanceKm?: number,
+  destStateContext?: string
 ): RouteFareQuote | null {
   if (!origin || !destination) return null;
 
   const normOrigin = normalizeCityName(origin);
   const normDest = normalizeCityName(destination);
 
-  // 1. Check exact match in processed master routes
-  const match = (masterRoutesData as any[]).find((r) => {
-    const o = normalizeCityName(r.originName);
-    const d = normalizeCityName(r.destName);
-    return (o === normOrigin && d === normDest) || (o === normDest && d === normOrigin);
-  });
+  const rawSlug = (s: string) =>
+    (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  const rawOrigin = rawSlug(origin);
+  const rawDest = rawSlug(destination);
+
+  // 1. Check EXACT unstripped origin -> destination first (prevents Noida Airport colliding with Noida), then normalized exact
+  const match =
+    (masterRoutesData as any[]).find(
+      (r) => rawSlug(r.originName) === rawOrigin && rawSlug(r.destName) === rawDest
+    ) ||
+    (masterRoutesData as any[]).find((r) => {
+      const o = normalizeCityName(r.originName);
+      const d = normalizeCityName(r.destName);
+      return o === normOrigin && d === normDest;
+    });
 
   if (match) {
     const distanceKm = match.estimated_distance_km || knownDistanceKm || 200;
@@ -272,6 +347,10 @@ export function resolveOneWayFare(
     const crystaFare = match.crystaFare || Math.round(sedanFare * 2.2);
     const startsAt = Math.min(sedanFare, ertigaFare, crystaFare);
     const estimatedToll = Math.round(distanceKm * 1.6);
+
+    const ledger = verificationLedgerMap.get(match.slug);
+    const verificationStatus: 'VERIFIED' | 'PENDING' | 'CORRECTION_REQUIRED' = ledger?.status || 'PENDING';
+    const isRoadVerified = verificationStatus === 'VERIFIED';
 
     return {
       slug: match.slug,
@@ -286,12 +365,19 @@ export function resolveOneWayFare(
       crystaFare,
       startsAt,
       estimatedToll,
-      isFixed: true,
+      isFixed: isRoadVerified,
+      requiresWhatsAppQuote: !isRoadVerified,
+      isExactDirection: true,
+      isRoadDistanceVerified: isRoadVerified,
+      routeVerificationStatus: verificationStatus,
+      distanceSource: ledger?.distanceSource ?? null,
+      distanceVerifiedAt: ledger?.distanceVerifiedAt ?? null,
+      verifiedDistanceKm: ledger?.verifiedDistanceKm ?? null,
     };
   }
 
-  // 2. Universal Dynamic Calculation for all addresses, cities & unmapped locations
-  const accurate = resolveAccurateRoute(origin, destination, knownDistanceKm || 0);
+  // 2. Universal Dynamic Calculation for all addresses, cities & unmapped locations (never mark unverified/reverse-only as fixed)
+  const accurate = resolveAccurateRoute(origin, destination, knownDistanceKm || 0, destStateContext);
   const distanceKm = accurate.distanceKm;
   const isNcrTransit = isDelhiNcrTransit(origin, destination);
 
@@ -303,11 +389,17 @@ export function resolveOneWayFare(
   const minInnovaFare = isNcrTransit ? 1499 : 2800;
   const minCrystaFare = isNcrTransit ? 1699 : 3600;
 
-  const hatchbackFare = Math.max(minHatchFare, Math.round(distanceKm * 12));
-  const sedanFare = accurate.sedanFare || Math.max(minSedanFare, Math.round(distanceKm * 14));
-  const ertigaFare = accurate.ertigaFare || Math.max(minErtigaFare, Math.round(distanceKm * 16));
-  const innovaFare = Math.max(minInnovaFare, Math.round(distanceKm * 20));
-  const crystaFare = accurate.crystaFare || Math.max(minCrystaFare, Math.round(distanceKm * 24));
+  const hatchRate = getVehicleRateFromCentralConfig('hatchback');
+  const sedanRate = getVehicleRateFromCentralConfig('sedan');
+  const ertigaRate = getVehicleRateFromCentralConfig('ertiga');
+  const innovaRate = getVehicleRateFromCentralConfig('innova');
+  const crystaRate = getVehicleRateFromCentralConfig('innova_crysta');
+
+  const hatchbackFare = Math.max(minHatchFare, Math.round(distanceKm * hatchRate));
+  const sedanFare = Math.max(minSedanFare, Math.round(distanceKm * sedanRate));
+  const ertigaFare = Math.max(minErtigaFare, Math.round(distanceKm * ertigaRate));
+  const innovaFare = Math.max(minInnovaFare, Math.round(distanceKm * innovaRate));
+  const crystaFare = Math.max(minCrystaFare, Math.round(distanceKm * crystaRate));
   const startsAt = Math.min(sedanFare, ertigaFare, crystaFare);
   const estimatedToll = isNcrTransit ? 0 : Math.round(distanceKm * 1.6);
 
@@ -324,8 +416,14 @@ export function resolveOneWayFare(
     crystaFare,
     startsAt,
     estimatedToll,
-    isFixed: true,
-    requiresWhatsAppQuote: false,
+    isFixed: false,
+    requiresWhatsAppQuote: true,
+    isExactDirection: false,
+    isRoadDistanceVerified: false,
+    routeVerificationStatus: 'UNRESOLVED',
+    distanceSource: null,
+    distanceVerifiedAt: null,
+    verifiedDistanceKm: null,
   };
 }
 
@@ -678,13 +776,13 @@ export function calculateRoundTripFare(
   const totalMinimumKm = dailyKmAllowance * tripDays;
   const billableKm = Math.max(actualTotalDistanceKm, totalMinimumKm);
 
-  // Rate per KM resolution
-  const configuredRate = ROUND_TRIP_PER_KM_RATES[normCategory] || 12;
+  // Rate per KM resolution from active Central Fare Config
+  const activeCfg = getActiveCentralConfig();
+  const configuredRate = getVehicleRateFromCentralConfig(normCategory, activeCfg);
   const vehicleRate = input.vehicleRate && input.vehicleRate > 0 ? input.vehicleRate : configuredRate;
 
   // Distance Fare calculation (Base Fare)
   const distanceFare = billableKm * vehicleRate;
-  const baseFare = distanceFare;
 
   // Driver Allowance (Standard commercial daily allowance for outstation round-trip)
   const driverAllowancePerDay = DRIVER_ALLOWANCE_PER_DAY[normCategory] || 400;
@@ -714,24 +812,27 @@ export function calculateRoundTripFare(
     }
   }
 
-  // 4b. Peak Season (+5%) + NCR Weekend (Thu-Sat) / Return (Sun-Mon) / Festival Surge
-  const surge = calculateSeasonalWeekendSurge({
-    pickup: pickupLoc,
-    drop: destLoc,
-    travelDate: timeline.pickupDate,
-    serviceType: 'round_trip',
+  // 4b. Authoritative Central Fare Engine Demand Surge (non-stacking, IST date)
+  const demandSurge = evaluateDemandSurge({
+    baseFare: distanceFare,
+    pickupLocation: pickupLoc,
+    dropLocation: destLoc,
+    pickupDateTime: timeline.pickupDate,
+    config: activeCfg,
   });
-  const surgeAmount = Math.round(distanceFare * (surge.totalSurgePercent / 100));
+  const surgeAmount = demandSurge.surgeAmount;
   const adjustedDistanceFare = distanceFare + surgeAmount;
   const adjustedBaseFare = adjustedDistanceFare;
 
-  // Confirmed total round-trip fare
+  // Confirmed total round-trip fare (tolls & state taxes excluded)
   const totalFare = adjustedDistanceFare + totalDriverAllowance + nightCharges;
-  // Statutory 5% GST itemization
-  const estimatedGst = Math.round(totalFare * 0.05);
+  // Statutory GST itemization from Central Fare Config (default 5%)
+  const gstPercent = activeCfg.taxAndPayment?.gstPercent ?? 5;
+  const advancePercent = activeCfg.taxAndPayment?.advancePercent ?? ADVANCE_PERCENT;
+  const estimatedGst = Math.round(totalFare * (gstPercent / 100));
 
   // 30% Advance Token & 70% Driver Balance
-  const tokenAmount = calculateAdvanceToken(totalFare, ADVANCE_PERCENT);
+  const tokenAmount = calculateAdvanceToken(totalFare, advancePercent);
   const balanceAmount = Math.max(0, totalFare - tokenAmount);
 
   const workingExplanation = `Round-trip includes 250 KM/day allowance: MAX(${actualTotalDistanceKm} actual KM, ${totalMinimumKm} minimum KM for ${tripDays} days) = ${billableKm} billable KM × ₹${vehicleRate}/km + Driver Allowance ₹${totalDriverAllowance}`;
@@ -762,6 +863,10 @@ export function calculateRoundTripFare(
     additionalCharges: nightCharges,
     estimatedGst,
     baseFare: adjustedBaseFare,
+    preSurgeBaseFare: distanceFare,
+    surgePercent: demandSurge.adjustmentPercent,
+    surgeAmount,
+    surgeLabel: demandSurge.matchedFestivalName ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})` : demandSurge.tierLabel,
     totalFare,
     tokenAmount,
     balanceAmount,
@@ -830,16 +935,19 @@ export function calculateLocalRentalFare(
   const catConfig = LOCAL_RENTAL_CONFIG[resolvedCategory] || LOCAL_RENTAL_CONFIG['sedan'];
   const pkg = catConfig[packageId] || catConfig['8h80km'];
 
-  const surge = calculateSeasonalWeekendSurge({
-    pickup: options?.pickup || 'Delhi NCR',
-    drop: options?.pickup || 'Delhi NCR',
-    travelDate: options?.travelDate || getLocalTodayStr(),
+  const activeCfg = getActiveCentralConfig();
+  const demandSurge = evaluateDemandSurge({
+    baseFare: pkg.basePrice,
+    pickupLocation: options?.pickup || 'Delhi NCR',
+    dropLocation: options?.pickup || 'Delhi NCR',
+    pickupDateTime: options?.travelDate || getLocalTodayStr(),
     serviceType: 'local_rental',
+    config: activeCfg,
   });
-  const surgeAmount = Math.round(pkg.basePrice * (surge.totalSurgePercent / 100));
+  const surgeAmount = demandSurge.surgeAmount;
   const effectiveBasePrice = pkg.basePrice + surgeAmount;
 
-  const tokenAmount = calculateAdvanceToken(effectiveBasePrice, ADVANCE_PERCENT);
+  const tokenAmount = calculateAdvanceToken(effectiveBasePrice, activeCfg.taxAndPayment?.advancePercent ?? ADVANCE_PERCENT);
   const balanceAmount = effectiveBasePrice - tokenAmount;
 
   return {
@@ -1066,23 +1174,17 @@ export function calculateSeasonalWeekendSurge(params: {
   const isReturnSunMon = !isNcrOrigin && (dayOfWeek === 0 || dayOfWeek === 1);
   const isFestivalPeak = isFestivalPeakDate(year, month, day);
 
-  const peakPercent = 5;
-  let weekendFestivalPercent = 0;
-
-  if (isFestivalPeak) {
-    weekendFestivalPercent = 15;
-  } else if (isNcrOutboundWeekend || isReturnSunMon) {
-    weekendFestivalPercent = 12;
-  }
-
-  const totalSurgePercent = peakPercent + weekendFestivalPercent;
-  const label = isFestivalPeak
-    ? `Peak + Festival Surge (+${totalSurgePercent}%)`
-    : isNcrOutboundWeekend
-    ? `Peak + NCR Weekend Surge (+${totalSurgePercent}%)`
-    : isReturnSunMon
-    ? `Peak + Return Surge (+${totalSurgePercent}%)`
-    : `Peak Season (+${totalSurgePercent}%)`;
+  const demand = evaluateDemandSurge({
+    baseFare: 1000,
+    pickupLocation: params.pickup || '',
+    dropLocation: params.drop || '',
+    pickupDateTime: dateStr,
+    config: getActiveCentralConfig(),
+  });
+  const peakPercent = 0;
+  const weekendFestivalPercent = demand.adjustmentPercent;
+  const totalSurgePercent = demand.adjustmentPercent;
+  const label = demand.tierLabel;
 
   return {
     peakPercent,
@@ -1099,6 +1201,10 @@ export function calculateSeasonalWeekendSurge(params: {
 
 export interface OneWayFareBreakdown {
   baseFare: number;
+  preSurgeBaseFare?: number;
+  surgePercent?: number;
+  surgeAmount?: number;
+  surgeLabel?: string;
   tollAmount: number;
   stateTaxAmount: number;
   nightCharge: number;
@@ -1147,14 +1253,15 @@ export function calculateOneWayAllInclusiveFare(params: {
       rawBaseFare = masterSedan;
     }
   } else {
+    const cfg = getActiveCentralConfig();
     if (key.includes('hatch')) {
-      rawBaseFare = Math.max(1500, Math.round(dist * 12));
+      rawBaseFare = Math.max(1500, Math.round(dist * getVehicleRateFromCentralConfig('hatchback', cfg)));
     } else if (key.includes('ertiga') || key.includes('suv-muv') || key.includes('suv_mpv')) {
-      rawBaseFare = Math.max(2400, Math.round(dist * 16));
+      rawBaseFare = Math.max(2400, Math.round(dist * getVehicleRateFromCentralConfig('ertiga', cfg)));
     } else if (key.includes('crysta') || key.includes('exec')) {
-      rawBaseFare = Math.max(3600, Math.round(dist * 24));
+      rawBaseFare = Math.max(3600, Math.round(dist * getVehicleRateFromCentralConfig('innova_crysta', cfg)));
     } else if (key.includes('innova')) {
-      rawBaseFare = Math.max(3000, Math.round(dist * 20));
+      rawBaseFare = Math.max(3000, Math.round(dist * getVehicleRateFromCentralConfig('innova', cfg)));
     } else if (key.includes('tempo')) {
       rawBaseFare = Math.max(5000, Math.round(dist * 26));
     } else if (key.includes('urbania')) {
@@ -1162,18 +1269,20 @@ export function calculateOneWayAllInclusiveFare(params: {
     } else if (key.includes('bus')) {
       rawBaseFare = Math.max(11000, Math.round(dist * 48));
     } else {
-      rawBaseFare = Math.max(1800, Math.round(dist * 14));
+      rawBaseFare = Math.max(1800, Math.round(dist * getVehicleRateFromCentralConfig('sedan', cfg)));
     }
   }
 
-  // Apply Peak Season (+5%) + NCR Weekend (Thu-Sat) / Return (Sun-Mon) / Festival Surge
-  const surge = calculateSeasonalWeekendSurge({
-    pickup: params.pickup,
-    drop: params.drop,
-    travelDate: params.travelDate,
-    serviceType: 'one_way',
+  // Apply Authoritative Central Fare Engine Demand Surge (non-stacking, IST date)
+  const activeCfg = getActiveCentralConfig();
+  const demandSurge = evaluateDemandSurge({
+    baseFare: rawBaseFare,
+    pickupLocation: params.pickup,
+    dropLocation: params.drop,
+    pickupDateTime: params.travelDate,
+    config: activeCfg,
   });
-  const surgeAmount = Math.round(rawBaseFare * (surge.totalSurgePercent / 100));
+  const surgeAmount = demandSurge.surgeAmount;
   const baseFare = rawBaseFare + surgeAmount;
 
   const tollInfo = calculateRouteTolls(params.pickup, params.drop, key, false, dist);
@@ -1194,17 +1303,36 @@ export function calculateOneWayAllInclusiveFare(params: {
     }
   }
 
-  const gstAmount = Math.round(baseFare * 0.05);
+  const gstPercent = activeCfg.taxAndPayment?.gstPercent ?? 5;
+  const gstAmount = Math.round(baseFare * (gstPercent / 100));
   const totalFare = baseFare + tollAmount + stateTaxAmount + nightCharge + gstAmount;
 
   return {
     baseFare,
+    preSurgeBaseFare: rawBaseFare,
+    surgePercent: demandSurge.adjustmentPercent,
+    surgeAmount,
+    surgeLabel: demandSurge.matchedFestivalName ? `${demandSurge.tierLabel} (${demandSurge.matchedFestivalName})` : demandSurge.tierLabel,
     tollAmount,
     stateTaxAmount,
     nightCharge,
     gstAmount,
     totalFare,
   };
+}
+
+/** Minimum one-way fare used by both the customer quote and server fallback. */
+export function getOneWayMinimumFare(categoryId: string, pickup: string, drop: string): number {
+  const key = (categoryId || 'sedan').toLowerCase().trim();
+  const isNcrTransit = isDelhiNcrTransit(pickup || '', drop || '');
+  if (key.includes('hatch')) return isNcrTransit ? 599 : 1500;
+  if (key.includes('ertiga') || key.includes('suv-muv') || key.includes('suv_mpv') || key === 'suv') return isNcrTransit ? 999 : 2400;
+  if (key.includes('crysta') || key.includes('exec')) return isNcrTransit ? 1699 : 3600;
+  if (key.includes('innova')) return isNcrTransit ? 1499 : 2800;
+  if (key.includes('tempo')) return 5000;
+  if (key.includes('urbania')) return 7000;
+  if (key.includes('bus')) return 11000;
+  return isNcrTransit ? 699 : 1800;
 }
 
 /**

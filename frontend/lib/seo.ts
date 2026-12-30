@@ -6,7 +6,7 @@ export const SITE_CONFIG = {
   domain: BUSINESS_CONFIG.canonicalDomain,
   tagline: BUSINESS_CONFIG.tagline,
   taglineHindi: BUSINESS_CONFIG.taglineHindi,
-  description: 'Book reliable outstation cabs, IGI airport transfers & local hourly rentals in Ghaziabad & Delhi NCR with transparent pricing & verified drivers.',
+  description: 'Book low-fare outstation cabs, IGI Airport taxis & local rentals across Delhi, Noida, Ghaziabad & Gurugram. 24x7 dispatch, verified drivers, no hidden fees.',
   phone: BUSINESS_CONFIG.phone.primary,
   phoneRaw: BUSINESS_CONFIG.phone.primaryRaw,
   phoneDisplay: BUSINESS_CONFIG.phone.display,
@@ -126,10 +126,28 @@ export function generateLocalBusinessSchema() {
       postalCode: BUSINESS_CONFIG.headOffice.postalCode,
       addressCountry: BUSINESS_CONFIG.headOffice.country,
     },
-    areaServed: BUSINESS_CONFIG.serviceAreas.map((area) => ({
-      '@type': 'City',
-      name: area,
-    })),
+    areaServed: [
+      ...BUSINESS_CONFIG.serviceAreas.map((area) => ({
+        '@type': 'City',
+        name: area,
+      })),
+      {
+        '@type': 'GeoCircle',
+        geoMidpoint: {
+          '@type': 'GeoCoordinates',
+          latitude: 28.6692,
+          longitude: 77.4538,
+        },
+        geoRadius: '600000',
+      },
+    ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: BUSINESS_CONFIG.phone.primaryRaw,
+      contactType: 'reservations',
+      areaServed: 'IN',
+      availableLanguage: ['English', 'Hindi'],
+    },
     termsOfService: `${BUSINESS_CONFIG.canonicalDomain}/terms`,
     ...(sameAsProfiles.length > 0 ? { sameAs: sameAsProfiles } : {}),
   };
