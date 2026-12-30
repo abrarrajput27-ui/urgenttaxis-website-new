@@ -330,7 +330,11 @@ export default async function BookingInvoicePage({
   const confirmationBalanceDue = Math.max(0, customerPayable - confirmationTokenPaid);
   const actualAdvanceRecorded = totalPaid > 0 && totalPaid < customerPayable
     ? totalPaid
-    : Number(snapshot.token_amount || 0);
+    : Number(snapshot.token_amount || 0) > 0
+      ? Number(snapshot.token_amount || 0)
+      : String(booking.payment_status || '').toLowerCase() === 'partially_paid'
+        ? Math.round(customerPayable * 0.3)
+        : 0;
   const finalTokenPaid = isCashToDriver || actualAdvanceRecorded <= 0 ? 0 : Math.min(customerPayable, actualAdvanceRecorded);
   const finalBalancePaidToDriver = Math.max(0, customerPayable - finalTokenPaid);
   // Check BOTH snake_case (from quotation/booking save) and camelCase (legacy), and default Airport Transfer + One-Way to Included!
@@ -754,15 +758,15 @@ export default async function BookingInvoicePage({
           )}
         </div>
 
-        {/* Selected Vehicle Showcase — 3D Transparent Pop-Out Car (All Categories: Top Overflow Only, Flush Bottom) */}
-        <div className="relative my-5 mt-14 sm:mt-16 px-4 pt-3 pb-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-4 shadow-2xs border border-blue-200/80 overflow-visible print:mt-10 print:overflow-visible">
-          <div className="relative w-64 h-36 sm:w-80 sm:h-40 shrink-0 flex items-end justify-center -mt-10 sm:-mt-14 sm:mr-1 z-10 pointer-events-none bg-transparent print:-mt-10 print:w-64 print:h-32">
+        {/* Selected Vehicle Showcase — 3D Pop-Out Car (All Categories: Grounded Tires at Bottom, Roof Pops Above Top) */}
+        <div className="relative my-5 mt-14 sm:mt-16 px-4 pt-3 pb-3 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center sm:items-end justify-between gap-4 shadow-2xs border border-blue-200/80 overflow-visible print:mt-10 print:overflow-visible">
+          <div className="relative w-64 h-40 sm:w-80 sm:h-48 shrink-0 flex items-end justify-center -mt-12 sm:-mt-20 -mb-3 sm:-mb-3 sm:mr-2 z-10 pointer-events-none bg-transparent print:-mt-12 print:w-64 print:h-36">
             <Image
               src={vehicleProfile.image}
               alt={vehicleProfile.title}
-              width={420}
-              height={220}
-              className="w-full h-full object-contain object-bottom mix-blend-multiply bg-transparent scale-105 sm:scale-110 origin-bottom"
+              width={440}
+              height={240}
+              className="w-full h-full object-contain object-bottom mix-blend-multiply bg-transparent scale-100 sm:scale-105 origin-bottom"
             />
           </div>
 
@@ -1006,7 +1010,7 @@ export default async function BookingInvoicePage({
           <div className={`grid grid-cols-1 ${isQuotationMode ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3.5 text-xs`}>
             <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-xl">
               <span className="text-emerald-800 block text-[10px] uppercase font-black tracking-wider">
-                {isConfirmationMode || treatAsFinalPaid ? 'Advance Received' : '30% Advance Token'}
+                {isConfirmationMode || treatAsFinalPaid ? 'Advance Paid (to Company)' : '30% Advance Token'}
               </span>
               <span className="text-xl font-black text-emerald-950 block mt-0.5 tabular-nums">
                 ₹{(treatAsFinalPaid ? finalTokenPaid : isConfirmationMode ? confirmationTokenPaid : requiredTokenAmount).toLocaleString('en-IN')}
@@ -1053,7 +1057,7 @@ export default async function BookingInvoicePage({
                 {treatAsFinalPaid ? 'Payment Status' : 'Balance Due to Driver'}
               </span>
               <span className={`text-xl font-black block mt-0.5 tabular-nums ${treatAsFinalPaid ? 'text-emerald-700' : 'text-brand-blue'}`}>
-                {treatAsFinalPaid ? 'PAID' : `₹${(isQuotationMode ? Math.max(0, customerPayable - requiredTokenAmount) : isConfirmationMode ? confirmationBalanceDue : remainingBalance).toLocaleString('en-IN')}`}
+                {treatAsFinalPaid ? 'FULLY PAID' : `₹${(isQuotationMode ? Math.max(0, customerPayable - requiredTokenAmount) : isConfirmationMode ? confirmationBalanceDue : remainingBalance).toLocaleString('en-IN')}`}
               </span>
               <span className="text-[11px] text-slate-600 block mt-1 font-medium">
                 {isFinalMode ? 'Token received & remaining balance paid to driver' : 'Pay directly to driver via Cash or UPI at drop'}

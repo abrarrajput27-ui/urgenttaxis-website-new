@@ -1111,6 +1111,7 @@ export default function BookingDetailClient({
             ℹ️ <strong>Agam Chaudhary Booking:</strong> Urgent Taxis profit = <strong>₹0</strong> (Partner Own Profit). Is booking ke Customer &amp; Driver WhatsApp messages me <strong>+91 9005859887</strong> jayega.
           </div>
         )}
+        {(Number(form.large_bags || 0) > 0 || Number(form.small_bags || 0) > 0 || form.luggage_carrier === 'yes' || form.child_seat === 'yes' || Boolean(String(form.flight_number || '').trim()) || Boolean(String(form.special_notes || '').trim())) && (
         <div className="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <div className="text-[10.5px] font-black uppercase tracking-wide text-slate-700">
             Luggage &amp; Trip Requirements (Separate Fields)
@@ -1148,6 +1149,7 @@ export default function BookingDetailClient({
             <input value={form.special_notes} onChange={(e) => setForm({ ...form, special_notes: e.target.value })} placeholder="Extra stops, VIP instructions, sightseeing points..." className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
           </div>
         </div>
+        )}
         <div>
           <label className="block text-xs font-bold text-slate-600 mb-1">Payment Status</label>
           <select value={form.payment_status} onChange={(e) => setForm({ ...form, payment_status: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
@@ -1477,6 +1479,10 @@ export default function BookingDetailClient({
               driver_settlement_account: last?.account || '',
             }));
           };
+
+          if (drvCost <= 0 || (drvCash <= drvCost && settleEntries.length === 0)) {
+            return null;
+          }
 
           return (
             <div className="sm:col-span-2 p-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 space-y-3 text-xs">

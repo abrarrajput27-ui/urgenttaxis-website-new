@@ -732,30 +732,30 @@ export default function TripOutcomeStatusBar({
                     className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono font-bold"
                   />
                 </label>
+                <label className="space-y-0.5">
+                  <span className="text-[10px] font-bold text-slate-700">New Cash Collect (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={local.trip_end_new_cash_collect ?? ''}
+                    onChange={(e) => patchLocal({ trip_end_new_cash_collect: e.target.value })}
+                    placeholder="Optional"
+                    className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono font-bold"
+                  />
+                </label>
+                <label className="space-y-0.5">
+                  <span className="text-[10px] font-bold text-slate-700">Recovery Status</span>
+                  <select
+                    value={local.trip_end_recovery_status || 'pending'}
+                    onChange={(e) => patchLocal({ trip_end_recovery_status: e.target.value })}
+                    className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-bold"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="received">Received</option>
+                  </select>
+                </label>
               </>
             )}
-            <label className="space-y-0.5">
-              <span className="text-[10px] font-bold text-slate-700">New Cash Collect (₹)</span>
-              <input
-                type="number"
-                min="0"
-                value={local.trip_end_new_cash_collect ?? ''}
-                onChange={(e) => patchLocal({ trip_end_new_cash_collect: e.target.value })}
-                placeholder="Optional"
-                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-mono font-bold"
-              />
-            </label>
-            <label className="space-y-0.5">
-              <span className="text-[10px] font-bold text-slate-700">Recovery Status</span>
-              <select
-                value={local.trip_end_recovery_status || 'pending'}
-                onChange={(e) => patchLocal({ trip_end_recovery_status: e.target.value })}
-                className="w-full px-2.5 py-1.5 border border-emerald-300 rounded-lg bg-white font-bold"
-              >
-                <option value="pending">Pending</option>
-                <option value="received">Received</option>
-              </select>
-            </label>
             <label className="space-y-0.5">
               <span className="text-[10px] font-bold text-slate-700">Penalty (₹)</span>
               <input
