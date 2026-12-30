@@ -43,7 +43,7 @@ export default function RouteHeroBookingBar({
     if (serviceType === 'one_way' && pickup && drop && pickup.toLowerCase() !== drop.toLowerCase()) {
       try {
         const quote = resolveOneWayFare(pickup, drop, defaultDistanceKm);
-        if (!quote.requiresWhatsAppQuote && quote.sedanFare) {
+        if (quote && !quote.requiresWhatsAppQuote && quote.sedanFare) {
           return {
             sedanFare: quote.sedanFare,
             ertigaFare: quote.ertigaFare || Math.round(quote.sedanFare * 1.35),

@@ -176,7 +176,7 @@ export function generateWhatsAppLink(
         lines.push(`• 🛑 *Via Stops:* ${params.stops.join(' ➔ ')}`);
       }
       if (params.drop) lines.push(`• 🏁 *Drop:* ${params.drop}`);
-      if (params.distance && params.distance > 0) {
+      if (params.distance && Number(params.distance) > 0) {
         lines.push(`• 🛣️ *Distance:* ~${params.distance} km`);
       }
       const travelDate = params.journeyDate ? formatDateReadable(params.journeyDate) : 'Immediate / Flexible';

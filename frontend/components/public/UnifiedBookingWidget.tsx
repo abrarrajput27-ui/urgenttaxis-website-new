@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { getLocationState, POPULAR_AUTOCOMPLETE_CITIES } from '@/lib/location-authority';
+import { resolveAccurateRoute } from '@/lib/distance-resolver';
 import { getAvailableTimeSlots, clampTimeToAvailable, getLocalTodayStr } from '@/lib/date-utils';
 import { SITE_CONFIG } from '@/lib/seo';
 import masterRoutesData from '@/lib/data/processed-master-routes.json';
@@ -773,7 +774,7 @@ export default function UnifiedBookingWidget({
         setValidationError('Return date cannot precede pickup date.');
         return;
       }
-      if (returnDate === pickupDate && returnTime <= effectivePickupTime) {
+      if (returnDate === pickupDate && returnTime <= pickupTime) {
         // Auto-refresh return time to end of day (23:59) so search never errors
         setReturnTime('23:59');
       }
@@ -855,7 +856,7 @@ export default function UnifiedBookingWidget({
         setValidationError('Return date cannot precede pickup date.');
         return;
       }
-      if (returnDate === pickupDate && returnTime <= effectivePickupTime) {
+      if (returnDate === pickupDate && returnTime <= pickupTime) {
         // Auto-refresh return time to end of day (23:59) so search never errors
         setReturnTime('23:59');
       }

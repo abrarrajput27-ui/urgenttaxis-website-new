@@ -325,7 +325,7 @@ test.describe('Route Directory, Strict A-to-Z Sorting, Image Isolation & Haridwa
     expect(dliHwr.tollPlazas[0].name).toContain('Bhojpur');
     expect(dliHwr.tollPlazas[1].name).toContain('Siwaya');
     expect(dliHwr.tollPlazas[2].name).toContain('Rohana');
-    expect(dliHwr.stateTaxes.some(st => st.state === 'Uttarakhand' && st.rate === 150)).toBe(true);
+    expect(dliHwr.stateTaxes.some((st: any) => st.state === 'Uttarakhand' && st.rate === 150)).toBe(true);
 
     // SUV Rate check on Delhi to Haridwar (Bhojpur 170 + Siwaya 170 + Rohana 120 = 460)
     const dliHwrSuv = calculateRouteTolls('Delhi', 'Haridwar', 'suv', false, 215);
@@ -335,10 +335,10 @@ test.describe('Route Directory, Strict A-to-Z Sorting, Image Isolation & Haridwa
     const dliAsr = calculateRouteTolls('Delhi', 'Amritsar', 'sedan', false, 450);
     expect(dliAsr.totalToll).toBe(610);
     expect(dliAsr.tollPlazas.length).toBe(5);
-    expect(dliAsr.tollPlazas.map(p => p.id)).toEqual([
+    expect(dliAsr.tollPlazas.map((p: any) => p.id)).toEqual([
       'murthal-nh44', 'bastara-nh44', 'shambhu-nh44', 'ladowal-nh44', 'dhilwan-nh44'
     ]);
-    expect(dliAsr.stateTaxes.some(st => st.state === 'Punjab' && st.rate === 150)).toBe(true);
+    expect(dliAsr.stateTaxes.some((st: any) => st.state === 'Punjab' && st.rate === 150)).toBe(true);
 
     // 3. Mumbai to Pune Expressway Tolls (Intra-state Maharashtra)
     const mumPune = calculateRouteTolls('Mumbai', 'Pune', 'sedan', false, 150);
@@ -383,7 +383,7 @@ test.describe('Route Directory, Strict A-to-Z Sorting, Image Isolation & Haridwa
     const tollInfo = calculateRouteTolls('Ghaziabad', 'Abul Fazal Enclave', 'sedan', false, route.distanceKm);
     expect(tollInfo.totalToll).toBe(0);
     expect(tollInfo.tollPlazas.length).toBe(0);
-    expect(tollInfo.stateTaxes.some(st => st.state === 'Delhi' && st.rate === 100)).toBe(true);
+    expect(tollInfo.stateTaxes.some((st: any) => st.state === 'Delhi' && st.rate === 100)).toBe(true);
     expect(tollInfo.totalStateTax).toBe(100);
 
     // 4. Chhajrasi Toll Plaza NH-9 verified revised rate (₹175 Sedan, ₹285 SUV)
@@ -538,14 +538,14 @@ test.describe('Route Directory, Strict A-to-Z Sorting, Image Isolation & Haridwa
     // 3. ZERO Chhajrasi Contamination on Unrelated Corridors
     // Lucknow to Varanasi: Must NEVER include Chhajrasi (NH-9)
     const lkoVnsToll = calculateRouteTolls('Lucknow', 'Varanasi', 'sedan', false, 310);
-    expect(lkoVnsToll.tollPlazas.some(p => p.id === 'chhajrasi-nh9')).toBe(false);
+    expect(lkoVnsToll.tollPlazas.some((p: any) => p.id === 'chhajrasi-nh9')).toBe(false);
     expect(lkoVnsToll.totalStateTax).toBe(0); // Intra-state UP
 
     // 4. Legitimate NH-9 Corridors DO contain Chhajrasi Toll Plaza
     const gzbMbdToll = calculateRouteTolls('Ghaziabad', 'Moradabad', 'sedan', false, 140);
-    expect(gzbMbdToll.tollPlazas.some(p => p.id === 'chhajrasi-nh9')).toBe(true);
-    expect(gzbMbdToll.tollPlazas.some(p => p.id === 'brijghat-nh9')).toBe(true);
-    expect(gzbMbdToll.tollPlazas.some(p => p.id === 'joya-nh9')).toBe(true);
+    expect(gzbMbdToll.tollPlazas.some((p: any) => p.id === 'chhajrasi-nh9')).toBe(true);
+    expect(gzbMbdToll.tollPlazas.some((p: any) => p.id === 'brijghat-nh9')).toBe(true);
+    expect(gzbMbdToll.tollPlazas.some((p: any) => p.id === 'joya-nh9')).toBe(true);
     expect(gzbMbdToll.totalStateTax).toBe(0); // Intra-state UP
 
     // 5. Permanent protected footer designer credit

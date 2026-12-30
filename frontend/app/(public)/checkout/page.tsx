@@ -441,7 +441,13 @@ function CheckoutContent() {
           actualDistanceKm: serviceType === 'round_trip' ? actualRoundTripKm : routeData.distanceKm,
           actualTotalDistanceKm: serviceType === 'round_trip' ? actualRoundTripKm : routeData.distanceKm,
           billableKm: serviceType === 'round_trip' ? Math.max(actualRoundTripKm, tripDays * 250) : routeData.distanceKm,
-          estimatedFinalArrival: roundTripTimeline?.estimatedFinalArrival,
+          estimatedFinalArrival: roundTripTimeline
+            ? {
+                arrivalDate: roundTripTimeline.finalArrivalDate,
+                arrivalTime: roundTripTimeline.finalArrivalTime,
+                readableDateTime: roundTripTimeline.readableFinalArrival,
+              }
+            : undefined,
           calculatedBaseFare: calculatedFare.baseFare,
           passengerCount,
           specialInstructions: (
@@ -1411,10 +1417,10 @@ function CheckoutContent() {
                       <span className="font-semibold text-slate-500">Return Departure:</span>
                       <strong className="text-slate-900">{formattedReturnDate} at {formattedReturnTime}</strong>
                     </div>
-                    {roundTripTimeline?.estimatedFinalArrival && (
+                    {roundTripTimeline?.readableFinalArrival && (
                       <div className="flex justify-between items-center text-[11px] bg-emerald-50/70 p-1 rounded text-emerald-800">
                         <span className="font-semibold">Est. Final Arrival:</span>
-                        <strong className="text-emerald-950 font-bold">{roundTripTimeline.estimatedFinalArrival.readableDateTime}</strong>
+                        <strong className="text-emerald-950 font-bold">{roundTripTimeline.readableFinalArrival}</strong>
                       </div>
                     )}
                     <div className="flex justify-between items-center">

@@ -47,6 +47,7 @@ import {
   calculateSeasonalWeekendSurge,
   resolveAirportFare,
   HourlyRentalPackageId,
+  type RoundTripFareQuote,
   LOCAL_RENTAL_CONFIG,
   HOURLY_RENTAL_PACKAGES,
 } from '@/lib/pricing';

@@ -670,6 +670,10 @@ export interface RoundTripFareQuote {
   additionalCharges: number;
   estimatedGst: number;
   baseFare: number;
+  preSurgeBaseFare?: number;
+  surgePercent?: number;
+  surgeAmount?: number;
+  surgeLabel?: string;
   totalFare: number;
   tokenAmount: number;
   balanceAmount: number;

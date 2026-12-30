@@ -47,12 +47,12 @@ function concatBytes(...parts: Uint8Array[]): Uint8Array {
 async function hmacSha256(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    key,
+    key as BufferSource,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
   );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, data);
+  const sig = await crypto.subtle.sign('HMAC', cryptoKey, data as BufferSource);
   return new Uint8Array(sig);
 }
 
@@ -103,7 +103,7 @@ async function encryptPayload(
 
   const uaPublicKey = await crypto.subtle.importKey(
     'raw',
-    uaPublicBytes,
+    uaPublicBytes as BufferSource,
     { name: 'ECDH', namedCurve: 'P-256' },
     false,
     []
@@ -124,10 +124,10 @@ async function encryptPayload(
   const cek = await hkdfExtractAndExpand(salt, ikm, cekInfo, 16);
   const nonce = await hkdfExtractAndExpand(salt, ikm, nonceInfo, 12);
 
-  const aesKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  const aesKey = await crypto.subtle.importKey('raw', cek as BufferSource, { name: 'AES-GCM' }, false, ['encrypt']);
   const padded = concatBytes(plaintext, new Uint8Array([0x02])); // delimiter
   const ciphertext = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aesKey, padded)
+    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce as BufferSource }, aesKey, padded as BufferSource)
   );
 
   // aes128gcm header: salt (16) || rs (4, 4096) || idlen (1) || asPublicRaw (65)
@@ -158,7 +158,7 @@ export async function sendWebPush(
         Urgency: 'high',
         Authorization: `vapid t=${jwt}, k=${vapidPublicKey.trim()}`,
       },
-      body: bodyBytes,
+      body: bodyBytes as BodyInit,
     });
 
     if (res.status === 404 || res.status === 410) {

@@ -233,7 +233,7 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
         {/* GA4 Conversion Tracker (Local sessionStorage deduplication, zero PII, zero reference ID sent to GA4) */}
         <BookingTracker
           reference={cleanRef}
-          vehicleCategory={vehicleProfile.name}
+          vehicleCategory={vehicleProfile.category}
           estimatedFareInr={customerPayable}
           tripType={booking.trip_type || 'outstation'}
           originCity={breakdown.pickupCity || 'Delhi NCR'}

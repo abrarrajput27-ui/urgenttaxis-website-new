@@ -3,7 +3,7 @@ import { generateWhatsAppLink } from '../lib/whatsapp';
 import { buildWhatsAppBookingLink } from '../lib/pricing';
 import { BUSINESS_CONFIG } from '../lib/config';
 import { SITE_CONFIG } from '../lib/seo';
-import { buildAirportWhatsAppMessage } from '../app/(public)/airport-transfers/[slug]/page';
+import { buildAirportWhatsAppMessage } from '../lib/whatsapp/airport-message';
 
 test.describe('Phase 3: WhatsApp Integration & Consistency Verification', () => {
   // ---------------------------------------------------------------------------

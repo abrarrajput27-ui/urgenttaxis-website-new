@@ -635,16 +635,16 @@ export const FALLBACK_ROUTES: Route[] = masterRoutesData.slice(0, 30).map((r, in
 }));
 
 
-export async function withTimeout<T>(
-  promise: Promise<T>,
+export async function withTimeout<T, F = T>(
+  promise: PromiseLike<T>,
   ms: number = 2000,
-  fallbackValue: T
-): Promise<T> {
+  fallbackValue: F
+): Promise<T | F> {
   let timeoutId: NodeJS.Timeout;
-  const timeoutPromise = new Promise<T>((resolve) => {
+  const timeoutPromise = new Promise<F>((resolve) => {
     timeoutId = setTimeout(() => resolve(fallbackValue), ms);
   });
-  return Promise.race([promise, timeoutPromise]).finally(() => {
+  return Promise.race([Promise.resolve(promise), timeoutPromise]).finally(() => {
     clearTimeout(timeoutId);
   });
 }

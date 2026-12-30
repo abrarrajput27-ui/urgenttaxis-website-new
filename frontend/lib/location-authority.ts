@@ -373,7 +373,6 @@ export const LOCATION_STATE_MAP: Record<string, string> = {
 
   // ─── Major State Capitals & Key National Hubs ──────────────────────────────
   raipur: 'Chhattisgarh',
-  bilaspur: 'Chhattisgarh',
   durg: 'Chhattisgarh',
   bhilai: 'Chhattisgarh',
   ranchi: 'Jharkhand',
@@ -660,17 +659,6 @@ export const LOCATION_STATE_MAP: Record<string, string> = {
   coochbehar: 'West Bengal',
 
   // ─── Other National Hubs ───────────────────────────────────────────────────
-  bengaluru: 'Karnataka',
-  bangalore: 'Karnataka',
-  hyderabad: 'Telangana',
-  chennai: 'Tamil Nadu',
-  ranchi: 'Jharkhand',
-  jamshedpur: 'Jharkhand',
-  dhanbad: 'Jharkhand',
-  deoghar: 'Jharkhand',
-  bokaro: 'Jharkhand',
-  bhubaneswar: 'Odisha',
-  puri: 'Odisha',
   cuttack: 'Odisha',
   bhopal: 'Madhya Pradesh',
   indore: 'Madhya Pradesh',

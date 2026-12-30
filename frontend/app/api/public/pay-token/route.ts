@@ -45,8 +45,11 @@ export async function POST(req: NextRequest) {
       .eq('booking_reference', booking_reference)
       .single();
 
+    if (bookingError || !booking) {
+      return NextResponse.json({ success: false, message: 'Booking or authoritative fare not found' }, { status: 404 });
+    }
     const snapshot = Array.isArray(booking.fare_snapshots) ? booking.fare_snapshots[0] : booking.fare_snapshots;
-    if (bookingError || !booking || !snapshot) {
+    if (!snapshot) {
       return NextResponse.json({ success: false, message: 'Booking or authoritative fare not found' }, { status: 404 });
     }
 

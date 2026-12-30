@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-export const VEHICLE_TOLL_CLASSES = [
+const VEHICLE_TOLL_CLASSES = [
   {
     vehicle_id: 'sedan',
     website_vehicle_name: 'Sedan (Dzire / Etios)',

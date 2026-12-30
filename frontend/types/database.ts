@@ -9,6 +9,8 @@ export interface VehicleCategory {
   description: string | null;
   display_order: number;
   is_active: boolean;
+  image_url?: string | null;
+  max_passengers?: number | null;
   created_at: string;
   updated_at: string;
 }
