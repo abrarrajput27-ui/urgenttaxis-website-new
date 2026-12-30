@@ -754,8 +754,8 @@ export default async function BookingInvoicePage({
           )}
         </div>
 
-        {/* Selected Vehicle Showcase — Single Clean Section (No Nested Border) */}
-        <div className="py-4 border-b border-slate-200 text-slate-900 flex flex-col sm:flex-row-reverse items-center gap-4">
+        {/* Selected Vehicle Showcase — Single Outer Gradient Container (Frameless Car Image Inside) */}
+        <div className="my-5 p-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center gap-4 shadow-2xs border border-blue-200/80">
           <div className="w-56 h-32 sm:w-64 sm:h-36 shrink-0 flex items-center justify-center">
             <Image
               src={vehicleProfile.image}

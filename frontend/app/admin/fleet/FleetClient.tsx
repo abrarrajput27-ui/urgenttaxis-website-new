@@ -401,7 +401,7 @@ export default function FleetClient({ initialFleet, variants, vendors, drivers }
             const cleanName = /testbrand|testmodel|testvar|mxcwezhd/i.test(rawName) ? '—' : (rawName || '—');
             const trueCategory = inferVehicleCategory(model?.brand_name, model?.model_name, v.vehicle_variants?.variant_name, model?.vehicle_categories?.name || 'Sedan');
             const fallbackImg = resolveVehicleCategoryImage(trueCategory).image;
-            const thumbSrc = frontDoc?.file_url && /^https?:\/\//i.test(frontDoc.file_url) ? frontDoc.file_url : fallbackImg;
+            const thumbSrc = fallbackImg;
             const fuelLbl = String(v.vehicle_variants?.fuel_type || '').trim();
             return (
               <div key={`mf-${v.id}`} className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
@@ -409,7 +409,7 @@ export default function FleetClient({ initialFleet, variants, vendors, drivers }
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-14 h-10 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs">
-                      <img src={thumbSrc} alt={v.registration_number || 'Vehicle'} className={frontDoc ? 'w-full h-full object-cover' : 'h-7 w-12 object-contain'} loading="lazy" />
+                      <img src={thumbSrc} alt={v.registration_number || 'Vehicle'} className="h-8 w-12 object-contain" loading="lazy" />
                     </div>
                     <div className="min-w-0">
                       <Link href={`/admin/fleet/${v.id}`} className="text-base font-extrabold tracking-tight text-blue-800 hover:underline block truncate" style={{ fontWeight: 900 }}>

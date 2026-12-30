@@ -415,13 +415,13 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40"
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden"
         />
       )}
 
-      {/* Auto-Hide Slide-Over Branded Sidebar (Opens on Menu/More click, auto-closes when working) */}
+      {/* Branded Sidebar (Always open on desktop lg+, slide-over drawer on mobile/tablet) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-white text-slate-700 border-r border-slate-200/80 shadow-2xl flex flex-col justify-between shrink-0 transform transition-transform duration-200 ease-in-out print:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-white text-slate-700 border-r border-slate-200/80 shadow-2xl lg:shadow-none lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 flex flex-col justify-between shrink-0 transform transition-transform duration-200 ease-in-out print:hidden ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -441,7 +441,7 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
             </Link>
             <button
               onClick={() => setMobileOpen(false)}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+              className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
@@ -723,7 +723,7 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer shrink-0 transition"
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 border border-slate-200 text-slate-700 text-xs font-extrabold cursor-pointer shrink-0 transition"
               aria-label="Open Menu"
               title="Open Menu / More"
             >

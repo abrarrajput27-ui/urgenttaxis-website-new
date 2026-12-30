@@ -479,42 +479,42 @@ export default function KhataClient() {
 
         return (
           <div className="space-y-4">
-            {/* 5 KPI Cards — Single Row (Scrollable on Mobile/Tablet, 5-Col on Desktop) */}
-            <div className="flex flex-wrap gap-2 pb-1 lg:grid lg:grid-cols-5 lg:gap-3 lg:overflow-visible">
-              <div className="min-w-[155px] shrink-0 lg:min-w-0 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-3.5 shadow-xs flex items-center gap-2.5">
-                <span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-base sm:text-lg font-black shrink-0">👥</span>
+            {/* 5 KPI Cards — Crisp Single Horizontal Row on Desktop */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-sm font-black shrink-0">👥</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 whitespace-nowrap">Total Parties</p>
-                  <p className="text-base sm:text-xl font-black text-slate-900 leading-tight whitespace-nowrap">{parties.length}</p>
-                  <p className="text-[9.5px] sm:text-[10px] font-semibold text-slate-400 whitespace-nowrap">{pendingCount} pending</p>
+                  <p className="text-[10px] font-bold text-slate-500 truncate">Total Parties</p>
+                  <p className="text-sm xl:text-base font-black text-slate-900 leading-tight">{parties.length}</p>
+                  <p className="text-[9.5px] font-semibold text-slate-400 truncate">{pendingCount} pending</p>
                 </div>
               </div>
-              <div className="min-w-[165px] shrink-0 lg:min-w-0 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-2.5 sm:p-3.5 shadow-xs flex items-center gap-2.5">
-                <span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-base sm:text-lg font-black shrink-0">₹</span>
+              <div className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-2.5 shadow-xs flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black shrink-0">₹</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-bold text-emerald-700 whitespace-nowrap">Total Receivable (Dr)</p>
-                  <p className="text-base sm:text-xl font-black text-emerald-700 leading-tight whitespace-nowrap">₹ {totalReceivable.toLocaleString('en-IN')}</p>
+                  <p className="text-[10px] font-bold text-emerald-700 truncate">Receivable (Dr)</p>
+                  <p className="text-sm xl:text-base font-black text-emerald-700 leading-tight truncate">₹ {totalReceivable.toLocaleString('en-IN')}</p>
                 </div>
               </div>
-              <div className="min-w-[165px] shrink-0 lg:min-w-0 rounded-2xl border border-rose-200 bg-rose-50/50 p-2.5 sm:p-3.5 shadow-xs flex items-center gap-2.5">
-                <span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-base sm:text-lg font-black shrink-0">₹</span>
+              <div className="min-w-0 rounded-2xl border border-rose-200 bg-rose-50/50 p-2.5 shadow-xs flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-black shrink-0">₹</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-bold text-rose-700 whitespace-nowrap">Total Payable (Cr)</p>
-                  <p className="text-base sm:text-xl font-black text-rose-700 leading-tight whitespace-nowrap">₹ {totalPayable.toLocaleString('en-IN')}</p>
+                  <p className="text-[10px] font-bold text-rose-700 truncate">Payable (Cr)</p>
+                  <p className="text-sm xl:text-base font-black text-rose-700 leading-tight truncate">₹ {totalPayable.toLocaleString('en-IN')}</p>
                 </div>
               </div>
-              <div className="min-w-[155px] shrink-0 lg:min-w-0 rounded-2xl border border-blue-200 bg-blue-50/50 p-2.5 sm:p-3.5 shadow-xs flex items-center gap-2.5">
-                <span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-base sm:text-lg font-black shrink-0">⇄</span>
+              <div className="min-w-0 rounded-2xl border border-blue-200 bg-blue-50/50 p-2.5 shadow-xs flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-sm font-black shrink-0">⇄</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-bold text-blue-700 whitespace-nowrap">Total Len-Den</p>
-                  <p className="text-base sm:text-xl font-black text-blue-700 leading-tight whitespace-nowrap">₹ {totalLenDenAll.toLocaleString('en-IN')}</p>
+                  <p className="text-[10px] font-bold text-blue-700 truncate">Total Len-Den</p>
+                  <p className="text-sm xl:text-base font-black text-blue-700 leading-tight truncate">₹ {totalLenDenAll.toLocaleString('en-IN')}</p>
                 </div>
               </div>
-              <div className="min-w-[165px] shrink-0 lg:min-w-0 rounded-2xl border border-emerald-200 bg-white p-2.5 sm:p-3.5 shadow-xs flex items-center gap-2.5">
-                <span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center text-base sm:text-lg font-black shrink-0">⚖</span>
+              <div className="min-w-0 rounded-2xl border border-emerald-200 bg-white p-2.5 shadow-xs flex items-center gap-2">
+                <span className="h-8 w-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm font-black shrink-0">⚖</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 whitespace-nowrap">Net Position</p>
-                  <p className={`text-base sm:text-xl font-black leading-tight whitespace-nowrap ${netPosition >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                  <p className="text-[10px] font-bold text-slate-500 truncate">Net Position</p>
+                  <p className={`text-sm xl:text-base font-black leading-tight truncate ${netPosition >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                     ₹ {Math.abs(netPosition).toLocaleString('en-IN')} {netPosition >= 0 ? '(Dr)' : '(Cr)'}
                   </p>
                 </div>
@@ -596,130 +596,127 @@ export default function KhataClient() {
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
-              <table className="w-full text-left text-xs min-w-[960px]">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
-                  <tr>
-                    <th className="p-3 w-10">#</th>
-                    <th className="p-3">Party Name</th>
-                    <th className="p-3">Type</th>
-                    <th className="p-3">Mobile</th>
-                    <th className="p-3">City</th>
-                    <th className="p-3 text-right">Total Len-Den</th>
-                    <th className="p-3 text-right">Receivable (Dr)</th>
-                    <th className="p-3 text-right">Payable (Cr)</th>
-                    <th className="p-3 text-right">Balance</th>
-                    <th className="p-3">Last Entry</th>
-                    <th className="p-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {partyRows.length === 0 ? (
-                    <tr><td colSpan={11} className="p-6 text-center text-slate-500">No parties match the selected filters.</td></tr>
-                  ) : (
-                    partyRows.map(({ p, sum, partyLenDen, lastEntryDate }, idx) => (
-                      <tr
-                        key={p.id}
+            {/* Modern Card Grid — Unified UI/UX Across All Khata Parties */}
+            {partyRows.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs font-semibold text-slate-500 shadow-xs">
+                No parties match the selected filters.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {partyRows.map(({ p, sum, partyLenDen, lastEntryDate }, idx) => (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setSelectedPartyId(p.id);
+                      setTab('ledger');
+                    }}
+                    className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-3.5 shadow-2xs hover:shadow-sm transition cursor-pointer flex flex-col gap-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-black text-slate-400">#{idx + 1}</span>
+                          <span className="font-extrabold text-sm text-blue-800 truncate">{p.party_name}</span>
+                        </div>
+                        {p.firm_name && <span className="block text-[10.5px] font-medium text-slate-500 truncate">{p.firm_name}</span>}
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-600 mt-0.5">
+                          <span>{p.mobile}</span>
+                          {p.city && <span className="font-sans text-slate-500">· {p.city}</span>}
+                        </div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border capitalize shrink-0 ${typeBadgeClass(String(p.party_type || ''))}`}>
+                        {String(p.party_type || '').replace(/_/g, ' ')}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
+                      <div className="rounded-lg bg-blue-50/70 border border-blue-200/70 py-1.5 px-1">
+                        <span className="block text-[8.5px] font-extrabold uppercase text-blue-700">Len-Den</span>
+                        <span className="block font-mono text-xs font-black text-slate-900">₹{partyLenDen.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="rounded-lg bg-emerald-50/70 border border-emerald-200/70 py-1.5 px-1">
+                        <span className="block text-[8.5px] font-extrabold uppercase text-emerald-700">Recv (Dr)</span>
+                        <span className="block font-mono text-xs font-black text-emerald-800">₹{sum.direction === 'receivable' ? sum.absBalance.toLocaleString('en-IN') : '0'}</span>
+                      </div>
+                      <div className="rounded-lg bg-rose-50/70 border border-rose-200/70 py-1.5 px-1">
+                        <span className="block text-[8.5px] font-extrabold uppercase text-rose-700">Pay (Cr)</span>
+                        <span className="block font-mono text-xs font-black text-rose-800">₹{sum.direction === 'payable' ? sum.absBalance.toLocaleString('en-IN') : '0'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[10.5px]">
+                      <span className="font-bold text-slate-600">
+                        Last: <strong className="text-slate-900">{lastEntryDate || '—'}</strong>
+                      </span>
+                      <span className={`font-mono font-black ${sum.direction === 'receivable' ? 'text-emerald-700' : sum.direction === 'payable' ? 'text-rose-700' : 'text-slate-400'}`}>
+                        Bal: ₹{sum.absBalance.toLocaleString('en-IN')} {sum.direction === 'receivable' ? '(Dr)' : sum.direction === 'payable' ? '(Cr)' : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {sum.absBalance > 0 && String(p.mobile || '').replace(/\D/g, '').length >= 10 && (
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${(() => { const d = String(p.mobile || '').replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; })()}&text=${encodeURIComponent(
+                            sum.direction === 'receivable'
+                              ? `Namaste *${p.party_name} ji*,\n\nUrgent Taxis Khata Reminder:\nAapke account me *₹${sum.absBalance.toLocaleString('en-IN')}* balance pending hai (Receivable).\nKripya settlement UPI / Bank se clear kar dein.\n\nDhanyawad,\n*Urgent Taxis Accounts* 🚕`
+                              : `Namaste *${p.party_name} ji*,\n\nUrgent Taxis Account Update:\nAapke account ka current balance *₹${sum.absBalance.toLocaleString('en-IN')} (Cr)* hai.\n\n*Urgent Taxis Accounts* 🚕`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold text-center"
+                          title="Send WhatsApp Reminder"
+                        >
+                          WA
+                        </a>
+                      )}
+                      <button
+                        type="button"
                         onClick={() => {
                           setSelectedPartyId(p.id);
                           setTab('ledger');
                         }}
-                        className="hover:bg-blue-50/40 cursor-pointer transition-colors"
+                        className="flex-1 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold cursor-pointer"
+                        title="Open Party Ledger"
                       >
-                        <td className="p-3 font-semibold text-slate-400">{idx + 1}</td>
-                        <td className="p-3 font-bold text-blue-700 hover:underline whitespace-nowrap">
-                          {p.party_name}
-                          {p.firm_name && <span className="block text-[10px] font-normal text-slate-400">{p.firm_name}</span>}
-                        </td>
-                        <td className="p-3 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize ${typeBadgeClass(String(p.party_type || ''))}`}>
-                            {String(p.party_type || '').replace(/_/g, ' ')}
-                          </span>
-                        </td>
-                        <td className="p-3 font-mono text-slate-700 whitespace-nowrap">{p.mobile}</td>
-                        <td className="p-3 text-slate-600 whitespace-nowrap">{p.city || '—'}</td>
-                        <td className="p-3 text-right font-bold text-slate-900 whitespace-nowrap">₹ {partyLenDen.toLocaleString('en-IN')}</td>
-                        <td className="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">
-                          ₹ {sum.direction === 'receivable' ? sum.absBalance.toLocaleString('en-IN') : '0'}
-                        </td>
-                        <td className="p-3 text-right font-bold text-rose-700 whitespace-nowrap">
-                          ₹ {sum.direction === 'payable' ? sum.absBalance.toLocaleString('en-IN') : '0'}
-                        </td>
-                        <td className="p-3 text-right font-extrabold whitespace-nowrap">
-                          <span className={sum.direction === 'receivable' ? 'text-emerald-700' : sum.direction === 'payable' ? 'text-rose-700' : 'text-slate-400'}>
-                            ₹ {sum.absBalance.toLocaleString('en-IN')}{' '}
-                            {sum.direction === 'receivable' ? '(Dr)' : sum.direction === 'payable' ? '(Cr)' : ''}
-                          </span>
-                        </td>
-                        <td className="p-3 text-slate-500 whitespace-nowrap">{lastEntryDate || '—'}</td>
-                        <td className="p-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1">
-                            {sum.absBalance > 0 && String(p.mobile || '').replace(/\D/g, '').length >= 10 && (
-                              <a
-                                href={`https://api.whatsapp.com/send?phone=${(() => { const d = String(p.mobile || '').replace(/\D/g, ''); return d.length === 10 ? `91${d}` : d; })()}&text=${encodeURIComponent(
-                                  sum.direction === 'receivable'
-                                    ? `Namaste *${p.party_name} ji*,\n\nUrgent Taxis Khata Reminder:\nAapke account me *₹${sum.absBalance.toLocaleString('en-IN')}* balance pending hai (Receivable).\nKripya settlement UPI / Bank se clear kar dein.\n\nDhanyawad,\n*Urgent Taxis Accounts* 🚕`
-                                    : `Namaste *${p.party_name} ji*,\n\nUrgent Taxis Account Update:\nAapke account ka current balance *₹${sum.absBalance.toLocaleString('en-IN')} (Cr)* hai.\n\n*Urgent Taxis Accounts* 🚕`
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold"
-                                title="Send WhatsApp Reminder"
-                              >
-                                WA
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedPartyId(p.id);
-                                setTab('ledger');
-                              }}
-                              className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-bold text-blue-700 cursor-pointer"
-                              title="Open Party Ledger"
-                            >
-                              Ledger
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingPartyId(p.id);
-                                setPartyError(null);
-                                setPartyForm({
-                                  party_name: p.party_name || '',
-                                  firm_name: p.firm_name || '',
-                                  contact_person: p.contact_person || '',
-                                  party_type: p.party_type || 'customer',
-                                  mobile: p.mobile || '',
-                                  alt_mobile: p.alt_mobile || '',
-                                  email: p.email || '',
-                                  city: p.city || '',
-                                  state: p.state || '',
-                                  gstin: p.gstin || '',
-                                  pan: p.pan || '',
-                                  opening_balance: String(p.opening_balance ?? 0),
-                                  opening_balance_direction: p.opening_balance_direction === 'payable' ? 'payable' : 'receivable',
-                                  opening_date: p.opening_date || new Date().toISOString().slice(0, 10),
-                                  credit_limit: p.credit_limit ? String(p.credit_limit) : '',
-                                  payment_terms: p.payment_terms || '',
-                                  party_group: p.party_group || '',
-                                  is_active: p.is_active !== false,
-                                  notes: p.notes || '',
-                                });
-                                setPartyModal(true);
-                              }}
-                              className="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[10px] font-bold text-slate-700 cursor-pointer"
-                            >
-                              Edit
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        Ledger
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPartyId(p.id);
+                          setPartyError(null);
+                          setPartyForm({
+                            party_name: p.party_name || '',
+                            firm_name: p.firm_name || '',
+                            contact_person: p.contact_person || '',
+                            party_type: p.party_type || 'customer',
+                            mobile: p.mobile || '',
+                            alt_mobile: p.alt_mobile || '',
+                            email: p.email || '',
+                            city: p.city || '',
+                            state: p.state || '',
+                            gstin: p.gstin || '',
+                            pan: p.pan || '',
+                            opening_balance: String(p.opening_balance ?? 0),
+                            opening_balance_direction: p.opening_balance_direction === 'payable' ? 'payable' : 'receivable',
+                            opening_date: p.opening_date || new Date().toISOString().slice(0, 10),
+                            credit_limit: p.credit_limit ? String(p.credit_limit) : '',
+                            payment_terms: p.payment_terms || '',
+                            party_group: p.party_group || '',
+                            is_active: p.is_active !== false,
+                            notes: p.notes || '',
+                          });
+                          setPartyModal(true);
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })()}
