@@ -161,9 +161,9 @@ export default function OfficialUrgentTaxisDocument(props: OfficialDocumentProps
           ];
 
   return (
-    <div id="official-ut-document" className="invoice-sheet max-w-4xl mx-auto p-6 sm:p-10 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none text-slate-900 overflow-hidden">
+    <div id="official-ut-document" className="invoice-sheet max-w-5xl mx-auto p-4 sm:p-7 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none text-slate-900 overflow-hidden">
       {/* Top Colorful Header Gradient Stripe */}
-      <div className="h-2.5 bg-gradient-to-r from-blue-700 via-emerald-500 to-emerald-600 -mt-6 sm:-mt-10 -mx-6 sm:-mx-10 mb-6 sm:mb-8 print:hidden" />
+      <div className="h-2.5 bg-gradient-to-r from-blue-700 via-emerald-500 to-emerald-600 -mt-4 sm:-mt-7 -mx-4 sm:-mx-7 mb-4 sm:mb-6 print:hidden" />
 
       {/* Header: Brand Logo & Registered Helpline Desk */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b-2 border-blue-700/30 gap-6">
@@ -546,10 +546,26 @@ export default function OfficialUrgentTaxisDocument(props: OfficialDocumentProps
         </div>
       )}
 
+      {/* Why Choose Urgent Taxis — Direct Fleet Operator Trust Box */}
+      <div className="mt-4 rounded-xl border border-blue-200/90 bg-gradient-to-r from-blue-50/80 via-white to-emerald-50/80 p-3.5 text-xs print:break-inside-avoid">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <h3 className="font-black text-slate-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Why Choose Urgent Taxis? — Direct Fleet Operator Behind Leading Travel Platforms
+          </h3>
+          <span className="text-[9.5px] font-black uppercase text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            No Middleman · Direct Dispatch
+          </span>
+        </div>
+        <p className="text-[11px] text-slate-700 leading-relaxed">
+          Even when you book a cab on leading travel platforms like <strong>MakeMyTrip, Goibibo, EaseMyTrip, Savaari, Gozo, Ola, Uber</strong> and others, the vehicles and verified chauffeurs are often arranged and operated by our own commercial fleet network. By booking <strong>directly with Urgent Taxis</strong>, you get the exact same Govt. verified yellow-plate cabs and trusted drivers — <strong>with zero platform commission, transparent billing, priority dispatch, and 24×7 direct owner-desk support.</strong>
+        </p>
+      </div>
+
       <div className="pt-4 text-center text-[11px] text-slate-500 print:break-inside-avoid">
         Thank you for choosing <strong className="text-blue-700">Urgent Taxis</strong>! Computer-generated official document.
       </div>
-      <style>{`@media print { @page { size: A4; margin: 0; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff !important; padding: 12mm !important; } body * { visibility: hidden !important; } #official-ut-document, #official-ut-document * { visibility: visible !important; } #official-ut-document { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; max-width: 100% !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 12mm !important; } }`}</style>
+      <style>{`@media print { @page { size: A4 portrait; margin: 4mm 3mm; } body, html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff !important; margin: 0 !important; padding: 0 !important; } body * { visibility: hidden !important; } #official-ut-document, #official-ut-document * { visibility: visible !important; } #official-ut-document { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; max-width: 100% !important; border: none !important; box-shadow: none !important; margin: 0 !important; padding: 3mm 4mm !important; } }`}</style>
     </div>
   );
 }

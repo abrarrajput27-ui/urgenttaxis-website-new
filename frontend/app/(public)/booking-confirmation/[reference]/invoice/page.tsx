@@ -435,7 +435,7 @@ export default async function BookingInvoicePage({
       <style dangerouslySetInnerHTML={{ __html: `
         @page {
           size: A4 portrait;
-          margin: 7mm 8mm 8mm 8mm;
+          margin: 3.5mm 3mm 4mm 3mm;
         }
         @media print {
           *, *::before, *::after {
@@ -465,7 +465,7 @@ export default async function BookingInvoicePage({
             overflow: hidden !important;
           }
           .invoice-sheet > div:last-child {
-            padding: 12px 16px 14px 16px !important;
+            padding: 10px 10px 12px 10px !important;
           }
           .invoice-sheet .pb-6 { padding-bottom: 10px !important; }
           .invoice-sheet .py-6 { padding-top: 9px !important; padding-bottom: 9px !important; }
@@ -564,12 +564,12 @@ export default async function BookingInvoicePage({
       <InvoicePrintToolbar bookingReference={booking.booking_reference} documentTitle={documentTitle} />
 
       {/* Main A4 Printable Document Container */}
-      <div className="invoice-sheet max-w-4xl mx-auto my-6 sm:my-8 print:my-0 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none overflow-hidden">
+      <div className="invoice-sheet max-w-5xl mx-auto my-4 sm:my-6 print:my-0 bg-white border border-slate-200 print:border-none shadow-md rounded-2xl print:rounded-none print:shadow-none overflow-hidden">
         
         {/* Top Colorful Header Gradient Stripe — Full Edge-to-Edge Width */}
         <div className="h-2.5 w-full bg-gradient-to-r from-brand-blue via-emerald-500 to-brand-green" />
 
-        <div className="p-6 sm:p-10 print:p-6">
+        <div className="p-4 sm:p-7 print:p-3">
 
         {/* Header: Strictly 4-Side Aligned Brand Block & Registered Helpline Desk */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch pb-5 border-b-2 border-brand-blue/30">
@@ -792,19 +792,19 @@ export default async function BookingInvoicePage({
           </div>
         </div>
 
-        {/* Multi-Platform Assured Fleet Partners Strip — Clean 2 Balanced Rows */}
+        {/* Why Choose Urgent Taxis — Direct Fleet Operator Behind Leading Travel Platforms */}
         <div className="py-4 border-b border-slate-200">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
-            <div>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-2.5">
+            <div className="space-y-1">
               <span className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Assured Multi-Platform Network Fleet Partner
+                Why Choose Urgent Taxis? — Direct Fleet Partner Behind Leading Platforms
               </span>
-              <p className="text-[11px] text-slate-500 font-medium">
-                Verified commercial fleet fulfilling direct transfers across premier travel platforms
+              <p className="text-[11px] text-slate-700 font-medium leading-relaxed">
+                Even when you book a cab through leading travel platforms below, the <strong>vehicles and verified chauffeurs are often arranged and fulfilled directly by our fleet network</strong>. Book directly with <strong>Urgent Taxis</strong> for the exact same trusted cabs and drivers — <strong>with no middleman markup, transparent pricing, priority dispatch, and 24×7 direct helpline support.</strong>
               </p>
             </div>
-            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit">
+            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full w-fit shrink-0">
               100% Direct Operator Guarantee
             </span>
           </div>
