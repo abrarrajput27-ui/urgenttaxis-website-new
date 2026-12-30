@@ -2074,6 +2074,7 @@ export default function BookingDetailClient({
             <span className="px-2.5 py-1 rounded-full bg-white/80 font-mono text-[10px] font-bold">Logs: {waLogs.length}</span>
           </div>
 
+          {/agam|partner|savaari|cabbazar/i.test(String(form.booking_source || '')) && (
           <div className="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="text-slate-600">
               <strong className="text-slate-900 block">Partner WhatsApp Summary</strong>
@@ -2094,6 +2095,7 @@ export default function BookingDetailClient({
               );
             })()}
           </div>
+          )}
 
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
             <div className="px-4 py-3 border-b border-slate-200 font-extrabold text-sm text-slate-900">WhatsApp Send Log (Honest Status)</div>
