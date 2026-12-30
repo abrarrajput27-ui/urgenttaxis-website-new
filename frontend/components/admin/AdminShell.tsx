@@ -411,7 +411,7 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
   const isWhatsappRoute = pathname?.startsWith('/admin/whatsapp') ?? false;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] text-slate-900 flex flex-col font-sans overflow-x-clip">
+    <div className="min-h-screen bg-[#F4F7FB] text-slate-900 flex flex-col lg:flex-row font-sans overflow-x-clip">
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
