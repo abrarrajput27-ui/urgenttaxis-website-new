@@ -84,11 +84,14 @@ export default function ModernDatePicker({
   const selectedObj = useMemo(() => parseYMD(cleanVal), [cleanVal]);
   const [viewYear, setViewYear] = useState(selectedObj.getFullYear());
   const [viewMonth, setViewMonth] = useState(selectedObj.getMonth());
+  const [calMode, setCalMode] = useState<'days' | 'months' | 'years'>('days');
+  const [yearPageStart, setYearPageStart] = useState(Math.floor(selectedObj.getFullYear() / 12) * 12);
 
   useEffect(() => {
     const d = parseYMD(cleanVal);
     setViewYear(d.getFullYear());
     setViewMonth(d.getMonth());
+    setYearPageStart(Math.floor(d.getFullYear() / 12) * 12);
   }, [cleanVal]);
 
   useEffect(() => {
@@ -203,48 +206,90 @@ export default function ModernDatePicker({
           <div className="flex items-center justify-between gap-1">
             <button
               type="button"
-              onClick={prevMonth}
+              onClick={() => (calMode === 'years' ? setYearPageStart((s) => s - 12) : prevMonth())}
               className="p-1 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0"
-              aria-label="Previous month"
+              aria-label="Previous"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-1 min-w-0">
-              <select
-                value={viewMonth}
-                onChange={(e) => setViewMonth(Number(e.target.value))}
-                aria-label="Select month"
-                className="text-[11px] font-black text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-1.5 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              <button
+                type="button"
+                onClick={() => setCalMode((m) => (m === 'months' ? 'days' : 'months'))}
+                className={`text-[11px] font-black rounded-lg px-2 py-1 border cursor-pointer transition ${
+                  calMode === 'months'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-50 hover:bg-blue-50 text-slate-900 border-slate-200'
+                }`}
               >
-                {MONTH_NAMES.map((mName, idx) => (
-                  <option key={mName} value={idx}>
-                    {mName.slice(0, 3)}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={viewYear}
-                onChange={(e) => setViewYear(Number(e.target.value))}
-                aria-label="Select year"
-                className="text-[11px] font-black text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-1.5 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 tabular-nums"
+                {MONTH_NAMES[viewMonth].slice(0, 3)} ▾
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setYearPageStart(Math.floor(viewYear / 12) * 12);
+                  setCalMode((m) => (m === 'years' ? 'days' : 'years'));
+                }}
+                className={`text-[11px] font-black rounded-lg px-2 py-1 border cursor-pointer transition tabular-nums ${
+                  calMode === 'years'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-50 hover:bg-blue-50 text-slate-900 border-slate-200'
+                }`}
               >
-                {YEAR_OPTIONS.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
+                {viewYear} ▾
+              </button>
             </div>
             <button
               type="button"
-              onClick={nextMonth}
+              onClick={() => (calMode === 'years' ? setYearPageStart((s) => s + 12) : nextMonth())}
               className="p-1 rounded-lg hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0"
-              aria-label="Next month"
+              aria-label="Next"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
+          {calMode === 'months' ? (
+            <div className="grid grid-cols-3 gap-1.5 py-1">
+              {MONTH_NAMES.map((mName, idx) => (
+                <button
+                  key={mName}
+                  type="button"
+                  onClick={() => {
+                    setViewMonth(idx);
+                    setCalMode('days');
+                  }}
+                  className={`py-2 rounded-xl text-xs font-extrabold cursor-pointer transition ${
+                    idx === viewMonth
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-50 text-slate-800 hover:bg-blue-50 border border-slate-200/70'
+                  }`}
+                >
+                  {mName.slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          ) : calMode === 'years' ? (
+            <div className="grid grid-cols-3 gap-1.5 py-1">
+              {Array.from({ length: 12 }, (_, i) => yearPageStart + i).map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => {
+                    setViewYear(yr);
+                    setCalMode('months');
+                  }}
+                  className={`py-2 rounded-xl text-xs font-extrabold tabular-nums cursor-pointer transition ${
+                    yr === viewYear
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-50 text-slate-800 hover:bg-blue-50 border border-slate-200/70'
+                  }`}
+                >
+                  {yr}
+                </button>
+              ))}
+            </div>
+          ) : (
           <div className="grid grid-cols-7 gap-1 text-center">
             {DAY_LABELS.map((dl) => (
               <div key={dl} className="text-[10px] font-bold text-slate-400 py-0.5">
@@ -276,6 +321,7 @@ export default function ModernDatePicker({
               );
             })}
           </div>
+          )}
 
           <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
             <button

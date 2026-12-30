@@ -911,11 +911,42 @@ export default function FleetClient({ initialFleet, variants, vendors, drivers }
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">Insurance Provider</label>
                       <input
+                        list="ut-india-insurers"
                         value={insuranceProvider}
                         onChange={(e) => setInsuranceProvider(e.target.value)}
-                        placeholder="e.g. ICICI Lombard"
+                        placeholder="Search / Select Insurer..."
                         className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"
                       />
+                      <datalist id="ut-india-insurers">
+                        {[
+                          'ACKO General Insurance',
+                          'Bajaj Allianz General Insurance',
+                          'Cholamandalam MS General Insurance',
+                          'Future Generali India Insurance',
+                          'Go Digit General Insurance',
+                          'HDFC ERGO General Insurance',
+                          'ICICI Lombard General Insurance',
+                          'IFFCO Tokio General Insurance',
+                          'Kotak Mahindra / Zurich Kotak General Insurance',
+                          'Liberty General Insurance',
+                          'Magma HDI General Insurance',
+                          'National Insurance Company',
+                          'New India Assurance',
+                          'Oriental Insurance Company',
+                          'Raheja QBE General Insurance',
+                          'Reliance General Insurance',
+                          'Royal Sundaram General Insurance',
+                          'SBI General Insurance',
+                          'Shriram General Insurance',
+                          'Tata AIG General Insurance',
+                          'United India Insurance',
+                          'Universal Sompo General Insurance',
+                          'Zuno (Edelweiss) General Insurance',
+                          'Other',
+                        ].map((ins) => (
+                          <option key={ins} value={ins} />
+                        ))}
+                      </datalist>
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">Policy Number</label>

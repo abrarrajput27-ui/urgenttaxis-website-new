@@ -24,7 +24,33 @@ export default function InvoicePrintToolbar({ bookingReference, documentTitle }:
     }
   };
 
-  const shareText = `🚖 *URGENT TAXIS — OFFICIAL INVOICE*\n📄 Reference: *${bookingReference}*\n🔗 Download / View PDF:\nhttps://urgenttaxis.com/booking-confirmation/${bookingReference}/invoice\n\n📞 24×7 Helpline: +91 7310651940`;
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('print') === '1' || sp.get('pdf') === '1') {
+      const t = setTimeout(() => handlePrint(), 550);
+      return () => clearTimeout(t);
+    }
+  }, []);
+
+  const pdfUrl = `https://urgenttaxis.com/booking-confirmation/${bookingReference}/invoice?print=1`;
+  const shareText = [
+    `✅ *URGENT TAXIS — ${String(documentTitle || 'OFFICIAL INVOICE').toUpperCase()}*`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `Namaste! Thank you for choosing *Urgent Taxis* 🙏`,
+    ``,
+    `🆔 *Booking Reference:* ${bookingReference}`,
+    `📄 *Document:* ${documentTitle || 'Official Invoice'}`,
+    `📥 *Direct Invoice PDF (Open / Download):*`,
+    `${pdfUrl}`,
+    ``,
+    `📞 *24×7 Helpline:* +91 7310651940`,
+    `🌐 *Website:* https://www.urgenttaxis.com`,
+    ``,
+    `Warm regards,`,
+    `*Team Urgent Taxis*`,
+    `_Fast To Your Destination – Your Quick Ride Solution!_`,
+  ].join('\n');
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
   return (

@@ -603,7 +603,7 @@ export default async function BookingInvoicePage({
             <div className="text-[11px] text-slate-600 font-medium leading-relaxed border-t border-slate-200/80 pt-2">
               <strong className="text-slate-900 block font-bold">Urgent Taxis — Commercial Transport Desk</strong>
               Railway Station Road, Masuri, NH-9 Corridor, Ghaziabad, UP 201015
-              <span className="block text-slate-900 font-black mt-0.5">
+              <span className="block text-slate-900 font-black mt-1 text-sm sm:text-[15px] tracking-wide">
                 GSTIN: <strong className="font-mono font-black text-brand-blue">{breakdown.companyGstin || '09BQZPA5843D1ZJ'}</strong>
               </span>
             </div>
@@ -754,8 +754,8 @@ export default async function BookingInvoicePage({
           )}
         </div>
 
-        {/* Selected Vehicle Showcase — Soft Showroom Gradient & Car Facing Inward on Right */}
-        <div className="my-5 p-4 rounded-2xl bg-gradient-to-r from-[#eef4ff] via-[#f8fafc] to-[#ecfdf5] text-slate-900 flex flex-col sm:flex-row-reverse items-center gap-4 shadow-2xs border border-blue-200/80">
+        {/* Selected Vehicle Showcase — Single Clean Section (No Nested Border) */}
+        <div className="py-4 border-b border-slate-200 text-slate-900 flex flex-col sm:flex-row-reverse items-center gap-4">
           <div className="w-56 h-32 sm:w-64 sm:h-36 shrink-0 flex items-center justify-center">
             <Image
               src={vehicleProfile.image}
