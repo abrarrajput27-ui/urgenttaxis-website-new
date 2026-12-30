@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PLATFORMS } from '@/lib/crm/calculations';
 import { resolvePlatformDriverApp } from '@/lib/crm/platform-apps';
+import { buildPartnerFullWaUrl } from '@/lib/bookings/partner-wa';
 import ModernDateTimePicker from '@/components/admin/ModernDateTimePicker';
 import DocumentUploadBox from '@/components/admin/DocumentUploadBox';
 import ModernDatePicker from '@/components/admin/ModernDatePicker';
@@ -3481,42 +3482,25 @@ export default function PartnerBookingsPanel({ drivers, customers = [], fleet, a
               {' = '}<strong>Net P&amp;L {fmt(previewProfit)}</strong> ÷ 2 = <strong className="text-indigo-700">{fmt(previewShare)} each</strong>
             </div>
             {form.partner_phone && (() => {
-              const partnerAdvPaid =
-                String(form.advance_payer_name || '').toLowerCase().includes('agam') ||
-                String(form.advance_payer_name || '').toLowerCase().includes('partner')
-                  ? Math.max(0, Number(form.advance_amount || 0))
-                  : 0;
-              const totalPartnerPayable = Math.round((previewShare + partnerAdvPaid) * 100) / 100;
+              const fullPartnerWaUrl = buildPartnerFullWaUrl(
+                {
+                  ...form,
+                  _source: 'partner_crm',
+                  ref: form.platform_ref || editingEntry?.ref || 'Trip',
+                  booking_reference: form.platform_ref || editingEntry?.ref || 'Trip',
+                },
+                form.partner_phone
+              );
+              if (!fullPartnerWaUrl) return null;
               return (
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <a
-                    href={`https://api.whatsapp.com/send?phone=${normWaPhone(form.partner_phone)}&text=${encodeURIComponent(
-                      [
-                        `Namaste *${form.partner_name || 'Partner'}* ji,`,
-                        ``,
-                        `💼 *URGENT TAXIS — PARTNER 50% SETTLEMENT*`,
-                        `━━━━━━━━━━━━━━━━━━`,
-                        `🔖 *Ref:* ${form.platform_ref || editingEntry?.ref || 'Trip'}`,
-                        `🛣️ *Route:* ${form.pickup || '—'} → ${form.drop || '—'}`,
-                        `• Vendor Amount: ₹${Number(form.company_amount || 0).toLocaleString('en-IN')}`,
-                        `• Driver Cost: ₹${Number(form.cost_amount || 0).toLocaleString('en-IN')}`,
-                        `• Net P&L: ₹${previewProfit.toLocaleString('en-IN')}`,
-                        `• Your 50% Share: *₹${previewShare.toLocaleString('en-IN')}*`,
-                        partnerAdvPaid > 0 ? `• Advance Paid by You: *₹${partnerAdvPaid.toLocaleString('en-IN')}*` : '',
-                        `━━━━━━━━━━━━━━━━━━`,
-                        `💰 *Total ${totalPartnerPayable >= 0 ? 'Payable to Partner' : 'Receivable from Partner'}:* *₹${Math.abs(totalPartnerPayable).toLocaleString('en-IN')}*`,
-                        `• Status: *${form.partner_share_status === 'done' ? 'PAID / SETTLED ✅' : 'PENDING ⏳'}*`,
-                        form.partner_transfer_utr ? `• UTR: ${form.partner_transfer_utr}` : '',
-                        form.partner_payment_proof_url ? `• Proof: ${form.partner_payment_proof_url}` : '',
-                        ``,
-                        `*Urgent Taxis Accounts*`,
-                      ].filter(Boolean).join('\n')
-                    )}`}
+                    href={fullPartnerWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10px] font-extrabold"
                   >
-                    📲 WA Partner (50% + Advance Settlement)
+                    📲 WA Partner (Full Details: Adv · Refund · Driver · 50% P&amp;L)
                   </a>
                 </div>
               );

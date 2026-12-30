@@ -11,6 +11,7 @@ import { resolveVehicleCategoryImage, inferVehicleCategory } from '@/lib/data/ve
 import { BookingDetailsDrawer, BookingReportsPanel, VehicleDispatchPanel, BookingWaLink } from './BookingsUpgradePanels';
 import PartnerBookingsPanel from './PartnerBookingsPanel';
 import BackgroundAlarmButton from '@/components/admin/BackgroundAlarmButton';
+import { buildPartnerFullWaUrl } from '@/lib/bookings/partner-wa';
 
 const ConversionDialog = dynamic(() => import('@/components/admin/ConversionDialog'), {
   ssr: false,
@@ -2073,11 +2074,11 @@ export default function BookingsClient({
                   </div>
                 </div>
 
-                {/* Amounts Section: Company/Our Amt, Cash Collect, Driver Amt */}
+                {/* Amounts Section: Company/Our Amt, Cash Collect, Driver Amt (Unified Across ALL Bookings) */}
                 <div className="grid grid-cols-3 gap-1.5 text-center">
                   <div className="rounded-lg bg-blue-50/70 border border-blue-200/70 py-1.5 px-1">
                     <span className="block text-[8.5px] font-extrabold uppercase text-blue-700">
-                      {b._source === 'partner_crm' ? 'Our Amt' : 'Fare'}
+                      {b._source === 'partner_crm' ? 'Our Amt' : 'Our Amt / Fare'}
                     </span>
                     <span className="block font-mono text-xs font-black text-slate-900">₹{fareAmt.toLocaleString('en-IN')}</span>
                   </div>
@@ -2093,10 +2094,9 @@ export default function BookingsClient({
                   </div>
                 </div>
 
-                {/* Separate Settlement Status Section (Driver, Partner, Link Payout, Advance/Partially Paid, Penalty) — Visible for ALL Bookings */}
-                {(b._source === 'partner_crm' || pPen > 0 || costAmt > 0 || cashAmt > 0 || drvSettleSt) && (
-                  <div className="grid grid-cols-2 gap-1.5 bg-white border border-slate-200 rounded-xl p-2 text-[10px]">
-                    <div className={`flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 ${b._source !== 'partner_crm' ? 'col-span-2' : ''}`}>
+                {/* Unified Settlement Status Section — Exact Same Partner Overview on ALL Bookings (Partner, CRM, Website, Quotation) */}
+                <div className="grid grid-cols-2 gap-1.5 bg-white border border-slate-200 rounded-xl p-2 text-[10px]">
+                    <div className="flex flex-col gap-0.5 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="font-extrabold text-slate-700">
                           {costAmt <= 0 && cashAmt <= 0
@@ -2183,30 +2183,67 @@ export default function BookingsClient({
                         return null;
                       })()}
                     </div>
-                    {b._source === 'partner_crm' && (
                     <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-slate-50">
-                      <span className="font-bold text-slate-600">Partner: <strong className="font-mono text-slate-900">{isCompleted && costAmt > 0 ? `₹${partShare.toLocaleString('en-IN')}` : '—'}</strong></span>
+                      <span className="font-bold text-slate-600">
+                        {b._source === 'partner_crm' || isAgamOwnCard ? 'Partner:' : 'Source:'}{' '}
+                        <strong className="font-mono text-slate-900">
+                          {b._source === 'partner_crm'
+                            ? isCompleted && costAmt > 0
+                              ? `₹${partShare.toLocaleString('en-IN')}`
+                              : '—'
+                            : isAgamOwnCard
+                              ? 'Agam'
+                              : String(b.booking_source || 'Direct').replace(/_/g, ' ')}
+                        </strong>
+                      </span>
                       <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
                         isCancelled
                           ? 'bg-slate-200 text-slate-600'
-                          : !isCompleted || costAmt <= 0
-                            ? 'bg-slate-200 text-slate-600'
-                            : partPaid
+                          : b._source === 'partner_crm'
+                            ? !isCompleted || costAmt <= 0
+                              ? 'bg-slate-200 text-slate-600'
+                              : partPaid
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-indigo-100 text-indigo-800'
+                            : isCompleted
                               ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-indigo-100 text-indigo-800'
+                              : 'bg-blue-100 text-blue-800'
                       }`}>
-                        {isCancelled ? 'N/A' : !isCompleted ? 'On Trip' : costAmt <= 0 ? 'Unset' : partPaid ? 'Paid' : 'Pending'}
+                        {isCancelled
+                          ? 'N/A'
+                          : !isCompleted
+                            ? 'On Trip'
+                            : b._source === 'partner_crm'
+                              ? costAmt <= 0
+                                ? 'Unset'
+                                : partPaid
+                                  ? 'Paid'
+                                  : 'Pending'
+                              : 'Done'}
                       </span>
                     </div>
-                    )}
-                    {b._source === 'partner_crm' && (
-                      <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-slate-50">
-                        <span className="font-bold text-slate-600">Link Payout</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${linkDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                          {linkDone ? 'Received' : 'Pending'}
-                        </span>
-                      </div>
-                    )}
+                    <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-slate-50">
+                      <span className="font-bold text-slate-600">
+                        {b._source === 'partner_crm' ? 'Link Payout' : 'Pay Status'}
+                      </span>
+                      <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
+                        b._source === 'partner_crm'
+                          ? linkDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          : String(b.payment_status || '').toLowerCase() === 'paid'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : ['partial', 'partially_paid'].includes(String(b.payment_status || '').toLowerCase())
+                              ? 'bg-blue-100 text-blue-800'
+                              : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {b._source === 'partner_crm'
+                          ? linkDone ? 'Received' : 'Pending'
+                          : String(b.payment_status || '').toLowerCase() === 'paid'
+                            ? 'Paid'
+                            : ['partial', 'partially_paid'].includes(String(b.payment_status || '').toLowerCase())
+                              ? 'Partial'
+                              : 'Pending'}
+                      </span>
+                    </div>
                     {b._source !== 'partner_crm' && (() => {
                       const payStM = String(b.payment_status || '').toLowerCase();
                       const advAmtM =
@@ -2243,7 +2280,6 @@ export default function BookingsClient({
                       </span>
                     </div>
                   </div>
-                )}
 
                 {/* Net Profit / Loss Summary Pill (Unified Across All Cards) */}
                 {profitVal !== null && (
@@ -2458,13 +2494,29 @@ export default function BookingsClient({
                     View Detail
                   </button>
                   {b._source === 'partner_crm' ? (
-                    <button
-                      type="button"
-                      onClick={() => openAssignForBooking(b)}
-                      className="flex-1 min-w-[96px] py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
-                    >
-                      Edit / Manage
-                    </button>
+                    <>
+                      {(() => {
+                        const partnerWaCardUrl = buildPartnerFullWaUrl(b);
+                        return partnerWaCardUrl ? (
+                          <a
+                            href={partnerWaCardUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Send WhatsApp to Partner (Advance, Driver Payment & Profit Status)"
+                            className="flex-1 min-w-[116px] py-2 px-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-extrabold text-center shadow-2xs whitespace-nowrap"
+                          >
+                            📲 WA Partner
+                          </a>
+                        ) : null;
+                      })()}
+                      <button
+                        type="button"
+                        onClick={() => openAssignForBooking(b)}
+                        className="flex-1 min-w-[96px] py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
+                      >
+                        Edit / Manage
+                      </button>
+                    </>
                   ) : (
                     <Link
                       href={`/admin/bookings/${b.id}`}

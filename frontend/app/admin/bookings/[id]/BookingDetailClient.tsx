@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BookingWaLink } from '../BookingsUpgradePanels';
+import { buildPartnerFullWaUrl } from '@/lib/bookings/partner-wa';
 import SplitDateTimeInput from '@/components/admin/SplitDateTimeInput';
 import DocumentUploadBox from '@/components/admin/DocumentUploadBox';
 import ModernDateTimePicker from '@/components/admin/ModernDateTimePicker';
@@ -305,6 +306,7 @@ export default function BookingDetailClient({
 
   const liveBookingForWa = {
     ...booking,
+    status: form.status || booking.status,
     booking_source: form.booking_source || booking.booking_source,
     trip_type: form.trip_type || booking.trip_type,
     pickup_address: form.pickup_address || booking.pickup_address,
@@ -315,6 +317,17 @@ export default function BookingDetailClient({
       breakdown_json: {
         ...bd,
         customer_whatsapp: form.customer_whatsapp || bd.customer_whatsapp || '',
+        vendor_amount: Number(form.vendor_amount || bd.vendor_amount || 0),
+        driver_cash_collected: Number(form.driver_cash_collected ?? bd.driver_cash_collected ?? 0),
+        driver_settlement_status: form.driver_settlement_status || bd.driver_settlement_status || '',
+        driver_settlement_account: form.driver_settlement_account || bd.driver_settlement_account || '',
+        driver_settlement_amount: Number(form.driver_settlement_amount ?? bd.driver_settlement_amount ?? 0),
+        driver_settlement_mode: form.driver_settlement_mode || bd.driver_settlement_mode || '',
+        driver_settlement_utr: form.driver_settlement_ref || bd.driver_settlement_ref || bd.driver_settlement_utr || '',
+        driver_settlement_date: form.driver_settlement_date || bd.driver_settlement_date || '',
+        partner_to_admin_status: form.partner_to_admin_status || bd.partner_to_admin_status || '',
+        partner_to_admin_to: form.partner_to_admin_to || bd.partner_to_admin_to || '',
+        partner_to_admin_utr: form.partner_to_admin_ref || bd.partner_to_admin_ref || bd.partner_to_admin_utr || '',
         large_bags: Number(form.large_bags || 0),
         small_bags: Number(form.small_bags || 0),
         luggage_carrier: form.luggage_carrier === 'yes',
@@ -323,6 +336,9 @@ export default function BookingDetailClient({
         partner_only_profit: /agam/i.test(String(form.booking_source || '')) && !String(form.booking_source || '').includes('50/50'),
       },
     }],
+    driver_transfers: Array.isArray((form as any).driver_settlement_entries) && (form as any).driver_settlement_entries.length > 0
+      ? (form as any).driver_settlement_entries
+      : bd.driver_settlement_entries || [],
     fleet_assignments: form.driver_id || form.fleet_id
       ? [{
           drivers: drivers.find((d) => d.id === form.driver_id) || assign?.drivers,
@@ -2223,6 +2239,26 @@ export default function BookingDetailClient({
                 </div>
               );
             })}
+            {(() => {
+              const pUrl = buildPartnerFullWaUrl(liveBookingForWa);
+              if (!pUrl) return null;
+              return (
+                <div className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 flex flex-col justify-between gap-3">
+                  <div>
+                    <h4 className="font-extrabold text-indigo-950 text-sm">Send Complete Details to Partner</h4>
+                    <p className="text-indigo-800/80 mt-1">Advance payer, refund status (if cancelled), driver transfers, balance &amp; full P&amp;L calculation.</p>
+                  </div>
+                  <a
+                    href={pUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-center py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold"
+                  >
+                    Open WhatsApp (Partner)
+                  </a>
+                </div>
+              );
+            })()}
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">

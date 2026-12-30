@@ -6,6 +6,7 @@ import DocumentUploadBox from '@/components/admin/DocumentUploadBox';
 import ModernDatePicker from '@/components/admin/ModernDatePicker';
 import TripOutcomeStatusBar, { normalizeServedStatus, servedStatusToDbStatus } from '@/components/admin/TripOutcomeStatusBar';
 import { resolvePlatformDriverApp } from '@/lib/crm/platform-apps';
+import { buildPartnerFullWaMessage, buildPartnerFullWaUrl } from '@/lib/bookings/partner-wa';
 import {
   DEFAULT_ADMIN_TEAM_ACCOUNTS,
   findAdminTeamAccount,
@@ -57,6 +58,12 @@ export function resolveBookingVehicleLabel(b: any): string {
 }
 
 export function buildBookingWaMessage(kind: BookingWaKind, b: any) {
+  // For partner CRM bookings (like 14089824 where partner receives confirmation/payment/completed),
+  // ALWAYS send the complete, crystal-clear partner summary with advance payer, refund status,
+  // multi-part driver transfers, full P&L formula & Partner/Admin payable breakdown.
+  if (b?._source === 'partner_crm' && (kind === 'confirmation' || kind === 'payment' || kind === 'completed')) {
+    return buildPartnerFullWaMessage(b, { forcePartner5050: true });
+  }
   const cust = Array.isArray(b.customers) ? b.customers[0] : b.customers;
   const snap = Array.isArray(b.fare_snapshots) ? b.fare_snapshots[0] : b.fare_snapshots;
   const assign = Array.isArray(b.fleet_assignments) ? b.fleet_assignments[0] : b.fleet_assignments;
@@ -530,6 +537,7 @@ export function BookingDetailsDrawer({
   const drvUrl = BookingWaLink('driver', liveBookingMerged);
   const completedUrl = BookingWaLink('completed', liveBookingMerged);
   const reviewUrl = BookingWaLink('review', liveBookingMerged);
+  const partnerFullUrl = buildPartnerFullWaUrl(liveBookingMerged);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -1328,6 +1336,16 @@ export function BookingDetailsDrawer({
                 </a>
               ) : (
                 <span className="text-center py-2 px-2 rounded-xl bg-slate-100 text-slate-400 font-bold text-[11px]">6. No Customer WA</span>
+              )}
+              {partnerFullUrl && (
+                <a
+                  href={partnerFullUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sm:col-span-2 text-center py-2.5 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-2xs"
+                >
+                  📲 7. Send Complete Details to Partner (Adv · Refund · Driver · P&amp;L)
+                </a>
               )}
             </div>
           </div>
