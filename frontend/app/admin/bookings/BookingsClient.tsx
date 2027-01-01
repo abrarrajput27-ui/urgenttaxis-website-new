@@ -1449,6 +1449,7 @@ export default function BookingsClient({
                 ref: string;
                 diyaDr: number;
                 liyaCr: number;
+                runningBal?: number;
                 infoAmount?: number;
                 proofUrl?: string;
                 href: string;
@@ -1571,7 +1572,24 @@ export default function BookingsClient({
                   });
                 }
 
-                rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                // Compute exact date-wise running balance (oldest -> newest), then show latest on top.
+                // Sign convention (consistent across Bookings + KhataBook + Expenses):
+                //   + (positive / Dr / Lena): Party holds company money -> "Unpar Nikla (Lena Hai)"
+                //   - (negative / Cr / Dena): Party paid for company   -> "Unka Humpar (Dena Hai)"
+                rows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+                let run = 0;
+                for (const rw of rows) {
+                  if (rw.source === 'refund') {
+                    rw.runningBal = Math.round(run);
+                    continue;
+                  }
+                  const delta = rw.source === 'booking'
+                    ? (rw.liyaCr - rw.diyaDr)   // Link payout received = +, Driver/Adv paid = -
+                    : (rw.diyaDr - rw.liyaCr);  // Khata Dr/Udhar = +, Khata Cr/EXP = -
+                  run += delta;
+                  rw.runningBal = Math.round(run);
+                }
+                rows.reverse();
                 const bookingsNet = Math.round(receivedIn - paidOut);
                 const combinedNet = Math.round(bookingsNet + khataExtraSigned);
                 return { name, token, paidOut: Math.round(paidOut), receivedIn: Math.round(receivedIn), bookingsNet, khata, khataExtraSigned: Math.round(khataExtraSigned), combinedNet, rows };
@@ -1600,7 +1618,7 @@ export default function BookingsClient({
                           <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black font-mono ${
                             s.combinedNet > 0 ? 'bg-emerald-100 text-emerald-800' : s.combinedNet < 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'
                           }`}>
-                            {s.combinedNet > 0 ? `Lena ₹${s.combinedNet.toLocaleString('en-IN')}` : s.combinedNet < 0 ? `Dena ₹${Math.abs(s.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
+                            {s.combinedNet > 0 ? `Unpar Lena ₹${s.combinedNet.toLocaleString('en-IN')}` : s.combinedNet < 0 ? `Unka Dena ₹${Math.abs(s.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-600 font-semibold font-mono">
@@ -1631,13 +1649,13 @@ export default function BookingsClient({
                             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
                               <div className="text-[9.5px] font-bold uppercase text-slate-500">Bookings Net</div>
                               <div className={`text-sm font-black font-mono mt-0.5 ${activeModalData.bookingsNet >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                {activeModalData.bookingsNet >= 0 ? `Lena ₹${activeModalData.bookingsNet.toLocaleString('en-IN')}` : `Dena ₹${Math.abs(activeModalData.bookingsNet).toLocaleString('en-IN')}`}
+                                {activeModalData.bookingsNet >= 0 ? `Unpar Lena ₹${activeModalData.bookingsNet.toLocaleString('en-IN')}` : `Unka Dena ₹${Math.abs(activeModalData.bookingsNet).toLocaleString('en-IN')}`}
                               </div>
                             </div>
                             <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
                               <div className="text-[9.5px] font-bold uppercase text-indigo-700">Khata &amp; Exp Net</div>
                               <div className={`text-sm font-black font-mono mt-0.5 ${activeModalData.khataExtraSigned >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                {activeModalData.khataExtraSigned >= 0 ? `Dr ₹${activeModalData.khataExtraSigned.toLocaleString('en-IN')}` : `Cr ₹${Math.abs(activeModalData.khataExtraSigned).toLocaleString('en-IN')}`}
+                                {activeModalData.khataExtraSigned >= 0 ? `Unpar Lena ₹${activeModalData.khataExtraSigned.toLocaleString('en-IN')}` : `Unka Dena ₹${Math.abs(activeModalData.khataExtraSigned).toLocaleString('en-IN')}`}
                               </div>
                             </div>
                             <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200">
@@ -1645,9 +1663,9 @@ export default function BookingsClient({
                               <div className="text-sm font-black font-mono text-blue-900 mt-0.5">{activeModalData.rows.length} entries</div>
                             </div>
                             <div className={`p-3 rounded-2xl border ${activeModalData.combinedNet >= 0 ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-rose-600 border-rose-700 text-white'}`}>
-                              <div className="text-[9.5px] font-bold uppercase opacity-90">Final Combined Net</div>
+                              <div className="text-[9.5px] font-bold uppercase opacity-90">{activeModalData.combinedNet >= 0 ? 'Unpar Nikla (Lena)' : 'Unka Humpar (Dena)'}</div>
                               <div className="text-sm font-black font-mono mt-0.5">
-                                {activeModalData.combinedNet > 0 ? `Lena ₹${activeModalData.combinedNet.toLocaleString('en-IN')}` : activeModalData.combinedNet < 0 ? `Dena ₹${Math.abs(activeModalData.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
+                                {activeModalData.combinedNet > 0 ? `₹${activeModalData.combinedNet.toLocaleString('en-IN')}` : activeModalData.combinedNet < 0 ? `₹${Math.abs(activeModalData.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
                               </div>
                             </div>
                           </div>
@@ -1700,13 +1718,25 @@ export default function BookingsClient({
                                     <div className="font-mono font-black text-sm">
                                       {rw.source === 'refund' && rw.infoAmount ? (
                                         <span className="text-amber-700">₹{rw.infoAmount.toLocaleString('en-IN')} <span className="text-[9px] font-sans">(Info)</span></span>
+                                      ) : rw.source === 'booking' ? (
+                                        <>
+                                          {rw.liyaCr > 0 && <span className="text-emerald-700">Unpar +₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
+                                          {rw.diyaDr > 0 && <span className="text-rose-700">Unka −₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                        </>
                                       ) : (
                                         <>
-                                          {rw.liyaCr > 0 && <span className="text-emerald-700">+₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
-                                          {rw.diyaDr > 0 && <span className="text-rose-700">-₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                          {rw.diyaDr > 0 && <span className="text-emerald-700">Unpar +₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                          {rw.liyaCr > 0 && <span className="text-rose-700">Unka −₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
                                         </>
                                       )}
                                     </div>
+                                    {typeof rw.runningBal === 'number' && (
+                                      <div className={`text-[9.5px] font-mono font-extrabold px-2 py-0.5 rounded-md border ${
+                                        rw.runningBal > 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : rw.runningBal < 0 ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-600'
+                                      }`}>
+                                        Bal: {rw.runningBal > 0 ? `Lena ₹${rw.runningBal.toLocaleString('en-IN')}` : rw.runningBal < 0 ? `Dena ₹${Math.abs(rw.runningBal).toLocaleString('en-IN')}` : '₹0'}
+                                      </div>
+                                    )}
                                     <div className="flex items-center gap-1.5">
                                       {rw.proofUrl && (
                                         <a href={rw.proofUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9.5px] font-extrabold text-emerald-700">Proof ↗</a>
