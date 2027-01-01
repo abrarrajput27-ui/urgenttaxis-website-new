@@ -134,8 +134,10 @@ export default function BookingsClient({
     return () => window.clearInterval(id);
   }, []);
 
-  // Live merged KhataBook balances for team strip (Zubair, Imran, Mantsha, Agam Chaudhary)
-  const [khataByToken, setKhataByToken] = useState<Record<string, { debit: number; credit: number; signed: number; txCount: number }>>({});
+  // Live merged KhataBook balances & entries for team strip (Zubair, Imran, Mantsha, Agam Chaudhary)
+  const [khataByToken, setKhataByToken] = useState<Record<string, { debit: number; credit: number; signed: number; txCount: number; entries: any[] }>>({});
+  const [historyMember, setHistoryMember] = useState<{ name: string; token: string } | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'booking' | 'khata'>('all');
   useEffect(() => {
     let active = true;
     (async () => {
@@ -148,13 +150,14 @@ export default function BookingsClient({
         const partiesList = Array.isArray(pRes?.parties) ? pRes.parties : [];
         const entriesList = Array.isArray(lRes?.entries) ? lRes.entries : [];
         const tokens = ['zubair', 'imran', 'mantsha', 'agam'];
-        const out: Record<string, { debit: number; credit: number; signed: number; txCount: number }> = {};
+        const out: Record<string, { debit: number; credit: number; signed: number; txCount: number; entries: any[] }> = {};
         for (const tok of tokens) {
           const matchedParties = partiesList.filter((p: any) => String(p?.party_name || '').toLowerCase().includes(tok));
           let debit = 0;
           let credit = 0;
           let signed = 0;
           let txCount = 0;
+          const mergedEntries: any[] = [];
           for (const p of matchedParties) {
             const pEntries = entriesList.filter((e: any) => e.party_id === p.id && !e.is_reversed);
             const sum = computePartyLedger(Number(p.opening_balance || 0), p.opening_balance_direction || 'receivable', pEntries);
@@ -163,12 +166,14 @@ export default function BookingsClient({
             // positive = receivable (Dr / Lena), negative = payable (Cr / Dena)
             signed += sum.direction === 'receivable' ? sum.absBalance : sum.direction === 'payable' ? -sum.absBalance : 0;
             txCount += pEntries.length;
+            for (const pe of pEntries) mergedEntries.push({ ...pe, _party_name: p.party_name });
           }
           out[tok] = {
             debit: Math.round(debit),
             credit: Math.round(credit),
             signed: Math.round(signed),
             txCount,
+            entries: mergedEntries,
           };
         }
         setKhataByToken(out);
@@ -1422,7 +1427,7 @@ export default function BookingsClient({
               ))}
             </div>
 
-            {/* Admin Team & Partner Merged Balance Strip (Zubair Rajput, Imran, Mantsha, Agam Chaudhary) */}
+            {/* Admin Team & Partner Merged Balance Strip (Clickable -> Unified Bookings + KhataBook History Modal) */}
             {(() => {
               const members = [
                 { name: 'Zubair Rajput', token: 'zubair' },
@@ -1430,74 +1435,259 @@ export default function BookingsClient({
                 { name: 'Mantsha', token: 'mantsha' },
                 { name: 'Agam Chaudhary', token: 'agam' },
               ];
-              const stats = members.map(({ name, token }) => {
+              type UnifiedRow = {
+                id: string;
+                source: 'booking' | 'khata';
+                date: string;
+                title: string;
+                subtitle: string;
+                mode: string;
+                ref: string;
+                diyaDr: number;
+                liyaCr: number;
+                proofUrl?: string;
+                href: string;
+                dupNote?: string;
+              };
+              const buildMemberData = (name: string, token: string) => {
                 const nl = name.toLowerCase();
                 let paidOut = 0;
                 let receivedIn = 0;
+                const bookingLinkRefs = new Set<string>();
+                const rows: UnifiedRow[] = [];
+                const matchWho = (v: unknown) => {
+                  const s = String(v || '').toLowerCase();
+                  return s.includes(nl) || s.includes(token);
+                };
                 for (const r of bookingRecords as any[]) {
                   const pm = (r._partner_meta || {}) as Record<string, any>;
                   const snapBdS = ((Array.isArray(r.fare_snapshots) ? r.fare_snapshots[0]?.breakdown_json : r.fare_snapshots?.breakdown_json) || {}) as Record<string, any>;
-                  const advBy = String(r.advance_payer_name || r.advance_paid_by || pm.advance_payer_name || pm.advance_paid_by || '').toLowerCase();
-                  if (advBy.includes(nl) || (token === 'agam' && advBy.includes('agam')) || (token === 'zubair' && advBy.includes('zubair'))) paidOut += Number(r.advance_amount ?? pm.advance_amount ?? 0);
+                  const bRef = String(r.booking_reference || pm.platform_ref || r.id || '').slice(0, 18);
+                  const bRoute = `${r.pickup_location || r.origin_city || '—'} → ${r.drop_location || r.destination_city || '—'}`;
+                  const bDate = String(r.pickup_datetime || r.created_at || '').slice(0, 10);
+                  const bHref = `/admin/bookings/${r.id}`;
+
+                  const advBy = r.advance_payer_name || r.advance_paid_by || pm.advance_payer_name || pm.advance_paid_by || '';
+                  const advAmt = Number(r.advance_amount ?? pm.advance_amount ?? 0);
+                  if (advAmt > 0 && matchWho(advBy)) {
+                    paidOut += advAmt;
+                    rows.push({ id: `adv-${r.id}`, source: 'booking', date: bDate, title: `Advance Paid (${bRef})`, subtitle: bRoute, mode: String(r.advance_mode || pm.advance_mode || '—'), ref: bRef, diyaDr: advAmt, liyaCr: 0, href: bHref });
+                  }
+
                   const transfers = Array.isArray(pm.driver_transfers) ? pm.driver_transfers : Array.isArray(r.driver_transfers) ? r.driver_transfers : [];
                   if (transfers.length > 0) {
-                    for (const tx of transfers) {
-                      const tb = String(tx?.paid_by || '').toLowerCase();
-                      if (tb.includes(nl) || tb.includes(token)) paidOut += Number(tx?.amount || 0);
-                    }
+                    transfers.forEach((tx: any, i: number) => {
+                      const tAmt = Number(tx?.amount || 0);
+                      if (tAmt > 0 && matchWho(tx?.paid_by)) {
+                        paidOut += tAmt;
+                        rows.push({ id: `dt-${r.id}-${i}`, source: 'booking', date: String(tx?.date || bDate).slice(0, 10), title: `Driver Transfer (${bRef})`, subtitle: bRoute, mode: String(tx?.mode || '—'), ref: String(tx?.ref || bRef), diyaDr: tAmt, liyaCr: 0, proofUrl: tx?.proof_url || '', href: bHref });
+                      }
+                    });
                   } else {
-                    const drvBy = String(r.driver_transfer_sender || pm.driver_transfer_sender || '').toLowerCase();
-                    if (drvBy.includes(nl) || drvBy.includes(token)) paidOut += Number(r.driver_transfer_amount ?? pm.driver_transfer_amount ?? 0);
+                    const drvAmt = Number(r.driver_transfer_amount ?? pm.driver_transfer_amount ?? 0);
+                    if (drvAmt > 0 && matchWho(r.driver_transfer_sender || pm.driver_transfer_sender)) {
+                      paidOut += drvAmt;
+                      rows.push({ id: `dt1-${r.id}`, source: 'booking', date: bDate, title: `Driver Transfer (${bRef})`, subtitle: bRoute, mode: '—', ref: bRef, diyaDr: drvAmt, liyaCr: 0, href: bHref });
+                    }
                   }
-                  const drvSettleAcc = String(snapBdS.driver_settlement_account || '').toLowerCase();
+
+                  const drvSettleAcc = snapBdS.driver_settlement_account || '';
                   const drvSettleSt = String(snapBdS.driver_settlement_status || '').toLowerCase();
-                  if ((drvSettleAcc.includes(nl) || drvSettleAcc.includes(token)) && drvSettleSt === 'received') receivedIn += Number(snapBdS.driver_settlement_amount || 0);
-                  if ((drvSettleAcc.includes(nl) || drvSettleAcc.includes(token)) && drvSettleSt === 'paid') paidOut += Number(snapBdS.driver_settlement_amount || 0);
-                  const p2aTo = String(snapBdS.partner_to_admin_to || '').toLowerCase();
-                  if ((p2aTo.includes(nl) || p2aTo.includes(token)) && snapBdS.partner_to_admin_status === 'received') receivedIn += Number(snapBdS.partner_to_admin_amount || 0);
-                  const recvAcc = String(r.company_recv_account || pm.company_recv_account || '').toLowerCase();
+                  const drvSettleAmt = Number(snapBdS.driver_settlement_amount || 0);
+                  if (drvSettleAmt > 0 && matchWho(drvSettleAcc)) {
+                    if (drvSettleSt === 'received') {
+                      receivedIn += drvSettleAmt;
+                      rows.push({ id: `dsr-${r.id}`, source: 'booking', date: String(snapBdS.driver_settlement_date || bDate).slice(0, 10), title: `Driver Settlement Recv (${bRef})`, subtitle: bRoute, mode: String(snapBdS.driver_settlement_mode || '—'), ref: String(snapBdS.driver_settlement_ref || bRef), diyaDr: 0, liyaCr: drvSettleAmt, proofUrl: snapBdS.driver_settlement_proof_url || '', href: bHref });
+                    } else if (drvSettleSt === 'paid') {
+                      paidOut += drvSettleAmt;
+                      rows.push({ id: `dsp-${r.id}`, source: 'booking', date: String(snapBdS.driver_settlement_date || bDate).slice(0, 10), title: `Driver Settlement Paid (${bRef})`, subtitle: bRoute, mode: String(snapBdS.driver_settlement_mode || '—'), ref: String(snapBdS.driver_settlement_ref || bRef), diyaDr: drvSettleAmt, liyaCr: 0, proofUrl: snapBdS.driver_settlement_proof_url || '', href: bHref });
+                    }
+                  }
+
+                  const p2aAmt = Number(snapBdS.partner_to_admin_amount || 0);
+                  if (p2aAmt > 0 && matchWho(snapBdS.partner_to_admin_to) && snapBdS.partner_to_admin_status === 'received') {
+                    receivedIn += p2aAmt;
+                    rows.push({ id: `p2a-${r.id}`, source: 'booking', date: String(snapBdS.partner_to_admin_date || bDate).slice(0, 10), title: `Partner → Admin Recv (${bRef})`, subtitle: bRoute, mode: String(snapBdS.partner_to_admin_mode || '—'), ref: String(snapBdS.partner_to_admin_ref || bRef), diyaDr: 0, liyaCr: p2aAmt, proofUrl: snapBdS.partner_to_admin_proof_url || '', href: bHref });
+                  }
+
+                  const recvAmt = Number(r.company_recv_amount ?? pm.company_recv_amount ?? 0);
                   const recvSt = String(r.company_recv_status || pm.company_recv_status || '').toLowerCase();
-                  if ((recvAcc.includes(nl) || recvAcc.includes(token)) && recvSt === 'received') {
-                    receivedIn += Number(r.company_recv_amount ?? pm.company_recv_amount ?? 0);
+                  if (recvAmt > 0 && matchWho(r.company_recv_account || pm.company_recv_account) && recvSt === 'received') {
+                    receivedIn += recvAmt;
+                    bookingLinkRefs.add(bRef.toUpperCase());
+                    rows.push({ id: `lnk-${r.id}`, source: 'booking', date: String(r.company_recv_date || pm.company_recv_date || bDate).slice(0, 10), title: `Link Payout Recv (${bRef})`, subtitle: bRoute, mode: 'bank_transfer', ref: bRef, diyaDr: 0, liyaCr: recvAmt, href: bHref });
                   }
                 }
+
+                const khata = khataByToken[token] || { debit: 0, credit: 0, signed: 0, txCount: 0, entries: [] };
+                let khataExtraSigned = 0;
+                for (const ke of khata.entries || []) {
+                  const amt = Number(ke.amount || 0);
+                  const refStr = String(ke.reference_number || '').trim();
+                  const isLinkDup = /^PB-LINK-/i.test(refStr) && bookingLinkRefs.has(refStr.replace(/^PB-LINK-/i, '').toUpperCase());
+                  const isDr = ke.direction === 'debit';
+                  if (!isLinkDup) khataExtraSigned += isDr ? amt : -amt;
+                  rows.push({
+                    id: `kh-${ke.id}`,
+                    source: 'khata',
+                    date: String(ke.entry_date || '').slice(0, 10),
+                    title: `${ke._party_name || name} — ${String(ke.entry_type || 'entry').replace(/_/g, ' ')}`,
+                    subtitle: String(ke.description || 'Khata entry'),
+                    mode: String(ke.payment_mode || 'other'),
+                    ref: refStr || String(ke.entry_number || '—'),
+                    diyaDr: isDr ? amt : 0,
+                    liyaCr: isDr ? 0 : amt,
+                    proofUrl: ke.attachment_url || '',
+                    href: '/admin/khata',
+                    dupNote: isLinkDup ? 'Already counted in Bookings' : undefined,
+                  });
+                }
+
+                rows.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
                 const bookingsNet = Math.round(receivedIn - paidOut);
-                const khata = khataByToken[token] || { debit: 0, credit: 0, signed: 0, txCount: 0 };
-                return { name, token, paidOut: Math.round(paidOut), receivedIn: Math.round(receivedIn), bookingsNet, khata };
-              });
+                const combinedNet = Math.round(bookingsNet + khataExtraSigned);
+                return { name, token, paidOut: Math.round(paidOut), receivedIn: Math.round(receivedIn), bookingsNet, khata, khataExtraSigned: Math.round(khataExtraSigned), combinedNet, rows };
+              };
+
+              const stats = members.map(({ name, token }) => buildMemberData(name, token));
               const hasActivity = stats.some((s) => s.paidOut > 0 || s.receivedIn > 0 || s.khata.txCount > 0);
               if (!hasActivity) return null;
+              const activeModalData = historyMember ? stats.find((s) => s.token === historyMember.token) || null : null;
+              const filteredModalRows = activeModalData
+                ? activeModalData.rows.filter((rw) => historyFilter === 'all' || rw.source === historyFilter)
+                : [];
+
               return (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                  {stats.map((s) => (
-                    <div key={s.name} className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 flex flex-col gap-1 text-[11px] shadow-2xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-black text-slate-900 truncate">{s.name}</div>
-                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black font-mono ${
-                          s.bookingsNet > 0 ? 'bg-emerald-100 text-emerald-800' : s.bookingsNet < 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          {s.bookingsNet > 0 ? `Lena ₹${s.bookingsNet.toLocaleString('en-IN')}` : s.bookingsNet < 0 ? `Dena ₹${Math.abs(s.bookingsNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-slate-600 font-semibold font-mono">
-                        Bookings — Diya: ₹{s.paidOut.toLocaleString('en-IN')} · Liya: ₹{s.receivedIn.toLocaleString('en-IN')}
-                      </div>
-                      <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 text-[9.5px] font-mono">
-                        <span className="text-indigo-700 font-bold truncate">
-                          Khata ({s.khata.txCount}): Dr ₹{s.khata.debit.toLocaleString('en-IN')} · Cr ₹{s.khata.credit.toLocaleString('en-IN')}
-                        </span>
-                        <Link
-                          href="/admin/khata"
-                          className={`shrink-0 font-extrabold hover:underline ${
-                            s.khata.signed > 0 ? 'text-emerald-700' : s.khata.signed < 0 ? 'text-rose-700' : 'text-slate-500'
-                          }`}
-                        >
-                          {s.khata.signed > 0 ? `Dr ₹${s.khata.signed.toLocaleString('en-IN')}` : s.khata.signed < 0 ? `Cr ₹${Math.abs(s.khata.signed).toLocaleString('en-IN')}` : '₹0'} ↗
-                        </Link>
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {stats.map((s) => (
+                      <button
+                        key={s.name}
+                        type="button"
+                        onClick={() => { setHistoryFilter('all'); setHistoryMember({ name: s.name, token: s.token }); }}
+                        className="text-left bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md rounded-xl px-3 py-2.5 flex flex-col gap-1 text-[11px] shadow-2xs transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <div className="font-black text-slate-900 truncate">{s.name}</div>
+                          <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black font-mono ${
+                            s.combinedNet > 0 ? 'bg-emerald-100 text-emerald-800' : s.combinedNet < 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'
+                          }`}>
+                            {s.combinedNet > 0 ? `Lena ₹${s.combinedNet.toLocaleString('en-IN')}` : s.combinedNet < 0 ? `Dena ₹${Math.abs(s.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-600 font-semibold font-mono">
+                          Bookings — Diya: ₹{s.paidOut.toLocaleString('en-IN')} · Liya: ₹{s.receivedIn.toLocaleString('en-IN')}
+                        </div>
+                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 text-[9.5px] font-mono w-full">
+                          <span className="text-indigo-700 font-bold truncate">
+                            Khata ({s.khata.txCount}): Dr ₹{s.khata.debit.toLocaleString('en-IN')} · Cr ₹{s.khata.credit.toLocaleString('en-IN')}
+                          </span>
+                          <span className="shrink-0 font-extrabold text-blue-700">History ↗</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {activeModalData && (
+                    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+                      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto text-xs">
+                        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-800 via-blue-700 to-emerald-600 text-white rounded-t-3xl">
+                          <div>
+                            <h3 className="text-base font-extrabold leading-tight">{activeModalData.name} — Complete Account History</h3>
+                            <p className="text-[11px] text-blue-100">Bookings + KhataBook + Expenses merged under one name (no duplicate PB-LINK double-count)</p>
+                          </div>
+                          <button type="button" onClick={() => setHistoryMember(null)} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+                        </div>
+                        <div className="p-4 sm:p-5 space-y-4">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                              <div className="text-[9.5px] font-bold uppercase text-slate-500">Bookings Net</div>
+                              <div className={`text-sm font-black font-mono mt-0.5 ${activeModalData.bookingsNet >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                {activeModalData.bookingsNet >= 0 ? `Lena ₹${activeModalData.bookingsNet.toLocaleString('en-IN')}` : `Dena ₹${Math.abs(activeModalData.bookingsNet).toLocaleString('en-IN')}`}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                              <div className="text-[9.5px] font-bold uppercase text-indigo-700">Khata &amp; Exp Net</div>
+                              <div className={`text-sm font-black font-mono mt-0.5 ${activeModalData.khataExtraSigned >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                {activeModalData.khataExtraSigned >= 0 ? `Dr ₹${activeModalData.khataExtraSigned.toLocaleString('en-IN')}` : `Cr ₹${Math.abs(activeModalData.khataExtraSigned).toLocaleString('en-IN')}`}
+                              </div>
+                            </div>
+                            <div className="p-3 rounded-2xl bg-blue-50/70 border border-blue-200">
+                              <div className="text-[9.5px] font-bold uppercase text-blue-700">Total Records</div>
+                              <div className="text-sm font-black font-mono text-blue-900 mt-0.5">{activeModalData.rows.length} entries</div>
+                            </div>
+                            <div className={`p-3 rounded-2xl border ${activeModalData.combinedNet >= 0 ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-rose-600 border-rose-700 text-white'}`}>
+                              <div className="text-[9.5px] font-bold uppercase opacity-90">Final Combined Net</div>
+                              <div className="text-sm font-black font-mono mt-0.5">
+                                {activeModalData.combinedNet > 0 ? `Lena ₹${activeModalData.combinedNet.toLocaleString('en-IN')}` : activeModalData.combinedNet < 0 ? `Dena ₹${Math.abs(activeModalData.combinedNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              {[
+                                { id: 'all', label: `All (${activeModalData.rows.length})` },
+                                { id: 'booking', label: `Bookings (${activeModalData.rows.filter((r) => r.source === 'booking').length})` },
+                                { id: 'khata', label: `Khata / Exp (${activeModalData.rows.filter((r) => r.source === 'khata').length})` },
+                              ].map((f) => (
+                                <button
+                                  key={f.id}
+                                  type="button"
+                                  onClick={() => setHistoryFilter(f.id as any)}
+                                  className={`px-3 py-1 rounded-full text-[11px] font-extrabold cursor-pointer ${
+                                    historyFilter === f.id ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                  }`}
+                                >
+                                  {f.label}
+                                </button>
+                              ))}
+                            </div>
+                            <Link href="/admin/khata" className="text-[11px] font-extrabold text-blue-700 hover:underline">Open Full KhataBook ↗</Link>
+                          </div>
+
+                          {filteredModalRows.length === 0 ? (
+                            <div className="p-6 text-center text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">No entries found.</div>
+                          ) : (
+                            <div className="space-y-2">
+                              {filteredModalRows.map((rw) => (
+                                <div key={rw.id} className="p-3 rounded-2xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                  <div className="min-w-0 space-y-0.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${
+                                        rw.source === 'booking' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-purple-50 text-purple-800 border-purple-200'
+                                      }`}>{rw.source === 'booking' ? 'BOOKING' : 'KHATA'}</span>
+                                      <span className="text-[10px] font-mono text-slate-500">{rw.date || '—'}</span>
+                                      <span className="text-[10px] font-mono font-bold text-slate-600 uppercase">{rw.mode}</span>
+                                      {rw.dupNote && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[9px] font-bold text-amber-800">{rw.dupNote}</span>}
+                                    </div>
+                                    <div className="font-extrabold text-slate-900 text-xs">{rw.title}</div>
+                                    <div className="text-[11px] text-slate-600 break-words">{rw.subtitle}</div>
+                                  </div>
+                                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                                    <div className="font-mono font-black text-sm">
+                                      {rw.liyaCr > 0 && <span className="text-emerald-700">+₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
+                                      {rw.diyaDr > 0 && <span className="text-rose-700">-₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                      {rw.proofUrl && (
+                                        <a href={rw.proofUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9.5px] font-extrabold text-emerald-700">Proof ↗</a>
+                                      )}
+                                      <Link href={rw.href} className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-[9.5px] font-extrabold text-blue-700">Open ↗</Link>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="sticky bottom-0 flex justify-end px-5 py-3 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+                          <button type="button" onClick={() => setHistoryMember(null)} className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Close</button>
+                        </div>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               );
             })()}
 
