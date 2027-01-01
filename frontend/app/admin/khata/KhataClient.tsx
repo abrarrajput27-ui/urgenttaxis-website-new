@@ -1835,34 +1835,88 @@ export default function KhataClient() {
         </div>
       )}
 
-      {tab === 'expenses' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="p-3">Date</th>
-                <th className="p-3">Category</th>
-                <th className="p-3">Description</th>
-                <th className="p-3">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {expenses.length === 0 ? (
-                <tr><td colSpan={4} className="p-6 text-center text-slate-500">No expenses recorded yet.</td></tr>
-              ) : (
-                expenses.map((ex) => (
-                  <tr key={ex.id}>
-                    <td className="p-3 text-xs text-slate-500">{new Date(ex.expense_date).toLocaleDateString('en-IN')}</td>
-                    <td className="p-3 font-bold text-slate-800">{ex.category}</td>
-                    <td className="p-3 text-slate-600">{ex.description}</td>
-                    <td className="p-3 font-extrabold text-rose-700">₹{Number(ex.amount).toLocaleString('en-IN')}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {tab === 'expenses' && (() => {
+        const totalBase = expenses.reduce((s, ex) => s + Number(ex.amount || 0), 0);
+        const totalGst = expenses.reduce((s, ex) => s + Number(ex.gst_amount || 0), 0);
+        const grandTotal = totalBase + totalGst;
+        const accById = new Map<string, string>();
+        accounts.forEach((a) => accById.set(String(a.id), String(a.account_name || '')));
+        return (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Total Expenses</div>
+                <div className="text-xl font-black text-slate-900 mt-0.5">{expenses.length}</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Base Amount</div>
+                <div className="text-xl font-black text-rose-700 font-mono mt-0.5">₹{Math.round(totalBase).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Total GST</div>
+                <div className="text-xl font-black text-blue-700 font-mono mt-0.5">₹{Math.round(totalGst).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-600 to-rose-700 text-white shadow-2xs">
+                <div className="text-[10px] font-bold uppercase text-rose-100">Grand Total</div>
+                <div className="text-xl font-black font-mono mt-0.5">₹{Math.round(grandTotal).toLocaleString('en-IN')}</div>
+              </div>
+            </div>
+
+            {expenses.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500 bg-white border border-slate-200 rounded-2xl">
+                No expenses recorded yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {expenses.map((ex) => {
+                  const amt = Number(ex.amount || 0);
+                  const gst = Number(ex.gst_amount || 0);
+                  const accName = ex.account_id ? accById.get(String(ex.account_id)) || '' : '';
+                  const payerLabel = ex.paid_by || accName || 'Unassigned';
+                  const expRef = `EXP-${String(ex.id).slice(0, 8).toUpperCase()}`;
+                  return (
+                    <div key={ex.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-800 border border-blue-200">
+                            {ex.category}
+                          </span>
+                          <div className="text-sm font-extrabold text-slate-900 mt-1.5 leading-snug">{ex.description}</div>
+                          <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                            {new Date(ex.expense_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} · {expRef}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-base font-black text-rose-700 font-mono">₹{(amt + gst).toLocaleString('en-IN')}</div>
+                          {gst > 0 && <div className="text-[10px] font-semibold text-slate-500 font-mono">incl. GST ₹{gst}</div>}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-100 text-[11px]">
+                        <div className="px-2 py-1.5 rounded-lg bg-slate-50">
+                          <span className="block text-[9px] font-bold uppercase text-slate-400">Paid By</span>
+                          <span className="font-bold text-slate-800 truncate block">{payerLabel}</span>
+                        </div>
+                        <div className="px-2 py-1.5 rounded-lg bg-slate-50">
+                          <span className="block text-[9px] font-bold uppercase text-slate-400">Mode / Account</span>
+                          <span className="font-bold text-slate-800 uppercase truncate block">
+                            {ex.payment_mode || 'cash'}{accName ? ` · ${accName}` : ''}
+                          </span>
+                        </div>
+                        {(ex.vendor_name || ex.reference_number) && (
+                          <div className="col-span-2 px-2 py-1.5 rounded-lg bg-blue-50/50 border border-blue-100 flex items-center justify-between gap-2">
+                            <span className="text-slate-700 font-semibold truncate">{ex.vendor_name ? `Vendor: ${ex.vendor_name}` : ''}</span>
+                            <span className="font-mono text-blue-800 font-bold shrink-0">{ex.reference_number ? `Ref: ${ex.reference_number}` : ''}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Phase 2 Upgraded: Add Khata Party Modal */}
       {partyModal && (
