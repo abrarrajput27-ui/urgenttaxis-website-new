@@ -112,6 +112,7 @@ async function syncExpenseToPartyLedger(
         payment_status: 'paid',
         reminder_date: '',
         attachment_name: String(meta?.receipt_name || ''),
+        attachment_url: String(meta?.receipt_url || ''),
       },
     },
     { onConflict: 'category,normalized_value' }
@@ -150,6 +151,7 @@ export async function GET(req: NextRequest) {
       gst_applicable: Boolean(m.gst_applicable || Number(e.gst_amount || 0) > 0),
       gst_rate: Number(m.gst_rate || 0),
       receipt_name: m.receipt_name || '',
+      receipt_url: m.receipt_url || '',
     };
   });
   return NextResponse.json({ success: true, expenses });
@@ -250,6 +252,7 @@ export async function POST(req: NextRequest) {
       gst_applicable: gstApplicable,
       gst_rate: gstRate,
       receipt_name: String(body.receipt_name || '').trim(),
+      receipt_url: String(body.receipt_url || '').trim(),
     };
 
     await supabase.from('crm_master_options').upsert(

@@ -45,6 +45,7 @@ export async function GET(req: NextRequest) {
       payment_status: m.payment_status || 'pending',
       reminder_date: m.reminder_date || '',
       attachment_name: m.attachment_name || '',
+      attachment_url: m.attachment_url || '',
     };
   });
   return NextResponse.json({ success: true, entries });
@@ -156,8 +157,9 @@ export async function POST(req: NextRequest) {
       payment_status: String(body.payment_status || 'pending').trim(),
       reminder_date: String(body.reminder_date || '').trim(),
       attachment_name: String(body.attachment_name || '').trim(),
+      attachment_url: String(body.attachment_url || '').trim(),
     };
-    if (meta.link_type !== 'none' || meta.link_reference || meta.payment_status !== 'pending' || meta.reminder_date || meta.attachment_name) {
+    if (meta.link_type !== 'none' || meta.link_reference || meta.payment_status !== 'pending' || meta.reminder_date || meta.attachment_name || meta.attachment_url) {
       await supabase.from('crm_master_options').upsert(
         {
           category: META_CAT,
@@ -286,6 +288,32 @@ export async function PATCH(req: NextRequest) {
     if (auditErr) {
       return NextResponse.json(
         { success: true, entry: data, warning: `Entry updated but audit log failed: ${auditErr.message}` }
+      );
+    }
+
+    if (body.link_type !== undefined || body.link_reference !== undefined || body.payment_status !== undefined || body.reminder_date !== undefined || body.attachment_name !== undefined || body.attachment_url !== undefined) {
+      const { data: existingMeta } = await supabase
+        .from('crm_master_options')
+        .select('metadata')
+        .eq('category', META_CAT)
+        .eq('normalized_value', String(data.id))
+        .maybeSingle();
+      const prevMeta = (existingMeta?.metadata || {}) as Record<string, any>;
+      await supabase.from('crm_master_options').upsert(
+        {
+          category: META_CAT,
+          value: String(data.id),
+          normalized_value: String(data.id),
+          metadata: {
+            link_type: body.link_type !== undefined ? String(body.link_type || 'none').trim() : (prevMeta.link_type || 'none'),
+            link_reference: body.link_reference !== undefined ? String(body.link_reference || '').trim() : (prevMeta.link_reference || ''),
+            payment_status: body.payment_status !== undefined ? String(body.payment_status || 'pending').trim() : (prevMeta.payment_status || 'pending'),
+            reminder_date: body.reminder_date !== undefined ? String(body.reminder_date || '').trim() : (prevMeta.reminder_date || ''),
+            attachment_name: body.attachment_name !== undefined ? String(body.attachment_name || '').trim() : (prevMeta.attachment_name || ''),
+            attachment_url: body.attachment_url !== undefined ? String(body.attachment_url || '').trim() : (prevMeta.attachment_url || ''),
+          },
+        },
+        { onConflict: 'category,normalized_value' }
       );
     }
 

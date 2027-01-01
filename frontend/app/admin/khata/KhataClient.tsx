@@ -112,6 +112,109 @@ function CountryPhoneField({
 const MODAL_INPUT_CLS =
   'w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition';
 
+function KhataProofUploader({
+  label,
+  fileName,
+  fileUrl,
+  onUploaded,
+  onClear,
+}: {
+  label: string;
+  fileName: string;
+  fileUrl: string;
+  onUploaded: (name: string, url: string) => void;
+  onClear: () => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const isPdf = /\.pdf(\?|$)/i.test(fileUrl || '') || /\.pdf$/i.test(fileName || '');
+
+  async function handleFile(file: File | null) {
+    if (!file) return;
+    setErr(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setErr('Max 5MB file allowed.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('category', 'khata-proof');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success || !json.url) {
+        setErr(json.message || 'Upload failed.');
+        return;
+      }
+      onUploaded(json.fileName || file.name, json.url);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <span className="font-bold text-slate-700 block">{label}</span>
+      {fileUrl ? (
+        <div className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-emerald-50/70 border border-emerald-200">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {isPdf ? (
+              <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 font-black text-[10px] flex items-center justify-center shrink-0">PDF</div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={fileUrl} alt={fileName || 'Proof'} className="w-10 h-10 rounded-lg object-cover border border-emerald-200 bg-white shrink-0" />
+            )}
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-slate-800 truncate">{fileName || 'Uploaded Proof'}</div>
+              <div className="flex items-center gap-2 mt-0.5">
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[10px] font-extrabold text-blue-700 hover:underline"
+                >
+                  View Proof ↗
+                </a>
+                <label className="text-[10px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+                  Replace
+                  <input type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0] || null)} />
+                </label>
+                <button type="button" onClick={onClear} className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+          {uploading && <span className="text-[10px] font-bold text-blue-700 shrink-0">Uploading...</span>}
+        </div>
+      ) : (
+        <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:bg-blue-50/60 hover:border-blue-400 cursor-pointer transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-base shrink-0">{uploading ? '⏳' : '📎'}</span>
+            <span className="text-[11px] font-bold text-slate-700 truncate">
+              {uploading ? 'Uploading securely...' : 'Upload Screenshot / PDF (max 5MB)'}
+            </span>
+          </div>
+          <span className="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-[10px] font-extrabold shrink-0">
+            {uploading ? 'Wait' : 'Choose File'}
+          </span>
+          <input
+            type="file"
+            accept="image/*,.pdf"
+            disabled={uploading}
+            className="hidden"
+            onChange={(e) => void handleFile(e.target.files?.[0] || null)}
+          />
+        </label>
+      )}
+      {err && <div className="text-[10px] font-bold text-rose-600">{err}</div>}
+    </div>
+  );
+}
+
 export default function KhataClient() {
   const [tab, setTab] = useState<'parties' | 'ledger' | 'cashbook' | 'expenses' | 'emi' | 'profit' | 'audit'>('ledger');
   const [parties, setParties] = useState<any[]>([]);
@@ -258,6 +361,7 @@ export default function KhataClient() {
     payment_status: 'pending',
     reminder_date: '',
     attachment_name: '',
+    attachment_url: '',
     description: '',
   });
   const [expError, setExpError] = useState<string | null>(null);
@@ -276,6 +380,7 @@ export default function KhataClient() {
     paid_by: '',
     paid_for: '',
     receipt_name: '',
+    receipt_url: '',
     notes: '',
   });
 
@@ -1303,9 +1408,21 @@ export default function KhataClient() {
 
                       {/* Mode + Action Buttons */}
                       <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-extrabold uppercase text-slate-600 whitespace-nowrap">
-                          Mode: {r.paymentMode || 'other'}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-extrabold uppercase text-slate-600 whitespace-nowrap">
+                            Mode: {r.paymentMode || 'other'}
+                          </span>
+                          {r.raw?.attachment_url && (
+                            <a
+                              href={r.raw.attachment_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700 hover:bg-emerald-100 whitespace-nowrap"
+                            >
+                              View Proof ↗
+                            </a>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -1328,6 +1445,7 @@ export default function KhataClient() {
                                 payment_status: e.payment_status || 'pending',
                                 reminder_date: e.reminder_date || '',
                                 attachment_name: e.attachment_name || '',
+                                attachment_url: e.attachment_url || '',
                                 description: e.description || '',
                               });
                               setEntryModal(true);
@@ -1902,10 +2020,22 @@ export default function KhataClient() {
                             {ex.payment_mode || 'cash'}{accName ? ` · ${accName}` : ''}
                           </span>
                         </div>
-                        {(ex.vendor_name || ex.reference_number) && (
-                          <div className="col-span-2 px-2 py-1.5 rounded-lg bg-blue-50/50 border border-blue-100 flex items-center justify-between gap-2">
+                        {(ex.vendor_name || ex.reference_number || ex.receipt_url) && (
+                          <div className="col-span-2 px-2 py-1.5 rounded-lg bg-blue-50/50 border border-blue-100 flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-slate-700 font-semibold truncate">{ex.vendor_name ? `Vendor: ${ex.vendor_name}` : ''}</span>
-                            <span className="font-mono text-blue-800 font-bold shrink-0">{ex.reference_number ? `Ref: ${ex.reference_number}` : ''}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {ex.reference_number && <span className="font-mono text-blue-800 font-bold">Ref: {ex.reference_number}</span>}
+                              {ex.receipt_url && (
+                                <a
+                                  href={ex.receipt_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700 hover:bg-emerald-100"
+                                >
+                                  View Proof ↗
+                                </a>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -2394,6 +2524,7 @@ export default function KhataClient() {
                 payment_status: 'pending',
                 reminder_date: '',
                 attachment_name: '',
+                attachment_url: '',
                 description: '',
               });
               void loadAll();
@@ -2526,10 +2657,13 @@ export default function KhataClient() {
               <input placeholder="e.g. Vehicle Advance For Mussoorie – Nainital" value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
             </label>
 
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Attachment (Optional)</span>
-              <input type="file" accept="image/*,.pdf" onChange={(e) => setEntryForm({ ...entryForm, attachment_name: e.target.files?.[0]?.name || '' })} className="w-full px-2.5 py-1.5 border border-dashed border-slate-300 rounded-xl text-[11px]" />
-            </label>
+            <KhataProofUploader
+              label="Payment Proof / Attachment (Optional)"
+              fileName={entryForm.attachment_name}
+              fileUrl={entryForm.attachment_url}
+              onUploaded={(name, url) => setEntryForm({ ...entryForm, attachment_name: name, attachment_url: url })}
+              onClear={() => setEntryForm({ ...entryForm, attachment_name: '', attachment_url: '' })}
+            />
 
             </div>
             <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
@@ -2598,6 +2732,7 @@ export default function KhataClient() {
                   paid_by: '',
                   paid_for: '',
                   receipt_name: '',
+                  receipt_url: '',
                   notes: '',
                 });
                 void loadAll();
@@ -2716,10 +2851,10 @@ export default function KhataClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <label className="space-y-1">
                   <span className="font-bold text-slate-700">Paid By (Optional)</span>
-                  <select value={expForm.paid_by} onChange={(e) => setExpForm({ ...expForm, paid_by: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                  <select value={expForm.paid_by} onChange={(e) => setExpForm({ ...expForm, paid_by: e.target.value })} className={MODAL_INPUT_CLS}>
                     <option value="">-- Select --</option>
                     {parties.filter((p) => ['owner', 'employee', 'partner', 'travel_agent'].includes(String(p.party_type || '').toLowerCase()) || /agam|imran|zubair|mantsha/i.test(String(p.party_name || ''))).map((p) => (
                       <option key={p.id} value={`${p.party_name} (${p.party_type})`}>{p.party_name} ({p.party_type})</option>
@@ -2728,10 +2863,13 @@ export default function KhataClient() {
                     <option value="Employee / Staff">Employee / Staff</option>
                   </select>
                 </label>
-                <label className="space-y-1">
-                  <span className="font-bold text-slate-700">Bill / Receipt</span>
-                  <input type="file" accept="image/*,.pdf" onChange={(e) => setExpForm({ ...expForm, receipt_name: e.target.files?.[0]?.name || '' })} className="w-full px-2 py-1.5 border border-dashed border-slate-300 rounded-xl text-[10px]" />
-                </label>
+                <KhataProofUploader
+                  label="Bill / Receipt Screenshot"
+                  fileName={expForm.receipt_name}
+                  fileUrl={expForm.receipt_url}
+                  onUploaded={(name, url) => setExpForm({ ...expForm, receipt_name: name, receipt_url: url })}
+                  onClear={() => setExpForm({ ...expForm, receipt_name: '', receipt_url: '' })}
+                />
               </div>
 
               <label className="block space-y-1">

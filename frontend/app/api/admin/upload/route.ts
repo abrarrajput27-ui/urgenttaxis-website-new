@@ -3,7 +3,7 @@ import { requireAdminRoles } from '@/lib/auth/admin-rbac';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { randomBytes } from 'crypto';
 
-const WRITE_ROLES = ['super_admin', 'admin', 'fleet_manager', 'booking_manager', 'insurance'];
+const WRITE_ROLES = ['super_admin', 'admin', 'fleet_manager', 'booking_manager', 'insurance', 'finance', 'billing_clerk'];
 const READ_ROLES = ['super_admin', 'admin', 'fleet_manager', 'booking_manager', 'insurance', 'finance', 'dispatcher'];
 
 export async function GET(req: NextRequest) {
