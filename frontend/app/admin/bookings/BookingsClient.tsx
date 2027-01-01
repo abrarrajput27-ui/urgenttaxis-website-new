@@ -12,6 +12,7 @@ import { BookingDetailsDrawer, BookingReportsPanel, VehicleDispatchPanel, Bookin
 import PartnerBookingsPanel from './PartnerBookingsPanel';
 import BackgroundAlarmButton from '@/components/admin/BackgroundAlarmButton';
 import { buildPartnerFullWaUrl } from '@/lib/bookings/partner-wa';
+import { computePartyLedger } from '@/lib/khata/ledger-engine';
 
 const ConversionDialog = dynamic(() => import('@/components/admin/ConversionDialog'), {
   ssr: false,
@@ -131,6 +132,51 @@ export default function BookingsClient({
   useEffect(() => {
     const id = window.setInterval(() => setAlarmTick((n) => n + 1), 60_000);
     return () => window.clearInterval(id);
+  }, []);
+
+  // Live merged KhataBook balances for team strip (Zubair, Imran, Mantsha, Agam Chaudhary)
+  const [khataByToken, setKhataByToken] = useState<Record<string, { debit: number; credit: number; signed: number; txCount: number }>>({});
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [pRes, lRes] = await Promise.all([
+          fetch('/api/admin/khata/parties').then((r) => r.json()).catch(() => ({})),
+          fetch('/api/admin/khata/ledger').then((r) => r.json()).catch(() => ({})),
+        ]);
+        if (!active) return;
+        const partiesList = Array.isArray(pRes?.parties) ? pRes.parties : [];
+        const entriesList = Array.isArray(lRes?.entries) ? lRes.entries : [];
+        const tokens = ['zubair', 'imran', 'mantsha', 'agam'];
+        const out: Record<string, { debit: number; credit: number; signed: number; txCount: number }> = {};
+        for (const tok of tokens) {
+          const matchedParties = partiesList.filter((p: any) => String(p?.party_name || '').toLowerCase().includes(tok));
+          let debit = 0;
+          let credit = 0;
+          let signed = 0;
+          let txCount = 0;
+          for (const p of matchedParties) {
+            const pEntries = entriesList.filter((e: any) => e.party_id === p.id && !e.is_reversed);
+            const sum = computePartyLedger(Number(p.opening_balance || 0), p.opening_balance_direction || 'receivable', pEntries);
+            debit += sum.totalDebit;
+            credit += sum.totalCredit;
+            // positive = receivable (Dr / Lena), negative = payable (Cr / Dena)
+            signed += sum.direction === 'receivable' ? sum.absBalance : sum.direction === 'payable' ? -sum.absBalance : 0;
+            txCount += pEntries.length;
+          }
+          out[tok] = {
+            debit: Math.round(debit),
+            credit: Math.round(credit),
+            signed: Math.round(signed),
+            txCount,
+          };
+        }
+        setKhataByToken(out);
+      } catch {
+        // Non-blocking enrichment
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   // Guard Escape key: when mobile keyboard is open or an input is focused, dismiss keyboard instead of closing modal
@@ -1376,10 +1422,15 @@ export default function BookingsClient({
               ))}
             </div>
 
-            {/* Admin Team Daily Balance Strip (Zubair Rajput, Imran, Mantsha) */}
+            {/* Admin Team & Partner Merged Balance Strip (Zubair Rajput, Imran, Mantsha, Agam Chaudhary) */}
             {(() => {
-              const members = ['Zubair Rajput', 'Imran', 'Mantsha'];
-              const stats = members.map((name) => {
+              const members = [
+                { name: 'Zubair Rajput', token: 'zubair' },
+                { name: 'Imran', token: 'imran' },
+                { name: 'Mantsha', token: 'mantsha' },
+                { name: 'Agam Chaudhary', token: 'agam' },
+              ];
+              const stats = members.map(({ name, token }) => {
                 const nl = name.toLowerCase();
                 let paidOut = 0;
                 let receivedIn = 0;
@@ -1387,48 +1438,63 @@ export default function BookingsClient({
                   const pm = (r._partner_meta || {}) as Record<string, any>;
                   const snapBdS = ((Array.isArray(r.fare_snapshots) ? r.fare_snapshots[0]?.breakdown_json : r.fare_snapshots?.breakdown_json) || {}) as Record<string, any>;
                   const advBy = String(r.advance_payer_name || r.advance_paid_by || pm.advance_payer_name || pm.advance_paid_by || '').toLowerCase();
-                  if (advBy.includes(nl)) paidOut += Number(r.advance_amount ?? pm.advance_amount ?? 0);
+                  if (advBy.includes(nl) || (token === 'agam' && advBy.includes('agam')) || (token === 'zubair' && advBy.includes('zubair'))) paidOut += Number(r.advance_amount ?? pm.advance_amount ?? 0);
                   const transfers = Array.isArray(pm.driver_transfers) ? pm.driver_transfers : Array.isArray(r.driver_transfers) ? r.driver_transfers : [];
                   if (transfers.length > 0) {
                     for (const tx of transfers) {
-                      if (String(tx?.paid_by || '').toLowerCase().includes(nl)) paidOut += Number(tx?.amount || 0);
+                      const tb = String(tx?.paid_by || '').toLowerCase();
+                      if (tb.includes(nl) || tb.includes(token)) paidOut += Number(tx?.amount || 0);
                     }
                   } else {
                     const drvBy = String(r.driver_transfer_sender || pm.driver_transfer_sender || '').toLowerCase();
-                    if (drvBy.includes(nl)) paidOut += Number(r.driver_transfer_amount ?? pm.driver_transfer_amount ?? 0);
+                    if (drvBy.includes(nl) || drvBy.includes(token)) paidOut += Number(r.driver_transfer_amount ?? pm.driver_transfer_amount ?? 0);
                   }
                   const drvSettleAcc = String(snapBdS.driver_settlement_account || '').toLowerCase();
                   const drvSettleSt = String(snapBdS.driver_settlement_status || '').toLowerCase();
-                  if (drvSettleAcc.includes(nl) && drvSettleSt === 'received') receivedIn += Number(snapBdS.driver_settlement_amount || 0);
-                  if (drvSettleAcc.includes(nl) && drvSettleSt === 'paid') paidOut += Number(snapBdS.driver_settlement_amount || 0);
+                  if ((drvSettleAcc.includes(nl) || drvSettleAcc.includes(token)) && drvSettleSt === 'received') receivedIn += Number(snapBdS.driver_settlement_amount || 0);
+                  if ((drvSettleAcc.includes(nl) || drvSettleAcc.includes(token)) && drvSettleSt === 'paid') paidOut += Number(snapBdS.driver_settlement_amount || 0);
                   const p2aTo = String(snapBdS.partner_to_admin_to || '').toLowerCase();
-                  if (p2aTo.includes(nl) && snapBdS.partner_to_admin_status === 'received') receivedIn += Number(snapBdS.partner_to_admin_amount || 0);
+                  if ((p2aTo.includes(nl) || p2aTo.includes(token)) && snapBdS.partner_to_admin_status === 'received') receivedIn += Number(snapBdS.partner_to_admin_amount || 0);
                   const recvAcc = String(r.company_recv_account || pm.company_recv_account || '').toLowerCase();
                   const recvSt = String(r.company_recv_status || pm.company_recv_status || '').toLowerCase();
-                  if (recvAcc.includes(nl) && recvSt === 'received') {
+                  if ((recvAcc.includes(nl) || recvAcc.includes(token)) && recvSt === 'received') {
                     receivedIn += Number(r.company_recv_amount ?? pm.company_recv_amount ?? 0);
                   }
                 }
-                const net = receivedIn - paidOut;
-                return { name, paidOut, receivedIn, net };
+                const bookingsNet = Math.round(receivedIn - paidOut);
+                const khata = khataByToken[token] || { debit: 0, credit: 0, signed: 0, txCount: 0 };
+                return { name, token, paidOut: Math.round(paidOut), receivedIn: Math.round(receivedIn), bookingsNet, khata };
               });
-              const hasActivity = stats.some((s) => s.paidOut > 0 || s.receivedIn > 0);
+              const hasActivity = stats.some((s) => s.paidOut > 0 || s.receivedIn > 0 || s.khata.txCount > 0);
               if (!hasActivity) return null;
               return (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {stats.map((s) => (
-                    <div key={s.name} className="bg-white border border-slate-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px] shadow-2xs">
-                      <div className="min-w-0">
+                    <div key={s.name} className="bg-white border border-slate-200 rounded-xl px-3 py-2.5 flex flex-col gap-1 text-[11px] shadow-2xs">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="font-black text-slate-900 truncate">{s.name}</div>
-                        <div className="text-[10px] text-slate-500 font-semibold font-mono">
-                          Diya: ₹{s.paidOut.toLocaleString('en-IN')} · Liya: ₹{s.receivedIn.toLocaleString('en-IN')}
-                        </div>
+                        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black font-mono ${
+                          s.bookingsNet > 0 ? 'bg-emerald-100 text-emerald-800' : s.bookingsNet < 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {s.bookingsNet > 0 ? `Lena ₹${s.bookingsNet.toLocaleString('en-IN')}` : s.bookingsNet < 0 ? `Dena ₹${Math.abs(s.bookingsNet).toLocaleString('en-IN')}` : 'Clear ₹0'}
+                        </span>
                       </div>
-                      <span className={`shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-black font-mono ${
-                        s.net > 0 ? 'bg-emerald-100 text-emerald-800' : s.net < 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
-                      }`}>
-                        {s.net > 0 ? `Lena ₹${s.net.toLocaleString('en-IN')}` : s.net < 0 ? `Dena ₹${Math.abs(s.net).toLocaleString('en-IN')}` : 'Clear ₹0'}
-                      </span>
+                      <div className="text-[10px] text-slate-600 font-semibold font-mono">
+                        Bookings — Diya: ₹{s.paidOut.toLocaleString('en-IN')} · Liya: ₹{s.receivedIn.toLocaleString('en-IN')}
+                      </div>
+                      <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 text-[9.5px] font-mono">
+                        <span className="text-indigo-700 font-bold truncate">
+                          Khata ({s.khata.txCount}): Dr ₹{s.khata.debit.toLocaleString('en-IN')} · Cr ₹{s.khata.credit.toLocaleString('en-IN')}
+                        </span>
+                        <Link
+                          href="/admin/khata"
+                          className={`shrink-0 font-extrabold hover:underline ${
+                            s.khata.signed > 0 ? 'text-emerald-700' : s.khata.signed < 0 ? 'text-rose-700' : 'text-slate-500'
+                          }`}
+                        >
+                          {s.khata.signed > 0 ? `Dr ₹${s.khata.signed.toLocaleString('en-IN')}` : s.khata.signed < 0 ? `Cr ₹${Math.abs(s.khata.signed).toLocaleString('en-IN')}` : '₹0'} ↗
+                        </Link>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2121,25 +2187,29 @@ export default function BookingsClient({
                                 : 'bg-amber-100 text-amber-800'
                         }`}>
                           {costAmt <= 0 && cashAmt <= 0
-                            ? 'Unset'
+                            ? (isCancelled ? 'N/A' : 'Unset')
                             : drvSettleSt === 'received'
                               ? 'Received'
                               : drvPaid
                                 ? 'Paid'
                                 : costAmt > 0 && cashAmt === costAmt
                                   ? 'Settled'
-                                  : 'Pending'}
+                                  : isCancelled
+                                    ? 'N/A'
+                                    : 'Pending'}
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-1 text-[9px]">
                         <span className={`font-bold ${drvSettleAcc ? 'text-indigo-700' : 'text-slate-500'}`}>
                           {drvSettleAcc
                             ? `${drvSettleSt === 'received' ? 'Received by:' : 'Paid by:'} ${drvSettleAcc}${snapBd.driver_settlement_mode ? ` (${String(snapBd.driver_settlement_mode).toUpperCase()})` : ''}`
-                            : costAmt <= 0 && cashAmt <= 0
-                              ? 'Not updated yet'
-                              : cashAmt > costAmt
-                                ? 'Received by: Pending'
-                                : 'Paid by: Pending'}
+                            : isCancelled
+                              ? 'N/A'
+                              : costAmt <= 0 && cashAmt <= 0
+                                ? 'Not updated yet'
+                                : cashAmt > costAmt
+                                  ? 'Received by: Pending'
+                                  : 'Paid by: Pending'}
                         </span>
                         {snapBd.driver_settlement_ref && (
                           <span className="font-mono text-[8.5px] text-slate-500 truncate">Ref: {String(snapBd.driver_settlement_ref)}</span>
@@ -2203,8 +2273,8 @@ export default function BookingsClient({
                     {b._source === 'partner_crm' && (
                       <div className="flex items-center justify-between gap-1 px-1.5 py-1 rounded-lg bg-slate-50">
                         <span className="font-bold text-slate-600">Link Payout</span>
-                        <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${linkDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                          {linkDone ? 'Received' : 'Pending'}
+                        <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${linkDone ? 'bg-emerald-100 text-emerald-800' : isCancelled ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>
+                          {linkDone ? 'Received' : isCancelled ? 'N/A' : 'Pending'}
                         </span>
                       </div>
                     )}
