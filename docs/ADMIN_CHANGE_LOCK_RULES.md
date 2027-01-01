@@ -52,3 +52,15 @@ All changes requested over the last 4–5 days are **permanently locked** below.
 - Every change MUST be tested and demonstrated on the **local server (`http://localhost:3000`) first** — NEVER auto-deploy single small edits straight to production.
 - Explain clearly how each change works (with voice summary / walkthrough when presenting locally).
 - Accumulate **15–20 verified changes** locally, inspect all admin menus together, and deploy to Cloudflare production **in ONE batch release**.
+
+
+## 8. Permanent KhataBook Double-Entry Sign Rule (LOCKED)
+- **Booking Payment Link Payout (`PB-LINK-*`) received into a Party's bank/UPI account (e.g., `Mantsha`, `Zubair`, `Imran`, `Agam Chaudhary`):** ALWAYS **`direction: 'debit'`, `entry_type: 'udhar'`** (**Maine Diya / You Gave**) — the party holds company money owed back to Admin.
+- **Customer / Admin money given directly to a Party:** ALWAYS **`direction: 'debit'`, `entry_type: 'udhar'`** (**You Gave / Maine Diya**).
+- **Expenses paid by a Party (`EXP-*`) OR Driver payments made by a Party on behalf of Admin:** ALWAYS **`direction: 'credit'`, `entry_type: 'payment_made'`** (**Admin ko Mila / Party Paid**).
+- **Cashbook Double-Count Protection:** Auto-synced `EXP-*` mirror rows MUST stay in **Party Ledger only** and MUST be excluded from **Cashbook & Accounts** balances (where `khata_expenses` already records the `OUT (Expense)` row).
+- **Never auto-create duplicate parties** for `Zubair`, `Imran`, `Mantsha`, `Agam`, `Yunus`, `Abrar` — always match existing real-mobile parties first.
+
+## 9. Permanent Voice Alarm Narration Rule (LOCKED)
+- Every voice notification alarm MUST narrate **one booking at a time**.
+- Every **Booking ID** MUST be spoken **digit-by-digit** (`1 4 2 1 0 1 2 2`), **NEVER** as a grouped number/count (e.g. never "one crore forty-two lakh...").

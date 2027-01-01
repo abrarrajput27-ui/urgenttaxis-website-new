@@ -376,11 +376,15 @@ async function syncLinkPayoutToKhata(
     }
     if (!partyId) return { synced: false, reason: 'party_not_found' };
 
+    // PERMANENT LOCKED RULE: Booking Link Payout received into Party's bank/UPI account
+    // counts as "Maine Diya / You Gave" (direction: 'debit', entry_type: 'udhar') —
+    // the party holds company money owed back to Admin.
+    // Expenses (EXP-*) & Driver payments made by the party count as 'credit' (Admin ko Mila).
     const payload = {
       party_id: partyId,
       entry_date: opts.recvDate ? `${opts.recvDate}T12:00:00.000Z` : new Date().toISOString(),
-      entry_type: 'payment_received',
-      direction: 'credit',
+      entry_type: 'udhar',
+      direction: 'debit',
       amount: Math.round(opts.amount * 100) / 100,
       payment_mode: 'bank_transfer',
       reference_number: linkRef,

@@ -350,11 +350,12 @@ export default function BookingsClient({
               localStorage.setItem(obKey, String(Date.now()));
               if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
+                const spRef = String(ob.booking_reference || '').trim().split('').join(' ');
                 const utter = new SpeechSynthesisUtterance(
-                  `Attention! Booking ${ob.booking_reference}, ${ob.pickup_address || 'pickup'} to ${ob.drop_address || 'drop'}, ko 10 ghante se zyada ho chuke hain. Kripya trip complete ya served update karein.`
+                  `Attention! Booking ${spRef}, ${ob.pickup_address || 'pickup'} to ${ob.drop_address || 'drop'}, ko 10 ghante se zyada ho chuke hain. Kripya trip complete ya served update karein.`
                 );
                 utter.lang = 'hi-IN';
-                utter.rate = 1.04;
+                utter.rate = 0.98;
                 window.speechSynthesis.speak(utter);
               }
             } catch {}
@@ -364,12 +365,15 @@ export default function BookingsClient({
     }
 
     // 3. One-by-one pending payment / link / partner / recovery / admin balance voice alarm
+    // Always narrate Booking ID digit-by-digit (never as a grouped number).
+    const speakRef = (rawRef: string) => String(rawRef || '').trim().replace(/[^a-zA-Z0-9]/g, ' ').split('').join(' ').replace(/\s+/g, ' ');
     const pendingQueue: Array<{ key: string; speech: string }> = [];
     for (const r of bkRecs as any[]) {
       const pm = (r._partner_meta || {}) as Record<string, any>;
       const st = String(r.status || '').toLowerCase();
       const ref = String(r.booking_reference || '').trim();
       if (!ref) continue;
+      const spRef = speakRef(ref);
       const route = `${r.pickup_address || 'pickup'} to ${r.drop_address || 'drop'}`;
       if (['cancelled', 'not_served'].includes(st)) {
         const advAmtR = Number(r.advance_amount ?? pm.advance_amount ?? 0);
@@ -377,7 +381,7 @@ export default function BookingsClient({
         if (advAmtR > 0 && ['pending', 'processing', ''].includes(refStR)) {
           pendingQueue.push({
             key: `ut_pend_refund_${ref}`,
-            speech: `Pending refund alert! Booking ${ref}, ${route}, advance refund rupees ${advAmtR} abhi pending hai.`,
+            speech: `Pending refund alert! Booking ${spRef}, ${route}, advance refund rupees ${advAmtR} abhi pending hai.`,
           });
         }
         continue;
@@ -401,51 +405,51 @@ export default function BookingsClient({
       if (cost > 0 && drvDueVal > 0 && drvSt !== 'done' && !['paid', 'received', 'settled'].includes(regSettleSt) && ['completed', 'served'].includes(st)) {
         pendingQueue.push({
           key: `ut_pend_drv_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, driver payment rupees ${drvDueVal} pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, driver payment rupees ${drvDueVal} pending hai.`,
         });
       }
       if (r._source !== 'partner_crm' && ['completed', 'served'].includes(st)) {
         if ((regCost > 0 || regCashColl > 0) && Math.abs(regCost - regCashColl) > 0 && !['paid', 'received', 'settled'].includes(regSettleSt)) {
           pendingQueue.push({
             key: `ut_pend_regsettle_${ref}`,
-            speech: `Pending alert! Booking ${ref}, ${route}, ${regCashColl > regCost ? 'driver se lena' : 'driver ko dena'} rupees ${Math.abs(regCost - regCashColl)} pending hai.`,
+            speech: `Pending alert! Booking ${spRef}, ${route}, ${regCashColl > regCost ? 'driver se lena' : 'driver ko dena'} rupees ${Math.abs(regCost - regCashColl)} pending hai.`,
           });
         }
         if (/agam/i.test(String(snapBdA.driver_settlement_account || '')) && regSettleSt === 'received' && snapBdA.partner_to_admin_status !== 'received') {
           pendingQueue.push({
             key: `ut_pend_p2a_${ref}`,
-            speech: `Pending alert! Booking ${ref}, ${route}, partner se admin transfer pending hai.`,
+            speech: `Pending alert! Booking ${spRef}, ${route}, partner se admin transfer pending hai.`,
           });
         }
       }
       if (r._source === 'partner_crm' && ['completed', 'served'].includes(st) && linkSt !== 'received' && linkSt !== 'wallet_auto_add') {
         pendingQueue.push({
           key: `ut_pend_link_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, company link payout pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, company link payout pending hai.`,
         });
       }
       if (r._source === 'partner_crm' && ['completed', 'served'].includes(st) && cost > 0 && partSt !== 'done') {
         pendingQueue.push({
           key: `ut_pend_part_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, partner settlement pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, partner settlement pending hai.`,
         });
       }
       if (r._source === 'partner_crm' && ['completed', 'served'].includes(st) && cash > cost && extraCashSt !== 'received') {
         pendingQueue.push({
           key: `ut_pend_ec_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, extra cash rupees ${Math.round(cash - cost)} driver se lena pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, extra cash rupees ${Math.round(cash - cost)} driver se lena pending hai.`,
         });
       }
       if (r._source === 'partner_crm' && Number(pm.trip_end_extra_km_amount || 0) > 0 && tripEndSt !== 'received') {
         pendingQueue.push({
           key: `ut_pend_te_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, trip end extra kilometre recovery pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, trip end extra kilometre recovery pending hai.`,
         });
       }
       if (r._source === 'partner_crm' && companyAmtR > 0 && cost > companyAmtR && overpaySt !== 'received') {
         pendingQueue.push({
           key: `ut_pend_op_${ref}`,
-          speech: `Pending alert! Booking ${ref}, ${route}, partner overpayment recovery pending hai.`,
+          speech: `Pending alert! Booking ${spRef}, ${route}, partner overpayment recovery pending hai.`,
         });
       }
     }
