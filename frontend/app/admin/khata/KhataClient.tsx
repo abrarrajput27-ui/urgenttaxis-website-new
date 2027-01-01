@@ -322,17 +322,26 @@ export default function KhataClient() {
             onClick={async () => {
               setMsg('Syncing KhataBook — keeping only Paid / Received booking entries...');
               try {
-                const res = await fetch('/api/admin/bookings/partner-split', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ action: 'reconcile_khata' }),
-                });
+                const [res, expRes] = await Promise.all([
+                  fetch('/api/admin/bookings/partner-split', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'reconcile_khata' }),
+                  }),
+                  fetch('/api/admin/khata/expenses', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'sync_to_ledger' }),
+                  }),
+                ]);
                 const d = await res.json().catch(() => ({}));
+                const ed = await expRes.json().catch(() => ({}));
                 if (!res.ok || !d.success) {
                   setMsg(d.message || 'Khata sync failed.');
                   return;
                 }
-                setMsg(`Khata synced! Checked ${d.checked} entries · Kept ${d.kept_paid} Paid/Received · Reversed ${d.reversed_pending} Pending/Unpaid entries (saved in Audit Log).`);
+                const expMsg = ed?.success ? ` · Expenses synced: ${ed.synced} new (${ed.exists} already in ledger)` : '';
+                setMsg(`Khata synced! Checked ${d.checked} booking entries · Kept ${d.kept_paid} Paid/Received · Reversed ${d.reversed_pending} Pending/Unpaid${expMsg}.`);
                 await loadAll();
                 void loadAudit(true);
               } catch (e: any) {
