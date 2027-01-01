@@ -1560,17 +1560,23 @@ export default function KhataClient() {
 
       {tab === 'cashbook' && (() => {
         const accountNameById = new Map<string, string>(accounts.map((a) => [a.id, a.account_name]));
+        // Exclude auto-synced EXP-* expense mirror rows from Cashbook & Account balances
+        // (they belong in Party Ledger only; otherwise every expense double-counts as IN + OUT).
+        const isExpenseMirror = (e: any) =>
+          /^EXP-/i.test(String(e?.reference_number || '').trim()) || String(e?.link_type || '') === 'expense';
+        const cashLedgerEntries = entries.filter((e) => !e.is_reversed && !isExpenseMirror(e));
+
         const totalAccountsOpening = roundInr(accounts.reduce((s, a) => s + Number(a.opening_balance || 0), 0));
-        const priorEntries = entries.filter((e) => !e.is_reversed && cashbookDate && String(e.entry_date || '').slice(0, 10) < cashbookDate);
+        const priorEntries = cashLedgerEntries.filter((e) => cashbookDate && String(e.entry_date || '').slice(0, 10) < cashbookDate);
         const priorExpenses = expenses.filter((ex) => cashbookDate && String(ex.expense_date || '').slice(0, 10) < cashbookDate);
         const priorIn = roundInr(priorEntries.filter((e) => e.direction === 'credit').reduce((s, e) => s + Number(e.amount || 0), 0));
         const priorOut = roundInr(
           priorEntries.filter((e) => e.direction === 'debit').reduce((s, e) => s + Number(e.amount || 0), 0) +
-          priorExpenses.reduce((s, ex) => s + Number(ex.amount || 0), 0)
+          priorExpenses.reduce((s, ex) => s + Number(ex.amount || 0) + Number(ex.gst_amount || 0), 0)
         );
         const dailyOpening = roundInr(totalAccountsOpening + priorIn - priorOut);
 
-        const dayEntries = entries.filter((e) => !e.is_reversed && String(e.entry_date || '').slice(0, 10) === cashbookDate);
+        const dayEntries = cashLedgerEntries.filter((e) => String(e.entry_date || '').slice(0, 10) === cashbookDate);
         const dayExpenses = expenses.filter((ex) => String(ex.expense_date || '').slice(0, 10) === cashbookDate);
         const dayIn = roundInr(dayEntries.filter((e) => e.direction === 'credit').reduce((s, e) => s + Number(e.amount || 0), 0));
         const dayOutLedger = roundInr(dayEntries.filter((e) => e.direction === 'debit').reduce((s, e) => s + Number(e.amount || 0), 0));
@@ -1599,7 +1605,7 @@ export default function KhataClient() {
         const otherMove = { mIn: otherIn, mOut: otherOut, mNet: roundInr(otherIn - otherOut) };
 
         const accountCards = accounts.map((a) => {
-          const linkedLedger = entries.filter((e) => !e.is_reversed && e.account_id === a.id);
+          const linkedLedger = cashLedgerEntries.filter((e) => e.account_id === a.id);
           const linkedExp = expenses.filter((ex) => ex.account_id === a.id);
           const totalIn = roundInr(linkedLedger.filter((e) => e.direction === 'credit').reduce((s, e) => s + Number(e.amount || 0), 0));
           const totalOut = roundInr(
@@ -1614,22 +1620,28 @@ export default function KhataClient() {
         const cashbookRows = [
           ...dayEntries.map((e) => ({
             id: `le-${e.id}`,
+            source: 'ledger' as const,
+            raw: e,
             kind: e.direction === 'credit' ? 'IN (Jama)' : 'OUT (Udhar)',
             isIn: e.direction === 'credit',
             label: `${e.khata_parties?.party_name || 'Party'} — ${String(e.entry_type || '').replace(/_/g, ' ')}`,
             account: (e.account_id && accountNameById.get(e.account_id)) || 'Unassigned',
             mode: String(e.payment_mode || 'cash').replace(/_/g, ' '),
             ref: e.reference_number || '—',
+            proofUrl: e.attachment_url || '',
             amount: roundInr(Number(e.amount || 0)),
           })),
           ...dayExpenses.map((ex) => ({
             id: `ex-${ex.id}`,
+            source: 'expense' as const,
+            raw: ex,
             kind: 'OUT (Expense)',
             isIn: false,
             label: `${ex.category}: ${ex.description}`,
             account: (ex.account_id && accountNameById.get(ex.account_id)) || 'Unassigned',
             mode: String(ex.payment_mode || 'cash').replace(/_/g, ' '),
-            ref: ex.reference_number || '—',
+            ref: ex.reference_number || `EXP-${String(ex.id).slice(0, 8).toUpperCase()}`,
+            proofUrl: ex.receipt_url || '',
             amount: roundInr(Number(ex.amount || 0) + Number(ex.gst_amount || 0)),
           })),
         ];
@@ -1641,29 +1653,31 @@ export default function KhataClient() {
               <button
                 type="button"
                 onClick={() => setAccountModal(true)}
-                className="px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
               >
                 + Add Account
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {accountCards.length === 0 ? (
-                <div className="col-span-full bg-white border border-slate-200 rounded-xl p-6 text-center text-slate-500 text-sm">
+                <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-6 text-center text-slate-500 text-sm">
                   No cashbook accounts configured yet. Click <strong>+ Add Account</strong> to add Office Cash, Bank, or UPI.
                 </div>
               ) : (
                 accountCards.map(({ a, opening, totalIn, totalOut, current }) => (
-                  <div key={a.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 shadow-xs">
+                  <div key={a.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 shadow-2xs hover:shadow-md transition">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
                         {String(a.account_type || 'cash').replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[11px] text-slate-400">Open: ₹{opening.toLocaleString('en-IN')}</span>
+                      <span className="text-[11px] font-mono text-slate-400">Open: ₹{opening.toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="text-base font-extrabold text-slate-900">{a.account_name}</div>
-                    <div className="text-2xl font-black text-blue-700">₹ {current.toLocaleString('en-IN')}</div>
-                    <div className="flex justify-between text-[11px] font-semibold pt-1 border-t border-slate-100">
+                    <div className="text-sm font-extrabold text-slate-900 truncate" title={a.account_name}>{a.account_name}</div>
+                    <div className={`text-2xl font-black font-mono ${current < 0 ? 'text-rose-700' : 'text-blue-700'}`}>
+                      ₹ {current.toLocaleString('en-IN')}
+                    </div>
+                    <div className="flex justify-between text-[11px] font-bold pt-2 border-t border-slate-100 font-mono">
                       <span className="text-emerald-700">In: ₹{totalIn.toLocaleString('en-IN')}</span>
                       <span className="text-rose-700">Out: ₹{totalOut.toLocaleString('en-IN')}</span>
                     </div>
@@ -1677,7 +1691,7 @@ export default function KhataClient() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-slate-900">Daily Cashbook</h3>
-                  <p className="text-xs text-slate-500">Opening balance, received (IN), paid (OUT), closing balance, and separate Cash / Bank / UPI movements.</p>
+                  <p className="text-xs text-slate-500">Opening balance, received (IN), paid (OUT), closing balance &amp; separate Cash / Bank / UPI movements (no expense double-count).</p>
                 </div>
                 <ModernDatePicker
                   value={cashbookDate}
@@ -1688,21 +1702,21 @@ export default function KhataClient() {
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                  <p className="text-[11px] font-bold text-slate-600 uppercase">Opening Balance</p>
-                  <p className="text-lg font-black text-slate-900 mt-0.5">₹ {dailyOpening.toLocaleString('en-IN')}</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center">
+                  <p className="text-[10px] font-bold text-slate-600 uppercase">Opening Balance</p>
+                  <p className="text-lg font-black font-mono text-slate-900 mt-0.5">₹ {dailyOpening.toLocaleString('en-IN')}</p>
                 </div>
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-center">
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase">Received (IN)</p>
-                  <p className="text-lg font-black text-emerald-700 mt-0.5">₹ {dayIn.toLocaleString('en-IN')}</p>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 text-center">
+                  <p className="text-[10px] font-bold text-emerald-700 uppercase">Received (IN)</p>
+                  <p className="text-lg font-black font-mono text-emerald-700 mt-0.5">₹ {dayIn.toLocaleString('en-IN')}</p>
                 </div>
-                <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-center">
-                  <p className="text-[11px] font-bold text-rose-700 uppercase">Paid (OUT)</p>
-                  <p className="text-lg font-black text-rose-700 mt-0.5">₹ {dayOutTotal.toLocaleString('en-IN')}</p>
+                <div className="rounded-2xl border border-rose-200 bg-rose-50/60 p-3 text-center">
+                  <p className="text-[10px] font-bold text-rose-700 uppercase">Paid (OUT)</p>
+                  <p className="text-lg font-black font-mono text-rose-700 mt-0.5">₹ {dayOutTotal.toLocaleString('en-IN')}</p>
                 </div>
-                <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-center">
-                  <p className="text-[11px] font-bold text-blue-700 uppercase">Closing Balance</p>
-                  <p className="text-lg font-black text-blue-800 mt-0.5">₹ {dayClosing.toLocaleString('en-IN')}</p>
+                <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-3 text-center">
+                  <p className="text-[10px] font-bold text-blue-700 uppercase">Closing Balance</p>
+                  <p className="text-lg font-black font-mono text-blue-800 mt-0.5">₹ {dayClosing.toLocaleString('en-IN')}</p>
                 </div>
               </div>
 
@@ -1714,51 +1728,102 @@ export default function KhataClient() {
                   { title: 'UPI Movement', ...upiMove },
                   { title: 'Other / Adjustment', ...otherMove },
                 ].map((m) => (
-                  <div key={m.title} className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1">
+                  <div key={m.title} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 text-xs space-y-1">
                     <p className="font-extrabold text-slate-700">{m.title}</p>
-                    <div className="flex justify-between">
-                      <span className="text-emerald-700 font-semibold">IN: ₹{m.mIn.toLocaleString('en-IN')}</span>
-                      <span className="text-rose-700 font-semibold">OUT: ₹{m.mOut.toLocaleString('en-IN')}</span>
+                    <div className="flex justify-between font-mono text-[11px]">
+                      <span className="text-emerald-700 font-bold">IN: ₹{m.mIn.toLocaleString('en-IN')}</span>
+                      <span className="text-rose-700 font-bold">OUT: ₹{m.mOut.toLocaleString('en-IN')}</span>
                       <span className={`font-black ${m.mNet >= 0 ? 'text-slate-900' : 'text-rose-700'}`}>Net: ₹{m.mNet.toLocaleString('en-IN')}</span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-x-auto">
-                <table className="w-full text-left text-xs min-w-[650px]">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
-                    <tr>
-                      <th className="p-3">Type</th>
-                      <th className="p-3">Details</th>
-                      <th className="p-3">Account</th>
-                      <th className="p-3">Mode</th>
-                      <th className="p-3">Ref No.</th>
-                      <th className="p-3 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {cashbookRows.length === 0 ? (
-                      <tr><td colSpan={6} className="p-6 text-center text-slate-500">No cashbook entries for {cashbookDate}.</td></tr>
-                    ) : (
-                      cashbookRows.map((r) => (
-                        <tr key={r.id}>
-                          <td className="p-3 font-bold">
-                            <span className={r.isIn ? 'text-emerald-700' : 'text-rose-700'}>{r.kind}</span>
-                          </td>
-                          <td className="p-3 text-slate-800 capitalize">{r.label}</td>
-                          <td className="p-3 text-slate-600">{r.account}</td>
-                          <td className="p-3 text-slate-600 capitalize">{r.mode}</td>
-                          <td className="p-3 font-mono text-slate-500">{r.ref}</td>
-                          <td className={`p-3 text-right font-extrabold ${r.isIn ? 'text-emerald-700' : 'text-rose-700'}`}>
-                            {r.isIn ? '+' : '-'}₹ {r.amount.toLocaleString('en-IN')}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              {cashbookRows.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-2xl">
+                  No cashbook entries for {cashbookDate}.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {cashbookRows.map((r) => (
+                    <div key={r.id} className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                            r.isIn ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                          }`}>
+                            {r.kind}
+                          </span>
+                          <div className="text-sm font-extrabold text-slate-900 mt-1.5 leading-snug capitalize">{r.label}</div>
+                        </div>
+                        <div className={`text-base font-black font-mono shrink-0 ${r.isIn ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {r.isIn ? '+' : '-'}₹{r.amount.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
+                        <div className="px-2 py-1 rounded-lg bg-slate-50">
+                          <span className="block text-[9px] font-bold uppercase text-slate-400">Account</span>
+                          <span className="font-bold text-slate-800 truncate block">{r.account}</span>
+                        </div>
+                        <div className="px-2 py-1 rounded-lg bg-slate-50">
+                          <span className="block text-[9px] font-bold uppercase text-slate-400">Mode / Ref</span>
+                          <span className="font-bold text-slate-800 uppercase truncate block font-mono">{r.mode} · {r.ref}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <div>
+                          {r.proofUrl ? (
+                            <a
+                              href={r.proofUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-extrabold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              View Proof ↗
+                            </a>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-semibold">No proof</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (r.source === 'ledger') {
+                              const e = r.raw;
+                              setEditingEntryId(e.id);
+                              setEntryError(null);
+                              setEntryForm({
+                                party_id: e.party_id || '',
+                                entry_date: String(e.entry_date || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+                                entry_type: e.entry_type || 'udhar',
+                                direction: e.direction === 'credit' ? 'credit' : 'debit',
+                                amount: String(e.amount ?? ''),
+                                payment_mode: e.payment_mode || 'cash',
+                                account_id: e.account_id || '',
+                                reference_number: e.reference_number || '',
+                                due_date: e.due_date ? String(e.due_date).slice(0, 10) : '',
+                                link_type: e.link_type || 'none',
+                                link_reference: e.link_reference || '',
+                                payment_status: e.payment_status || 'pending',
+                                reminder_date: e.reminder_date || '',
+                                attachment_name: e.attachment_name || '',
+                                attachment_url: e.attachment_url || '',
+                                description: e.description || '',
+                              });
+                              setEntryModal(true);
+                            } else {
+                              setTab('expenses');
+                            }
+                          }}
+                          className="px-3 py-1 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold cursor-pointer"
+                        >
+                          {r.source === 'ledger' ? 'Edit' : 'View Expense'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         );
