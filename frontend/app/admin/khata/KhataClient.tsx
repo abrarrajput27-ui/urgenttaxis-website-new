@@ -6,6 +6,112 @@ import ProfitMarginTab from './ProfitMarginTab';
 import ModernDatePicker from '@/components/admin/ModernDatePicker';
 import { adminPrompt } from '@/components/admin/AdminPromptHost';
 
+const COUNTRY_CODES = [
+  { code: '+91', flag: '🇮🇳', label: 'IN +91', max: 10 },
+  { code: '+971', flag: '🇦🇪', label: 'AE +971', max: 9 },
+  { code: '+44', flag: '🇬🇧', label: 'UK +44', max: 10 },
+  { code: '+1', flag: '🇺🇸', label: 'US +1', max: 10 },
+  { code: '+61', flag: '🇦🇺', label: 'AU +61', max: 9 },
+  { code: '+65', flag: '🇸🇬', label: 'SG +65', max: 8 },
+  { code: '+977', flag: '🇳🇵', label: 'NP +977', max: 10 },
+  { code: '+880', flag: '🇧🇩', label: 'BD +880', max: 10 },
+];
+
+/** Auto-capitalize first letter after every space, hyphen, or slash. */
+function toTitleCase(raw: string): string {
+  return raw.replace(/(^|[\s\-/])([a-zA-Z])/g, (_, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
+}
+
+/** Letters, spaces, dots, hyphens, ampersands only + Title Case. */
+function onlyName(raw: string): string {
+  return toTitleCase(raw.replace(/[^a-zA-Z\s.&'-]/g, ''));
+}
+
+/** Digits only with optional max length. */
+function onlyDigits(raw: string, maxLen?: number): string {
+  const d = raw.replace(/\D/g, '');
+  return maxLen ? d.slice(0, maxLen) : d;
+}
+
+/** Digits + at most one decimal point (max 2 decimals). */
+function onlyDecimal(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  if (parts.length <= 1) return parts[0];
+  return `${parts[0]}.${parts.slice(1).join('').slice(0, 2)}`;
+}
+
+/** Format transaction / UTR / ref numbers as uppercase groups of 4: XXXX XXXX XXXX. */
+function formatTxnRef(raw: string): string {
+  const alnum = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+  return alnum.replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+function splitPhoneCountry(raw: string): { code: string; local: string } {
+  const s = String(raw || '').trim();
+  const digits = s.replace(/\D/g, '');
+  if (s.startsWith('+')) {
+    for (const c of COUNTRY_CODES) {
+      const cd = c.code.replace('+', '');
+      if (digits.startsWith(cd)) return { code: c.code, local: digits.slice(cd.length, cd.length + c.max) };
+    }
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return { code: '+91', local: digits.slice(2, 12) };
+  }
+  return { code: '+91', local: digits.slice(0, 10) };
+}
+
+function CountryPhoneField({
+  value,
+  onChange,
+  required,
+  placeholder,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  required?: boolean;
+  placeholder?: string;
+}) {
+  const { code, local } = splitPhoneCountry(value);
+  const meta = COUNTRY_CODES.find((c) => c.code === code) || COUNTRY_CODES[0];
+  return (
+    <div className="flex items-stretch rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 transition">
+      <select
+        aria-label="Country code"
+        value={code}
+        onChange={(e) => {
+          const nextCode = e.target.value;
+          const nextMeta = COUNTRY_CODES.find((c) => c.code === nextCode) || COUNTRY_CODES[0];
+          const trimmedLocal = local.slice(0, nextMeta.max);
+          onChange(nextCode === '+91' ? trimmedLocal : `${nextCode}${trimmedLocal}`);
+        }}
+        className="px-2 py-2.5 bg-slate-50 border-r border-slate-200 text-xs font-bold text-slate-700 outline-none shrink-0 cursor-pointer"
+      >
+        {COUNTRY_CODES.map((c) => (
+          <option key={c.code} value={c.code}>{c.flag} {c.code}</option>
+        ))}
+      </select>
+      <input
+        required={required}
+        type="tel"
+        inputMode="numeric"
+        maxLength={meta.max}
+        placeholder={placeholder || `${meta.max}-digit mobile`}
+        value={local}
+        onChange={(e) => {
+          const digits = onlyDigits(e.target.value, meta.max);
+          onChange(code === '+91' ? digits : `${code}${digits}`);
+        }}
+        className="flex-1 min-w-0 px-3 py-2.5 bg-white text-sm font-mono font-semibold text-slate-900 outline-none"
+      />
+    </div>
+  );
+}
+
+const MODAL_INPUT_CLS =
+  'w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition';
+
 export default function KhataClient() {
   const [tab, setTab] = useState<'parties' | 'ledger' | 'cashbook' | 'expenses' | 'emi' | 'profit' | 'audit'>('ledger');
   const [parties, setParties] = useState<any[]>([]);
@@ -1813,176 +1919,184 @@ export default function KhataClient() {
               });
               void loadAll();
             }}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  {editingPartyId ? 'Edit Khata Party' : 'Add Khata Party (Customer / Driver / Vendor / Travel Agent)'}
-                </h3>
-                <p className="text-[11px] text-slate-500">Party profile with credit limit, GSTIN, opening balance &amp; duplicate mobile check.</p>
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-800 via-blue-700 to-emerald-600 text-white rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">👤</div>
+                <div>
+                  <h3 className="text-base font-extrabold leading-tight">
+                    {editingPartyId ? 'Edit Khata Party' : 'Add Khata Party'}
+                  </h3>
+                  <p className="text-[11px] text-blue-100">Customer · Driver · Vendor · Partner · Travel Agent · Staff</p>
+                </div>
               </div>
-              <button type="button" onClick={() => { setPartyModal(false); setEditingPartyId(null); setPartyError(null); }} className="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => { setPartyModal(false); setEditingPartyId(null); setPartyError(null); }} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
             </div>
 
-            {partyError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{partyError}</div>
-            )}
+            <div className="p-5 space-y-4">
+              {partyError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{partyError}</div>
+              )}
 
-            <div className="space-y-1">
-              <span className="font-bold text-slate-700">Party Type *</span>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                {[
-                  { id: 'customer', label: 'Customer' },
-                  { id: 'driver', label: 'Driver' },
-                  { id: 'vendor', label: 'Vendor' },
-                  { id: 'travel_agent', label: 'Travel Agent' },
-                  { id: 'owner', label: 'Owner' },
-                  { id: 'employee', label: 'Staff' },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setPartyForm({ ...partyForm, party_type: t.id })}
-                    className={`py-1.5 px-1 rounded-xl font-bold border text-[10px] transition cursor-pointer ${
-                      partyForm.party_type === t.id
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                <span className="font-extrabold text-slate-700 uppercase tracking-wide text-[10px]">1. Party Type *</span>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                  {[
+                    { id: 'customer', label: 'Customer' },
+                    { id: 'driver', label: 'Driver' },
+                    { id: 'vendor', label: 'Vendor' },
+                    { id: 'travel_agent', label: 'Travel Agent' },
+                    { id: 'owner', label: 'Owner' },
+                    { id: 'employee', label: 'Partner / Staff' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setPartyForm({ ...partyForm, party_type: t.id })}
+                      className={`py-2 px-1 rounded-xl font-bold border text-[10px] transition cursor-pointer ${
+                        partyForm.party_type === t.id
+                          ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                <span className="font-extrabold text-slate-700 uppercase tracking-wide text-[10px] block">2. Contact &amp; Location Details</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="font-bold text-slate-700">Party / Firm Name *</span>
+                    <input
+                      required
+                      placeholder="e.g. Agam Chaudhary / Samriddhi Tourism"
+                      value={partyForm.party_name}
+                      onChange={(e) => setPartyForm({ ...partyForm, party_name: toTitleCase(e.target.value) })}
+                      className={MODAL_INPUT_CLS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Mobile (Primary) *</span>
+                    <CountryPhoneField
+                      required
+                      value={partyForm.mobile}
+                      onChange={(val) => setPartyForm({ ...partyForm, mobile: val })}
+                      placeholder="10-digit mobile"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Alt. Mobile</span>
+                    <CountryPhoneField
+                      value={partyForm.alt_mobile}
+                      onChange={(val) => setPartyForm({ ...partyForm, alt_mobile: val })}
+                      placeholder="Secondary mobile"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Email</span>
+                    <input
+                      type="email"
+                      placeholder="name@example.com"
+                      value={partyForm.email}
+                      onChange={(e) => setPartyForm({ ...partyForm, email: e.target.value.trim().toLowerCase() })}
+                      className={MODAL_INPUT_CLS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Contact Person</span>
+                    <input
+                      placeholder="Full Name"
+                      value={partyForm.contact_person}
+                      onChange={(e) => setPartyForm({ ...partyForm, contact_person: onlyName(e.target.value) })}
+                      className={MODAL_INPUT_CLS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">City *</span>
+                    <input
+                      placeholder="e.g. Ghaziabad / Noida"
+                      value={partyForm.city}
+                      onChange={(e) => setPartyForm({ ...partyForm, city: onlyName(e.target.value) })}
+                      className={MODAL_INPUT_CLS}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">State</span>
+                    <input
+                      placeholder="e.g. Uttar Pradesh / Delhi"
+                      value={partyForm.state}
+                      onChange={(e) => setPartyForm({ ...partyForm, state: onlyName(e.target.value) })}
+                      className={MODAL_INPUT_CLS}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-blue-50/40 border border-blue-200/70 space-y-2.5">
+                <span className="font-extrabold text-blue-900 uppercase tracking-wide text-[10px] block">3. Opening Balance, Credit &amp; Tax Profile</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Opening Balance (₹)</span>
+                    <input inputMode="decimal" placeholder="0" value={partyForm.opening_balance} onChange={(e) => setPartyForm({ ...partyForm, opening_balance: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Balance Type *</span>
+                    <select value={partyForm.opening_balance_direction} onChange={(e) => setPartyForm({ ...partyForm, opening_balance_direction: e.target.value })} className={MODAL_INPUT_CLS}>
+                      <option value="receivable">Receivable (Dr — Lena Hai)</option>
+                      <option value="payable">Payable (Cr — Dena Hai)</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Credit Limit (₹)</span>
+                    <input inputMode="decimal" placeholder="Optional" value={partyForm.credit_limit} onChange={(e) => setPartyForm({ ...partyForm, credit_limit: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono`} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Party Group</span>
+                    <select value={partyForm.party_group} onChange={(e) => setPartyForm({ ...partyForm, party_group: e.target.value })} className={MODAL_INPUT_CLS}>
+                      <option value="">General</option>
+                      <option value="Regular">Regular</option>
+                      <option value="Corporate">Corporate / B2B</option>
+                      <option value="VIP">VIP</option>
+                      <option value="Fleet Partner">Fleet Partner</option>
+                      <option value="Fuel / Workshop">Fuel / Workshop</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Opening Date</span>
+                    <ModernDatePicker value={partyForm.opening_date} onChange={(val) => setPartyForm({ ...partyForm, opening_date: val })} placeholder="Opening Date" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Payment Terms</span>
+                    <select value={partyForm.payment_terms} onChange={(e) => setPartyForm({ ...partyForm, payment_terms: e.target.value })} className={MODAL_INPUT_CLS}>
+                      <option value="">Immediate</option>
+                      <option value="7 Days">7 Days</option>
+                      <option value="15 Days">15 Days</option>
+                      <option value="30 Days">30 Days</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">GSTIN (Optional)</span>
+                    <input maxLength={15} placeholder="22AAAAA0000A1Z5" value={partyForm.gstin} onChange={(e) => setPartyForm({ ...partyForm, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) })} className={`${MODAL_INPUT_CLS} font-mono uppercase`} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">PAN (Optional)</span>
+                    <input maxLength={10} placeholder="ABCDE1234F" value={partyForm.pan} onChange={(e) => setPartyForm({ ...partyForm, pan: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) })} className={`${MODAL_INPUT_CLS} font-mono uppercase`} />
+                  </label>
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="font-bold text-slate-700">Internal Notes</span>
+                    <input placeholder="Any Special Billing Or Credit Terms..." value={partyForm.notes} onChange={(e) => setPartyForm({ ...partyForm, notes: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
+                  </label>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <label className="space-y-1 sm:col-span-2">
-                <span className="font-bold text-slate-700">Party / Firm Name *</span>
-                <input
-                  required
-                  placeholder="e.g. Sneha Mishra / Samriddhi Tourism"
-                  value={partyForm.party_name}
-                  onChange={(e) => setPartyForm({ ...partyForm, party_name: e.target.value.replace(/\b([a-zA-Z])/g, (m) => m.toUpperCase()) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Mobile (Primary) *</span>
-                <input
-                  required
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="10-digit mobile"
-                  value={partyForm.mobile}
-                  onChange={(e) => setPartyForm({ ...partyForm, mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Alt. Mobile</span>
-                <input
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="Secondary mobile"
-                  value={partyForm.alt_mobile}
-                  onChange={(e) => setPartyForm({ ...partyForm, alt_mobile: e.target.value.replace(/\D/g, '').slice(0, 10) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Email</span>
-                <input
-                  type="email"
-                  placeholder="name@example.com"
-                  value={partyForm.email}
-                  onChange={(e) => setPartyForm({ ...partyForm, email: e.target.value.trim() })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Contact Person</span>
-                <input
-                  placeholder="Contact person name"
-                  value={partyForm.contact_person}
-                  onChange={(e) => setPartyForm({ ...partyForm, contact_person: e.target.value.replace(/\b([a-zA-Z])/g, (m) => m.toUpperCase()) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">City *</span>
-                <input
-                  placeholder="e.g. Ghaziabad / Noida"
-                  value={partyForm.city}
-                  onChange={(e) => setPartyForm({ ...partyForm, city: e.target.value.replace(/\b([a-zA-Z])/g, (m) => m.toUpperCase()) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">State</span>
-                <input
-                  placeholder="e.g. Uttar Pradesh / Delhi"
-                  value={partyForm.state}
-                  onChange={(e) => setPartyForm({ ...partyForm, state: e.target.value.replace(/\b([a-zA-Z])/g, (m) => m.toUpperCase()) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Opening Balance (₹)</span>
-                <input type="number" min="0" step="0.01" value={partyForm.opening_balance} onChange={(e) => setPartyForm({ ...partyForm, opening_balance: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-sm" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Balance Type *</span>
-                <select value={partyForm.opening_balance_direction} onChange={(e) => setPartyForm({ ...partyForm, opening_balance_direction: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
-                  <option value="receivable">Receivable (Dr)</option>
-                  <option value="payable">Payable (Cr)</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Credit Limit (₹)</span>
-                <input type="number" min="0" placeholder="Optional" value={partyForm.credit_limit} onChange={(e) => setPartyForm({ ...partyForm, credit_limit: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Party Group</span>
-                <select value={partyForm.party_group} onChange={(e) => setPartyForm({ ...partyForm, party_group: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
-                  <option value="">General</option>
-                  <option value="Regular">Regular</option>
-                  <option value="Corporate">Corporate / B2B</option>
-                  <option value="VIP">VIP</option>
-                  <option value="Fleet Partner">Fleet Partner</option>
-                  <option value="Fuel / Workshop">Fuel / Workshop</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Opening Date</span>
-                <ModernDatePicker value={partyForm.opening_date} onChange={(val) => setPartyForm({ ...partyForm, opening_date: val })} placeholder="Opening Date" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Payment Terms</span>
-                <select value={partyForm.payment_terms} onChange={(e) => setPartyForm({ ...partyForm, payment_terms: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
-                  <option value="">Immediate</option>
-                  <option value="7 Days">7 Days</option>
-                  <option value="15 Days">15 Days</option>
-                  <option value="30 Days">30 Days</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">GSTIN (Optional)</span>
-                <input maxLength={15} placeholder="22AAAAA0000A1Z5" value={partyForm.gstin} onChange={(e) => setPartyForm({ ...partyForm, gstin: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono uppercase text-sm" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">PAN (Optional)</span>
-                <input maxLength={10} placeholder="ABCDE1234F" value={partyForm.pan} onChange={(e) => setPartyForm({ ...partyForm, pan: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono uppercase text-sm" />
-              </label>
-              <label className="space-y-1 sm:col-span-2">
-                <span className="font-bold text-slate-700">Internal Notes</span>
-                <input placeholder="Any special billing/credit terms..." value={partyForm.notes} onChange={(e) => setPartyForm({ ...partyForm, notes: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => { setPartyModal(false); setEditingPartyId(null); setPartyError(null); }} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50">{saving ? 'Saving...' : (editingPartyId ? 'Update Party' : 'Save Party')}</button>
+            <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+              <button type="button" onClick={() => { setPartyModal(false); setEditingPartyId(null); setPartyError(null); }} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-blue-700 to-emerald-600 hover:from-blue-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : (editingPartyId ? 'Update Party' : 'Save Party')}</button>
             </div>
           </form>
         </div>
@@ -2042,123 +2156,130 @@ export default function KhataClient() {
               });
               void loadAll();
             }}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Add Cash / Bank / UPI Account</h3>
-                <p className="text-[11px] text-slate-500">Account numbers are masked automatically. Opening balance is recorded cleanly.</p>
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-teal-700 via-blue-700 to-emerald-600 text-white rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">🏦</div>
+                <div>
+                  <h3 className="text-base font-extrabold leading-tight">Add Cash / Bank / UPI Account</h3>
+                  <p className="text-[11px] text-teal-100">Masked account storage · Opening balance tracked cleanly</p>
+                </div>
               </div>
-              <button type="button" onClick={() => { setAccountModal(false); setAccountError(null); }} className="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => { setAccountModal(false); setAccountError(null); }} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
             </div>
 
-            {accountError && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{accountError}</div>
-            )}
+            <div className="p-5 space-y-4">
+              {accountError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{accountError}</div>
+              )}
 
-            <div className="space-y-1">
-              <span className="font-bold text-slate-700">Account Type *</span>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[
-                  { id: 'office_cash', label: 'Cash' },
-                  { id: 'bank', label: 'Bank' },
-                  { id: 'upi', label: 'UPI' },
-                  { id: 'other', label: 'Other' },
-                ].map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setAccountForm({ ...accountForm, account_type: t.id })}
-                    className={`py-2 rounded-xl font-bold border transition cursor-pointer ${
-                      accountForm.account_type === t.id
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                <span className="font-extrabold text-slate-700 uppercase tracking-wide text-[10px]">1. Account Type *</span>
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { id: 'office_cash', label: '💵 Cash' },
+                    { id: 'bank', label: '🏦 Bank' },
+                    { id: 'upi', label: '📲 UPI' },
+                    { id: 'other', label: '📁 Other' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setAccountForm({ ...accountForm, account_type: t.id })}
+                      className={`py-2.5 rounded-xl font-bold border transition cursor-pointer ${
+                        accountForm.account_type === t.id
+                          ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-teal-50'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
+                <span className="font-extrabold text-slate-700 uppercase tracking-wide text-[10px] block">2. Account Details</span>
+                <label className="block space-y-1">
+                  <span className="font-bold text-slate-700">Account Name *</span>
+                  <input
+                    required
+                    placeholder="e.g. Office Cash, HDFC Current, Imran UPI"
+                    value={accountForm.account_name}
+                    onChange={(e) => setAccountForm({ ...accountForm, account_name: toTitleCase(e.target.value) })}
+                    className={MODAL_INPUT_CLS}
+                  />
+                </label>
+
+                {accountForm.account_type === 'bank' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-blue-50/60 border border-blue-200">
+                    <label className="space-y-1">
+                      <span className="font-bold text-blue-900">Bank Name *</span>
+                      <input required placeholder="e.g. HDFC Bank / ICICI Bank" value={accountForm.bank_name} onChange={(e) => setAccountForm({ ...accountForm, bank_name: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-blue-900">Account Holder</span>
+                      <input placeholder="e.g. Urgent Taxis" value={accountForm.account_holder} onChange={(e) => setAccountForm({ ...accountForm, account_holder: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-blue-900">Account Number (Masked)</span>
+                      <input inputMode="numeric" placeholder="XXXX XXXX XXXX" value={accountForm.account_number} onChange={(e) => setAccountForm({ ...accountForm, account_number: onlyDigits(e.target.value, 18) })} className={`${MODAL_INPUT_CLS} font-mono`} />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-blue-900">IFSC Code</span>
+                      <input maxLength={11} placeholder="HDFC0001234" value={accountForm.ifsc} onChange={(e) => setAccountForm({ ...accountForm, ifsc: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11) })} className={`${MODAL_INPUT_CLS} font-mono uppercase`} />
+                    </label>
+                  </div>
+                )}
+
+                {accountForm.account_type === 'upi' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                    <label className="space-y-1">
+                      <span className="font-bold text-emerald-900">UPI ID *</span>
+                      <input required placeholder="urgenttaxis@okhdfcbank" value={accountForm.upi_id} onChange={(e) => setAccountForm({ ...accountForm, upi_id: e.target.value.trim().toLowerCase() })} className={`${MODAL_INPUT_CLS} font-mono`} />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="font-bold text-emerald-900">Account Holder</span>
+                      <input placeholder="e.g. Urgent Taxis" value={accountForm.account_holder} onChange={(e) => setAccountForm({ ...accountForm, account_holder: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-blue-50/40 border border-blue-200/70 grid grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Opening Balance (₹) *</span>
+                  <input required inputMode="decimal" placeholder="0" value={accountForm.opening_balance} onChange={(e) => setAccountForm({ ...accountForm, opening_balance: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Balance Type *</span>
+                  <select value={accountForm.opening_balance_type} onChange={(e) => setAccountForm({ ...accountForm, opening_balance_type: e.target.value })} className={MODAL_INPUT_CLS}>
+                    <option value="debit">Debit (Dr — Available)</option>
+                    <option value="credit">Credit (Cr — Overdraft)</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Opening Date *</span>
+                  <ModernDatePicker required value={accountForm.opening_date} onChange={(val) => setAccountForm({ ...accountForm, opening_date: val })} placeholder="Opening Date *" />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Status *</span>
+                  <select value={accountForm.is_active ? 'active' : 'inactive'} onChange={(e) => setAccountForm({ ...accountForm, is_active: e.target.value === 'active' })} className={MODAL_INPUT_CLS}>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+                <label className="space-y-1 col-span-2">
+                  <span className="font-bold text-slate-700">Remarks (Optional)</span>
+                  <input placeholder="e.g. Office Petty Cash Box / Primary Collection UPI" value={accountForm.remarks} onChange={(e) => setAccountForm({ ...accountForm, remarks: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
+                </label>
               </div>
             </div>
 
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Account Name *</span>
-              <input
-                required
-                placeholder="e.g. Office Cash, HDFC Current, PhonePe UPI"
-                value={accountForm.account_name}
-                onChange={(e) => setAccountForm({ ...accountForm, account_name: e.target.value })}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-              />
-            </label>
-
-            {accountForm.account_type === 'bank' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-blue-50/50 border border-blue-200">
-                <label className="space-y-1">
-                  <span className="font-bold text-blue-900">Bank Name *</span>
-                  <input required placeholder="e.g. HDFC Bank / ICICI" value={accountForm.bank_name} onChange={(e) => setAccountForm({ ...accountForm, bank_name: e.target.value })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm" />
-                </label>
-                <label className="space-y-1">
-                  <span className="font-bold text-blue-900">Account Holder</span>
-                  <input placeholder="e.g. Urgent Taxis" value={accountForm.account_holder} onChange={(e) => setAccountForm({ ...accountForm, account_holder: e.target.value })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm" />
-                </label>
-                <label className="space-y-1">
-                  <span className="font-bold text-blue-900">Account Number (Masked)</span>
-                  <input inputMode="numeric" placeholder="Last 4 digits saved securely" value={accountForm.account_number} onChange={(e) => setAccountForm({ ...accountForm, account_number: e.target.value.replace(/\D/g, '').slice(0, 18) })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-mono text-sm" />
-                </label>
-                <label className="space-y-1">
-                  <span className="font-bold text-blue-900">IFSC Code</span>
-                  <input maxLength={11} placeholder="HDFC0001234" value={accountForm.ifsc} onChange={(e) => setAccountForm({ ...accountForm, ifsc: e.target.value.toUpperCase().slice(0, 11) })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-mono uppercase text-sm" />
-                </label>
-              </div>
-            )}
-
-            {accountForm.account_type === 'upi' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-emerald-50/50 border border-emerald-200">
-                <label className="space-y-1">
-                  <span className="font-bold text-emerald-900">UPI ID *</span>
-                  <input required placeholder="urgenttaxis@okhdfcbank" value={accountForm.upi_id} onChange={(e) => setAccountForm({ ...accountForm, upi_id: e.target.value.trim().toLowerCase() })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-mono text-sm" />
-                </label>
-                <label className="space-y-1">
-                  <span className="font-bold text-emerald-900">Account Holder</span>
-                  <input placeholder="e.g. Urgent Taxis" value={accountForm.account_holder} onChange={(e) => setAccountForm({ ...accountForm, account_holder: e.target.value })} className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-sm" />
-                </label>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Opening Balance (₹) *</span>
-                <input required type="number" step="0.01" min={0} value={accountForm.opening_balance} onChange={(e) => setAccountForm({ ...accountForm, opening_balance: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-sm" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Balance Type *</span>
-                <select value={accountForm.opening_balance_type} onChange={(e) => setAccountForm({ ...accountForm, opening_balance_type: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
-                  <option value="debit">Debit (Dr — Available)</option>
-                  <option value="credit">Credit (Cr — Overdraft)</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Opening Date *</span>
-                <ModernDatePicker required value={accountForm.opening_date} onChange={(val) => setAccountForm({ ...accountForm, opening_date: val })} placeholder="Opening Date *" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Status *</span>
-                <select value={accountForm.is_active ? 'active' : 'inactive'} onChange={(e) => setAccountForm({ ...accountForm, is_active: e.target.value === 'active' })} className="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white text-sm">
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </label>
-            </div>
-
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Remarks (Optional)</span>
-              <input placeholder="e.g. Office petty cash box / Primary collection UPI" value={accountForm.remarks} onChange={(e) => setAccountForm({ ...accountForm, remarks: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-            </label>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => { setAccountModal(false); setAccountError(null); }} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50">{saving ? 'Saving...' : 'Save Account'}</button>
+            <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+              <button type="button" onClick={() => { setAccountModal(false); setAccountError(null); }} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : 'Save Account'}</button>
             </div>
           </form>
         </div>
@@ -2223,15 +2344,19 @@ export default function KhataClient() {
               });
               void loadAll();
             }}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">{editingEntryId ? 'Edit Udhar / Jama Entry' : 'Add Udhar / Jama Entry'}</h3>
-                <p className="text-[11px] text-slate-500">Udhar = Debit/Receivable · Jama = Credit/Payable · Every change is audit logged.</p>
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-blue-800 via-blue-700 to-emerald-600 text-white rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">📒</div>
+                <div>
+                  <h3 className="text-base font-extrabold leading-tight">{editingEntryId ? 'Edit Udhar / Jama Entry' : 'Add Udhar / Jama Entry'}</h3>
+                  <p className="text-[11px] text-blue-100">Udhar = Debit / Receivable · Jama = Credit / Payable · Audit logged</p>
+                </div>
               </div>
-              <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
             </div>
+            <div className="p-5 space-y-3.5">
 
             {entryError && (
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{entryError}</div>
@@ -2276,7 +2401,7 @@ export default function KhataClient() {
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Amount (₹) *</span>
-                <input required type="number" min="1" step="0.01" placeholder="e.g. 2700" value={entryForm.amount} onChange={(e) => setEntryForm({ ...entryForm, amount: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-sm" />
+                <input required inputMode="decimal" placeholder="e.g. 2700" value={entryForm.amount} onChange={(e) => setEntryForm({ ...entryForm, amount: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Payment Mode *</span>
@@ -2298,7 +2423,7 @@ export default function KhataClient() {
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">UTR / Ref No.</span>
-                <input placeholder="Duplicate check enabled" value={entryForm.reference_number} onChange={(e) => setEntryForm({ ...entryForm, reference_number: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono" />
+                <input placeholder="XXXX XXXX XXXX" value={entryForm.reference_number} onChange={(e) => setEntryForm({ ...entryForm, reference_number: formatTxnRef(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono tracking-wider`} />
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Entry Date *</span>
@@ -2344,7 +2469,7 @@ export default function KhataClient() {
 
             <label className="block space-y-1">
               <span className="font-bold text-slate-700">Description / Notes</span>
-              <input placeholder="e.g. Vehicle advance for Mussoorie – Nainital" value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              <input placeholder="e.g. Vehicle Advance For Mussoorie – Nainital" value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
             </label>
 
             <label className="block space-y-1">
@@ -2352,9 +2477,10 @@ export default function KhataClient() {
               <input type="file" accept="image/*,.pdf" onChange={(e) => setEntryForm({ ...entryForm, attachment_name: e.target.files?.[0]?.name || '' })} className="w-full px-2.5 py-1.5 border border-dashed border-slate-300 rounded-xl text-[11px]" />
             </label>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50">{saving ? 'Saving...' : (editingEntryId ? 'Update Entry' : 'Save Entry')}</button>
+            </div>
+            <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+              <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-blue-700 to-emerald-600 hover:from-blue-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : (editingEntryId ? 'Update Entry' : 'Save Entry')}</button>
             </div>
           </form>
         </div>
@@ -2422,15 +2548,19 @@ export default function KhataClient() {
                 });
                 void loadAll();
               }}
-              className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs"
+              className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto text-xs"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Record Business Expense</h3>
-                  <p className="text-[11px] text-slate-500">Category-wise expense with automatic GST (no double-counting) &amp; duplicate bill check.</p>
+              <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-slate-900 via-blue-800 to-emerald-600 text-white rounded-t-3xl">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">🧾</div>
+                  <div>
+                    <h3 className="text-base font-extrabold leading-tight">Record Business Expense</h3>
+                    <p className="text-[11px] text-blue-100">Auto-syncs to payer&apos;s Khata ledger · GST &amp; duplicate bill check</p>
+                  </div>
                 </div>
-                <button type="button" onClick={() => { setExpenseModal(false); setExpError(null); }} className="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">✕</button>
+                <button type="button" onClick={() => { setExpenseModal(false); setExpError(null); }} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
               </div>
+              <div className="p-5 space-y-3.5">
 
               {expError && (
                 <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{expError}</div>
@@ -2470,7 +2600,7 @@ export default function KhataClient() {
 
               <label className="block space-y-1">
                 <span className="font-bold text-slate-700">Description *</span>
-                <input required placeholder="e.g. Dzire Diesel Refill – HP Petrol Pump" value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                <input required placeholder="e.g. Dzire Diesel Refill – HP Petrol Pump" value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
               </label>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -2497,15 +2627,15 @@ export default function KhataClient() {
                 </label>
                 <label className="space-y-1">
                   <span className="font-bold text-slate-700">Vendor (Optional)</span>
-                  <input placeholder="e.g. HP Petrol Pump" value={expForm.vendor_name} onChange={(e) => setExpForm({ ...expForm, vendor_name: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                  <input placeholder="e.g. HP Petrol Pump" value={expForm.vendor_name} onChange={(e) => setExpForm({ ...expForm, vendor_name: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
                 </label>
                 <label className="space-y-1">
                   <span className="font-bold text-slate-700">Base Amount (₹) *</span>
-                  <input required type="number" min="1" step="0.01" placeholder="e.g. 820" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-sm" />
+                  <input required inputMode="decimal" placeholder="e.g. 820" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
                 </label>
                 <label className="space-y-1">
                   <span className="font-bold text-slate-700">Bill / Ref No.</span>
-                  <input placeholder="Duplicate check" value={expForm.reference_number} onChange={(e) => setExpForm({ ...expForm, reference_number: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono" />
+                  <input placeholder="XXXX XXXX XXXX" value={expForm.reference_number} onChange={(e) => setExpForm({ ...expForm, reference_number: formatTxnRef(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono tracking-wider`} />
                 </label>
               </div>
 
@@ -2537,8 +2667,8 @@ export default function KhataClient() {
                   <span className="font-bold text-slate-700">Paid By (Optional)</span>
                   <select value={expForm.paid_by} onChange={(e) => setExpForm({ ...expForm, paid_by: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
                     <option value="">-- Select --</option>
-                    {parties.filter((p) => ['owner', 'employee'].includes(String(p.party_type || '').toLowerCase())).map((p) => (
-                      <option key={p.id} value={`${p.party_name} (${p.party_type})`}>{p.party_name}</option>
+                    {parties.filter((p) => ['owner', 'employee', 'partner', 'travel_agent'].includes(String(p.party_type || '').toLowerCase()) || /agam|imran|zubair|mantsha/i.test(String(p.party_name || ''))).map((p) => (
+                      <option key={p.id} value={`${p.party_name} (${p.party_type})`}>{p.party_name} ({p.party_type})</option>
                     ))}
                     <option value="Owner">Owner</option>
                     <option value="Employee / Staff">Employee / Staff</option>
@@ -2552,12 +2682,13 @@ export default function KhataClient() {
 
               <label className="block space-y-1">
                 <span className="font-bold text-slate-700">Paid For / Notes</span>
-                <input placeholder="Vehicle no., driver name or internal note..." value={expForm.notes} onChange={(e) => setExpForm({ ...expForm, notes: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                <input placeholder="Vehicle No., Driver Name Or Internal Note..." value={expForm.notes} onChange={(e) => setExpForm({ ...expForm, notes: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
               </label>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onClick={() => { setExpenseModal(false); setExpError(null); }} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
-                <button type="submit" disabled={saving} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50">{saving ? 'Saving...' : 'Save Expense'}</button>
+              </div>
+              <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+                <button type="button" onClick={() => { setExpenseModal(false); setExpError(null); }} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+                <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-blue-700 to-emerald-600 hover:from-blue-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : 'Save Expense'}</button>
               </div>
             </form>
           </div>
@@ -2604,15 +2735,19 @@ export default function KhataClient() {
                 void loadAll();
               }
             }}
-            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 space-y-3 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto text-xs"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">Add Monthly EMI / Recurring Payment</h3>
-                <p className="text-[11px] text-slate-500">Auto due-date schedule, overdue alerts &amp; single-click Mark Paid posting.</p>
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 bg-gradient-to-r from-indigo-800 via-blue-700 to-emerald-600 text-white rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">📅</div>
+                <div>
+                  <h3 className="text-base font-extrabold leading-tight">Add Monthly EMI / Recurring Payment</h3>
+                  <p className="text-[11px] text-indigo-100">Auto due-date schedule, overdue alerts &amp; single-click Mark Paid posting</p>
+                </div>
               </div>
-              <button type="button" onClick={() => setEmiModal(false)} className="px-2 py-1 rounded-lg bg-slate-100 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => setEmiModal(false)} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
             </div>
+            <div className="p-5 space-y-3.5">
 
             <div className="space-y-1">
               <span className="font-bold text-slate-700">EMI Type *</span>
@@ -2636,21 +2771,21 @@ export default function KhataClient() {
 
             <label className="block space-y-1">
               <span className="font-bold text-slate-700">Loan / EMI Name *</span>
-              <input required placeholder="e.g. Dzire Car Loan" value={emiForm.emi_name} onChange={(e) => setEmiForm({ ...emiForm, emi_name: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+              <input required placeholder="e.g. Dzire Car Loan" value={emiForm.emi_name} onChange={(e) => setEmiForm({ ...emiForm, emi_name: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
             </label>
 
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Bank / Lender *</span>
-                <input required placeholder="e.g. HDFC Bank / SBI" value={emiForm.bank_name} onChange={(e) => setEmiForm({ ...emiForm, bank_name: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+                <input required placeholder="e.g. HDFC Bank / SBI" value={emiForm.bank_name} onChange={(e) => setEmiForm({ ...emiForm, bank_name: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">EMI Amount (₹) *</span>
-                <input required type="number" min="1" step="0.01" placeholder="e.g. 12500" value={emiForm.emi_amount} onChange={(e) => setEmiForm({ ...emiForm, emi_amount: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-sm" />
+                <input required inputMode="decimal" placeholder="e.g. 12500" value={emiForm.emi_amount} onChange={(e) => setEmiForm({ ...emiForm, emi_amount: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Ref No. / Loan Ref</span>
-                <input placeholder="e.g. LN123456789" value={emiForm.loan_reference} onChange={(e) => setEmiForm({ ...emiForm, loan_reference: e.target.value.toUpperCase() })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono" />
+                <input placeholder="XXXX XXXX XXXX" value={emiForm.loan_reference} onChange={(e) => setEmiForm({ ...emiForm, loan_reference: formatTxnRef(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono tracking-wider`} />
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Next Due Date *</span>
@@ -2701,9 +2836,10 @@ export default function KhataClient() {
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setEmiModal(false)} className="px-4 py-2 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-50">{saving ? 'Saving...' : 'Save EMI'}</button>
+            </div>
+            <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
+              <button type="button" onClick={() => setEmiModal(false)} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-indigo-700 to-emerald-600 hover:from-indigo-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : 'Save EMI'}</button>
             </div>
           </form>
         </div>
