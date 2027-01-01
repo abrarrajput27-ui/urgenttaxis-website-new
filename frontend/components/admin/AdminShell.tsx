@@ -145,6 +145,7 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
   const [inactiveExpanded, setInactiveExpanded] = useState(false);
   const [moduleState, setModuleState] = useState<AdminModuleState>({ overrides: {}, auditLog: [] });
   const [managingModule, setManagingModule] = useState<AdminModuleDefinition | null>(null);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -153,6 +154,29 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
     }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const fetchUnread = () => {
+      if (document.visibilityState === 'hidden') return;
+      fetch('/api/admin/notifications?unread=1', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (active && j && typeof j.unreadCount === 'number') {
+            setUnreadAlerts(j.unreadCount);
+          }
+        })
+        .catch(() => undefined);
+    };
+    fetchUnread();
+    const id = window.setInterval(fetchUnread, 120000);
+    window.addEventListener('focus', fetchUnread);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+      window.removeEventListener('focus', fetchUnread);
+    };
+  }, [pathname]);
 
   const handleUpdateModuleState = (next: AdminModuleState) => {
     setModuleState(next);
@@ -690,6 +714,20 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
             <span className="text-xs font-extrabold text-slate-900 truncate min-w-0 flex-1 text-center">{activeTitle}</span>
             <div className="flex items-center gap-1 shrink-0">
               <Link
+                href="/admin/notifications"
+                prefetch={false}
+                className="relative p-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                title="Notifications & Push Alarms"
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadAlerts > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center">
+                    {unreadAlerts > 99 ? '99+' : unreadAlerts}
+                  </span>
+                )}
+              </Link>
+              <Link
                 href="/admin/fare-management"
                 prefetch={false}
                 className="px-2 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-extrabold"
@@ -795,6 +833,21 @@ export default function AdminShell({ children, user }: AdminLayoutProps) {
 
           {/* Right Quick Actions & Profile */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/admin/notifications"
+              prefetch={false}
+              className="relative inline-flex items-center justify-center h-8 w-8 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 transition"
+              title="Notifications & Closed-App Push Alarms"
+              aria-label="Notifications"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadAlerts > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-xs">
+                  {unreadAlerts > 99 ? '99+' : unreadAlerts}
+                </span>
+              )}
+            </Link>
+
             <Link
               href="/admin/fare-management"
               prefetch={false}

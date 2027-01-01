@@ -5,11 +5,18 @@ import { supabaseServer } from '@/lib/supabase/server';
 const READ_ROLES = ['super_admin', 'admin', 'booking_manager', 'dispatcher', 'finance', 'fleet_manager'];
 const WRITE_ROLES = ['super_admin', 'admin', 'booking_manager', 'dispatcher', 'finance', 'fleet_manager'];
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const auth = await requireAdminRoles(READ_ROLES);
   if (!auth.ok) return auth.response;
 
   const supabase = await supabaseServer();
+  if (req.nextUrl.searchParams.get('unread') === '1') {
+    const { count } = await supabase
+      .from('notifications')
+      .select('*', { count: 'exact', head: true })
+      .eq('is_read', false);
+    return NextResponse.json({ success: true, unreadCount: count || 0 });
+  }
   const todayDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
   const todayIso = new Date(`${todayDate}T00:00:00+05:30`).toISOString();
 

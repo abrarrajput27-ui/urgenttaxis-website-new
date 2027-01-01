@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import BackgroundAlarmButton from '@/components/admin/BackgroundAlarmButton';
 
 export default function NotificationsClient() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [summary, setSummary] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
+  const [pushScanning, setPushScanning] = useState(false);
+  const [pushResult, setPushResult] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -39,6 +42,26 @@ export default function NotificationsClient() {
       await loadData();
     } finally {
       setScanning(false);
+    }
+  };
+
+  const runPushAlarmScan = async () => {
+    setPushScanning(true);
+    setPushResult('');
+    try {
+      const res = await fetch('/api/admin/push/run-alarms', { method: 'POST' });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setPushResult(
+          `Checked ${json.checked ?? 0} alarms · Due ${json.due ?? 0} · Sent ${json.sent ?? 0} push(es) (${json.subscribers ?? 0} device)`
+        );
+      } else {
+        setPushResult(json.message || 'Push alarm scan failed.');
+      }
+    } catch {
+      setPushResult('Network error running push alarm scan.');
+    } finally {
+      setPushScanning(false);
     }
   };
 
@@ -94,6 +117,35 @@ export default function NotificationsClient() {
           >
             Mark All Read
           </button>
+        </div>
+      </div>
+
+      <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200 rounded-xl p-4 flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Closed-App Push Notifications &amp; Booking Alarms
+            </h2>
+            <p className="text-xs text-slate-600">
+              App ya browser band hone par bhi 15-minute Cloudflare Cron har pending booking alarm, 10h+ overdue trip, aur payment alert seedha phone/desktop par bhejta hai.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={runPushAlarmScan}
+            disabled={pushScanning}
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold disabled:opacity-50 shrink-0 cursor-pointer"
+          >
+            {pushScanning ? 'Running Push Scan...' : 'Run Push Alarm Scan Now'}
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <BackgroundAlarmButton />
+          {pushResult && (
+            <span className="text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg">
+              {pushResult}
+            </span>
+          )}
         </div>
       </div>
 

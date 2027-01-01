@@ -33,6 +33,12 @@ export default function manifest(): MetadataRoute.Manifest {
         url: '/admin/insurance',
         icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },
+      {
+        name: 'Notifications',
+        short_name: 'Alerts',
+        url: '/admin/notifications',
+        icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
     ],
     icons: [
       {

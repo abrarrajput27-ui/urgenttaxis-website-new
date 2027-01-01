@@ -73,8 +73,10 @@ self.addEventListener('push', (event) => {
     badge: '/icons/icon-192.png',
     vibrate: [250, 120, 250, 120, 400],
     requireInteraction: true,
+    renotify: true,
     tag: payload.tag || 'urgent-taxis-booking-alarm',
     data: { url: payload.url || '/admin/bookings' },
+    actions: [{ action: 'open', title: 'Open CRM' }],
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
