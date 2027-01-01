@@ -59,6 +59,11 @@ export async function GET(req: NextRequest) {
       opening_date: m.opening_date || (p.created_at ? String(p.created_at).slice(0, 10) : ''),
       is_active: m.is_active !== false,
       notes: m.notes || '',
+      bank_name: m.bank_name || '',
+      account_holder: m.account_holder || '',
+      account_number: m.account_number || '',
+      ifsc: m.ifsc || '',
+      upi_id: m.upi_id || '',
     };
   });
   return NextResponse.json({ success: true, parties });
@@ -155,6 +160,11 @@ export async function POST(req: NextRequest) {
       opening_date: String(body.opening_date || new Date().toISOString().slice(0, 10)).trim(),
       is_active: body.is_active !== false,
       notes: String(body.notes || '').trim(),
+      bank_name: String(body.bank_name || '').trim(),
+      account_holder: String(body.account_holder || '').trim(),
+      account_number: String(body.account_number || '').replace(/\D/g, '').slice(0, 18),
+      ifsc: String(body.ifsc || '').trim().toUpperCase().slice(0, 11),
+      upi_id: String(body.upi_id || '').trim().toLowerCase(),
     };
 
     await supabase.from('crm_master_options').upsert(
@@ -279,6 +289,11 @@ export async function PATCH(req: NextRequest) {
       opening_date: body.opening_date !== undefined ? String(body.opening_date || '').trim() : (prevMeta.opening_date || ''),
       is_active: body.is_active !== undefined ? body.is_active !== false : prevMeta.is_active !== false,
       notes: body.notes !== undefined ? String(body.notes || '').trim() : (prevMeta.notes || ''),
+      bank_name: body.bank_name !== undefined ? String(body.bank_name || '').trim() : (prevMeta.bank_name || ''),
+      account_holder: body.account_holder !== undefined ? String(body.account_holder || '').trim() : (prevMeta.account_holder || ''),
+      account_number: body.account_number !== undefined ? String(body.account_number || '').replace(/\D/g, '').slice(0, 18) : (prevMeta.account_number || ''),
+      ifsc: body.ifsc !== undefined ? String(body.ifsc || '').trim().toUpperCase().slice(0, 11) : (prevMeta.ifsc || ''),
+      upi_id: body.upi_id !== undefined ? String(body.upi_id || '').trim().toLowerCase() : (prevMeta.upi_id || ''),
     };
 
     await supabase.from('crm_master_options').upsert(

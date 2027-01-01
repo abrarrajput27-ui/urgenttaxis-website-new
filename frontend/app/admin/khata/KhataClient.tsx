@@ -344,6 +344,11 @@ export default function KhataClient() {
     party_group: '',
     is_active: true,
     notes: '',
+    bank_name: '',
+    account_holder: '',
+    account_number: '',
+    ifsc: '',
+    upi_id: '',
   });
   const [entryError, setEntryError] = useState<string | null>(null);
   const [entryForm, setEntryForm] = useState({
@@ -518,9 +523,6 @@ export default function KhataClient() {
           </button>
           <button onClick={() => { setEditingEntryId(null); setEntryModal(true); }} className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
             + Add Udhar / Jama
-          </button>
-          <button onClick={() => setAccountModal(true)} className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
-            + Add Account
           </button>
           <button onClick={() => setExpenseModal(true)} className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
             + Add Expense
@@ -843,6 +845,20 @@ export default function KhataClient() {
                           <span>{p.mobile}</span>
                           {p.city && <span className="font-sans text-slate-500">· {p.city}</span>}
                         </div>
+                        {(p.upi_id || p.bank_name || p.account_number) && (
+                          <div className="flex flex-wrap items-center gap-1 mt-1">
+                            {p.upi_id && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9.5px] font-mono font-bold text-emerald-800">
+                                UPI: {p.upi_id}
+                              </span>
+                            )}
+                            {(p.bank_name || p.account_number) && (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-[9.5px] font-mono font-bold text-blue-800">
+                                🏦 {p.bank_name || 'Bank'}{p.account_number ? ` · ••${String(p.account_number).slice(-4)}` : ''}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase border capitalize shrink-0 ${typeBadgeClass(String(p.party_type || ''))}`}>
                         {String(p.party_type || '').replace(/_/g, ' ')}
@@ -925,6 +941,11 @@ export default function KhataClient() {
                             party_group: p.party_group || '',
                             is_active: p.is_active !== false,
                             notes: p.notes || '',
+                            bank_name: p.bank_name || '',
+                            account_holder: p.account_holder || '',
+                            account_number: p.account_number || '',
+                            ifsc: p.ifsc || '',
+                            upi_id: p.upi_id || '',
                           });
                           setPartyModal(true);
                         }}
@@ -1650,13 +1671,7 @@ export default function KhataClient() {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-extrabold text-slate-900">Cash, Bank &amp; UPI Accounts</h2>
-              <button
-                type="button"
-                onClick={() => setAccountModal(true)}
-                className="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
-              >
-                + Add Account
-              </button>
+              <span className="text-[11px] font-semibold text-slate-500">Manage Bank &amp; UPI details inside each Party profile (Edit Party).</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2165,6 +2180,11 @@ export default function KhataClient() {
                 party_group: '',
                 is_active: true,
                 notes: '',
+                bank_name: '',
+                account_holder: '',
+                account_number: '',
+                ifsc: '',
+                upi_id: '',
               });
               void loadAll();
             }}
@@ -2338,6 +2358,32 @@ export default function KhataClient() {
                   <label className="space-y-1 sm:col-span-2">
                     <span className="font-bold text-slate-700">Internal Notes</span>
                     <input placeholder="Any Special Billing Or Credit Terms..." value={partyForm.notes} onChange={(e) => setPartyForm({ ...partyForm, notes: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
+                  </label>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2.5">
+                <span className="font-extrabold text-emerald-900 uppercase tracking-wide text-[10px] block">4. Bank Account &amp; UPI Details (Owner / Partner / Staff / Driver / Vendor)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Bank Name</span>
+                    <input placeholder="e.g. HDFC Bank / ICICI Bank / SBI" value={partyForm.bank_name} onChange={(e) => setPartyForm({ ...partyForm, bank_name: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Account Holder Name</span>
+                    <input placeholder="e.g. Mohd Zubair / Agam Chaudhary" value={partyForm.account_holder} onChange={(e) => setPartyForm({ ...partyForm, account_holder: onlyName(e.target.value) })} className={MODAL_INPUT_CLS} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">Account Number</span>
+                    <input inputMode="numeric" placeholder="Digits Only (Saved Securely)" value={partyForm.account_number} onChange={(e) => setPartyForm({ ...partyForm, account_number: onlyDigits(e.target.value, 18) })} className={`${MODAL_INPUT_CLS} font-mono`} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-bold text-slate-700">IFSC Code</span>
+                    <input maxLength={11} placeholder="HDFC0001234" value={partyForm.ifsc} onChange={(e) => setPartyForm({ ...partyForm, ifsc: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11) })} className={`${MODAL_INPUT_CLS} font-mono uppercase`} />
+                  </label>
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="font-bold text-slate-700">UPI ID</span>
+                    <input placeholder="e.g. name@okicici / 9876543210@ybl" value={partyForm.upi_id} onChange={(e) => setPartyForm({ ...partyForm, upi_id: e.target.value.trim().toLowerCase() })} className={`${MODAL_INPUT_CLS} font-mono`} />
                   </label>
                 </div>
               </div>

@@ -323,15 +323,40 @@ async function syncLinkPayoutToKhata(
     }
 
     const partyName = String(opts.accountName || 'Admin (Urgent Taxis)').trim();
+    const firstToken = /zubair/i.test(partyName)
+      ? 'zubair'
+      : /imran/i.test(partyName)
+      ? 'imran'
+      : /mantsha/i.test(partyName)
+      ? 'mantsha'
+      : /agam/i.test(partyName)
+      ? 'agam'
+      : /yunus/i.test(partyName)
+      ? 'yunus'
+      : /abrar/i.test(partyName)
+      ? 'abrar'
+      : '';
     let partyId: string | null = null;
-    const { data: foundParties } = await supabase
-      .from('khata_parties')
-      .select('id')
-      .ilike('party_name', partyName)
-      .limit(1);
-    if (foundParties?.[0]?.id) {
-      partyId = foundParties[0].id;
-    } else {
+    if (firstToken) {
+      const { data: tokenMatches } = await supabase
+        .from('khata_parties')
+        .select('id, party_name, mobile')
+        .ilike('party_name', `%${firstToken}%`)
+        .limit(10);
+      const preferred =
+        (tokenMatches || []).find((p: any) => !/^0{6,}/.test(String(p.mobile || ''))) ||
+        (tokenMatches || [])[0];
+      if (preferred?.id) partyId = preferred.id;
+    }
+    if (!partyId) {
+      const { data: foundParties } = await supabase
+        .from('khata_parties')
+        .select('id')
+        .ilike('party_name', partyName)
+        .limit(1);
+      if (foundParties?.[0]?.id) partyId = foundParties[0].id;
+    }
+    if (!partyId) {
       const { data: created, error: partyErr } = await supabase
         .from('khata_parties')
         .insert({
