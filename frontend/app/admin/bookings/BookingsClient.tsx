@@ -137,7 +137,7 @@ export default function BookingsClient({
   // Live merged KhataBook balances & entries for team strip (Zubair, Imran, Mantsha, Agam Chaudhary)
   const [khataByToken, setKhataByToken] = useState<Record<string, { debit: number; credit: number; signed: number; txCount: number; entries: any[] }>>({});
   const [historyMember, setHistoryMember] = useState<{ name: string; token: string } | null>(null);
-  const [historyFilter, setHistoryFilter] = useState<'all' | 'booking' | 'khata'>('all');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'booking' | 'khata' | 'refund'>('all');
   useEffect(() => {
     let active = true;
     (async () => {
@@ -1441,7 +1441,7 @@ export default function BookingsClient({
               ];
               type UnifiedRow = {
                 id: string;
-                source: 'booking' | 'khata';
+                source: 'booking' | 'khata' | 'refund';
                 date: string;
                 title: string;
                 subtitle: string;
@@ -1449,9 +1449,9 @@ export default function BookingsClient({
                 ref: string;
                 diyaDr: number;
                 liyaCr: number;
+                infoAmount?: number;
                 proofUrl?: string;
                 href: string;
-                dupNote?: string;
               };
               const buildMemberData = (name: string, token: string) => {
                 const nl = name.toLowerCase();
@@ -1521,6 +1521,29 @@ export default function BookingsClient({
                     bookingLinkRefs.add(bRef.toUpperCase());
                     rows.push({ id: `lnk-${r.id}`, source: 'booking', date: String(r.company_recv_date || pm.company_recv_date || bDate).slice(0, 10), title: `Link Payout Recv (${bRef})`, subtitle: bRoute, mode: 'bank_transfer', ref: bRef, diyaDr: 0, liyaCr: recvAmt, href: bHref });
                   }
+
+                  // Cancelled booking refund record — INFO ONLY (NOT counted in calculation!)
+                  const stLow = String(r.status || pm.status || '').toLowerCase();
+                  const isCancelRow = stLow === 'cancelled' || stLow === 'not_served';
+                  const refundSt = String(r.advance_refund_status ?? pm.advance_refund_status ?? '').toLowerCase();
+                  const refundAmt = Number(r.advance_refund_amount ?? pm.advance_refund_amount ?? (refundSt === 'refunded' ? advAmt : 0));
+                  const refundBy = r.advance_refund_by || pm.advance_refund_by || advBy || '';
+                  if (isCancelRow && refundAmt > 0 && matchWho(refundBy)) {
+                    rows.push({
+                      id: `ref-${r.id}`,
+                      source: 'refund',
+                      date: String(r.advance_refund_date || pm.advance_refund_date || bDate).slice(0, 10),
+                      title: `Cancelled Refund Record (${bRef})`,
+                      subtitle: `${bRoute} · Status: ${refundSt || 'pending'} (Record only — excluded from calculation)`,
+                      mode: String(r.advance_refund_mode || pm.advance_refund_mode || '—'),
+                      ref: String(r.advance_refund_ref || pm.advance_refund_ref || bRef),
+                      diyaDr: 0,
+                      liyaCr: 0,
+                      infoAmount: refundAmt,
+                      proofUrl: r.advance_refund_proof_url || pm.advance_refund_proof_url || '',
+                      href: bHref,
+                    });
+                  }
                 }
 
                 const khata = khataByToken[token] || { debit: 0, credit: 0, signed: 0, txCount: 0, entries: [] };
@@ -1529,8 +1552,10 @@ export default function BookingsClient({
                   const amt = Number(ke.amount || 0);
                   const refStr = String(ke.reference_number || '').trim();
                   const isLinkDup = /^PB-LINK-/i.test(refStr) && bookingLinkRefs.has(refStr.replace(/^PB-LINK-/i, '').toUpperCase());
+                  // Remove duplicate PB-LINK-* rows completely when already shown under Bookings
+                  if (isLinkDup) continue;
                   const isDr = ke.direction === 'debit';
-                  if (!isLinkDup) khataExtraSigned += isDr ? amt : -amt;
+                  khataExtraSigned += isDr ? amt : -amt;
                   rows.push({
                     id: `kh-${ke.id}`,
                     source: 'khata',
@@ -1543,7 +1568,6 @@ export default function BookingsClient({
                     liyaCr: isDr ? 0 : amt,
                     proofUrl: ke.attachment_url || '',
                     href: '/admin/khata',
-                    dupNote: isLinkDup ? 'Already counted in Bookings' : undefined,
                   });
                 }
 
@@ -1634,6 +1658,7 @@ export default function BookingsClient({
                                 { id: 'all', label: `All (${activeModalData.rows.length})` },
                                 { id: 'booking', label: `Bookings (${activeModalData.rows.filter((r) => r.source === 'booking').length})` },
                                 { id: 'khata', label: `Khata / Exp (${activeModalData.rows.filter((r) => r.source === 'khata').length})` },
+                                { id: 'refund', label: `Refund Records (${activeModalData.rows.filter((r) => r.source === 'refund').length})` },
                               ].map((f) => (
                                 <button
                                   key={f.id}
@@ -1659,25 +1684,34 @@ export default function BookingsClient({
                                   <div className="min-w-0 space-y-0.5">
                                     <div className="flex flex-wrap items-center gap-1.5">
                                       <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${
-                                        rw.source === 'booking' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-purple-50 text-purple-800 border-purple-200'
-                                      }`}>{rw.source === 'booking' ? 'BOOKING' : 'KHATA'}</span>
+                                        rw.source === 'booking'
+                                          ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                          : rw.source === 'refund'
+                                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                            : 'bg-purple-50 text-purple-800 border-purple-200'
+                                      }`}>{rw.source === 'booking' ? 'BOOKING' : rw.source === 'refund' ? 'REFUND (INFO)' : 'KHATA'}</span>
                                       <span className="text-[10px] font-mono text-slate-500">{rw.date || '—'}</span>
                                       <span className="text-[10px] font-mono font-bold text-slate-600 uppercase">{rw.mode}</span>
-                                      {rw.dupNote && <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[9px] font-bold text-amber-800">{rw.dupNote}</span>}
                                     </div>
                                     <div className="font-extrabold text-slate-900 text-xs">{rw.title}</div>
                                     <div className="text-[11px] text-slate-600 break-words">{rw.subtitle}</div>
                                   </div>
                                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
                                     <div className="font-mono font-black text-sm">
-                                      {rw.liyaCr > 0 && <span className="text-emerald-700">+₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
-                                      {rw.diyaDr > 0 && <span className="text-rose-700">-₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                      {rw.source === 'refund' && rw.infoAmount ? (
+                                        <span className="text-amber-700">₹{rw.infoAmount.toLocaleString('en-IN')} <span className="text-[9px] font-sans">(Info)</span></span>
+                                      ) : (
+                                        <>
+                                          {rw.liyaCr > 0 && <span className="text-emerald-700">+₹{rw.liyaCr.toLocaleString('en-IN')}</span>}
+                                          {rw.diyaDr > 0 && <span className="text-rose-700">-₹{rw.diyaDr.toLocaleString('en-IN')}</span>}
+                                        </>
+                                      )}
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                       {rw.proofUrl && (
                                         <a href={rw.proofUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[9.5px] font-extrabold text-emerald-700">Proof ↗</a>
                                       )}
-                                      <Link href={rw.href} className="px-2 py-0.5 rounded bg-slate-100 hover:bg-blue-50 text-[9.5px] font-extrabold text-blue-700">Open ↗</Link>
+                                      <Link href={rw.href} className="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[9.5px] font-extrabold text-blue-700">Edit ↗</Link>
                                     </div>
                                   </div>
                                 </div>
@@ -1874,7 +1908,7 @@ export default function BookingsClient({
         const kpiItems = [
           { id: 'today_profit', label: 'Today Profit', val: fmtKpi(allKpi.todayProfit), cls: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
           { id: 'today_loss', label: 'Today Loss', val: fmtKpi(allKpi.todayLoss), cls: 'bg-rose-50 border-rose-200 text-rose-800' },
-          { id: 'total_profit', label: 'Total Profit', val: fmtKpi(allKpi.totalProfit), cls: 'bg-emerald-50 border-emerald-300 text-emerald-900' },
+          { id: 'total_profit', label: 'Net Profit (After Penalty)', val: `${fmtKpi(Math.max(0, allKpi.totalProfit - allKpi.penalties))}`, cls: 'bg-emerald-50 border-emerald-300 text-emerald-900' },
           { id: 'total_loss', label: 'Total Loss', val: fmtKpi(allKpi.totalLoss), cls: 'bg-rose-50 border-rose-300 text-rose-900' },
           { id: 'penalties', label: 'Penalties', val: fmtKpi(allKpi.penalties), cls: 'bg-orange-50 border-orange-200 text-orange-800' },
           { id: 'no_show', label: 'No-Show Loss', val: fmtKpi(allKpi.noShowLoss), cls: 'bg-red-50 border-red-200 text-red-800' },
