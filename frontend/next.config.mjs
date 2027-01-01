@@ -63,7 +63,34 @@ const nextConfig = {
     ];
   },
   async headers() {
+    const publicSwrHeaders = [
+      { key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+    ];
     return [
+      // Public Website Edge SWR Caching (instant loads across India & worldwide; NEVER applied to /admin or /api)
+      { source: '/', headers: publicSwrHeaders },
+      { source: '/routes', headers: publicSwrHeaders },
+      { source: '/routes/:path*', headers: publicSwrHeaders },
+      { source: '/taxi-service', headers: publicSwrHeaders },
+      { source: '/taxi-service/:path*', headers: publicSwrHeaders },
+      { source: '/airport-transfers', headers: publicSwrHeaders },
+      { source: '/airport-transfers/:path*', headers: publicSwrHeaders },
+      { source: '/tour-packages', headers: publicSwrHeaders },
+      { source: '/tour-packages/:path*', headers: publicSwrHeaders },
+      { source: '/blog', headers: publicSwrHeaders },
+      { source: '/blog/:path*', headers: publicSwrHeaders },
+      { source: '/fleet', headers: publicSwrHeaders },
+      { source: '/fleet/:path*', headers: publicSwrHeaders },
+      { source: '/services', headers: publicSwrHeaders },
+      { source: '/about', headers: publicSwrHeaders },
+      { source: '/contact', headers: publicSwrHeaders },
+      { source: '/faq', headers: publicSwrHeaders },
+      { source: '/reviews', headers: publicSwrHeaders },
+      { source: '/local-rentals', headers: publicSwrHeaders },
+      { source: '/corporate-taxi', headers: publicSwrHeaders },
+      { source: '/tempo-traveller', headers: publicSwrHeaders },
+      { source: '/bus-charter', headers: publicSwrHeaders },
+      { source: '/chardham-yatra', headers: publicSwrHeaders },
       // Permanent Static Asset Immutable Cache Headers (Speed Lock)
       {
         source: '/destinations/:path*',
