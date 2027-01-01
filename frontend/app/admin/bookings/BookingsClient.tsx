@@ -1468,7 +1468,13 @@ export default function BookingsClient({
                   const pm = (r._partner_meta || {}) as Record<string, any>;
                   const snapBdS = ((Array.isArray(r.fare_snapshots) ? r.fare_snapshots[0]?.breakdown_json : r.fare_snapshots?.breakdown_json) || {}) as Record<string, any>;
                   const bRef = String(r.booking_reference || pm.platform_ref || r.id || '').slice(0, 18);
-                  const bRoute = `${r.pickup_location || r.origin_city || '—'} → ${r.drop_location || r.destination_city || '—'}`;
+                  const bFrom = String(r.pickup_address || pm.pickup_address || pm.pickup_location || r.pickup_location || snapBdS.route_from || r.origin_city || '').trim();
+                  const bTo = String(r.drop_address || pm.drop_address || pm.drop_location || r.drop_location || snapBdS.route_to || r.destination_city || '').trim();
+                  const bRouteBase = bFrom && bTo ? `${bFrom} → ${bTo}` : String(pm.route || r.route || bFrom || bTo || 'Route not set');
+                  const bCust = String(r.customer_name || pm.customer_name || (Array.isArray(r.customers) ? r.customers[0]?.full_name : r.customers?.full_name) || '').trim();
+                  const bVeh = String(r.vehicle_type || pm.vehicle_type || pm.car_type || snapBdS.vehicle_category || '').trim();
+                  const bSt = String(r.status || pm.status || '').replace(/_/g, ' ').trim();
+                  const bRoute = [bRouteBase, bVeh, bCust, bSt ? `Status: ${bSt.toUpperCase()}` : ''].filter(Boolean).join(' · ');
                   const bDate = String(r.pickup_datetime || r.created_at || '').slice(0, 10);
                   const bHref = `/admin/bookings/${r.id}`;
 
