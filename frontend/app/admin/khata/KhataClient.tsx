@@ -1258,8 +1258,63 @@ export default function KhataClient() {
               )}
             </div>
 
+            {/* Print / PDF Only: Clean ONE-ROW-PER-TRANSACTION Statement Table */}
+            <div className="hidden print:block w-full text-[9.5px] text-slate-900">
+              <div className="flex items-end justify-between border-b-2 border-blue-800 pb-1.5 mb-2">
+                <div>
+                  <div className="text-sm font-black text-blue-900">URGENT TAXIS — KHATABOOK STATEMENT</div>
+                  <div className="text-[9.5px] font-bold text-slate-700">
+                    Party: <strong>{selectedParty ? selectedParty.party_name : 'All Parties'}</strong>
+                    {selectedParty?.mobile ? ` · ${selectedParty.mobile}` : ''}
+                    {ledgerFromDate || ledgerToDate ? ` · Range: ${ledgerFromDate || 'Start'} to ${ledgerToDate || 'Today'}` : ''}
+                  </div>
+                </div>
+                <div className="text-right font-mono text-[9.5px]">
+                  <div>Debit: <strong>₹{totalDebit.toLocaleString('en-IN')}</strong> · Credit: <strong>₹{totalCredit.toLocaleString('en-IN')}</strong></div>
+                  <div>Closing: <strong>₹{closingAbs.toLocaleString('en-IN')} ({closingTag})</strong></div>
+                </div>
+              </div>
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-slate-100 border-y border-slate-300 text-left uppercase text-[8.5px]">
+                    <th className="py-1 px-1.5 whitespace-nowrap">Date</th>
+                    <th className="py-1 px-1.5">Description &amp; Source</th>
+                    <th className="py-1 px-1.5 whitespace-nowrap">Mode</th>
+                    <th className="py-1 px-1.5 text-right whitespace-nowrap">Debit (−)</th>
+                    <th className="py-1 px-1.5 text-right whitespace-nowrap">Credit (+)</th>
+                    <th className="py-1 px-1.5 text-right whitespace-nowrap">Balance Left</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {displayRows.map((r) => (
+                    <tr key={`pr-${r.id}`} className="break-inside-avoid">
+                      <td className="py-1 px-1.5 whitespace-nowrap font-mono">{r.dateStr}</td>
+                      <td className="py-1 px-1.5 max-w-[300px] truncate">
+                        <strong>{r.partyName || r.entryType}</strong>
+                        {r.raw?.description ? ` — ${r.raw.description}` : r.entryNo ? ` — ${r.entryNo}` : ''}
+                      </td>
+                      <td className="py-1 px-1.5 whitespace-nowrap uppercase">{r.paymentMode || 'other'}</td>
+                      <td className="py-1 px-1.5 text-right whitespace-nowrap font-mono text-rose-700 font-bold">
+                        {r.debit !== null ? `₹${r.debit.toLocaleString('en-IN')}` : '—'}
+                      </td>
+                      <td className="py-1 px-1.5 text-right whitespace-nowrap font-mono text-emerald-700 font-bold">
+                        {r.credit !== null ? `₹${r.credit.toLocaleString('en-IN')}` : '—'}
+                      </td>
+                      <td className="py-1 px-1.5 text-right whitespace-nowrap font-mono font-black">
+                        {r.balanceText}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-slate-50 font-bold border-t border-slate-300">
+                    <td colSpan={5} className="py-1 px-1.5 text-right">Opening Balance</td>
+                    <td className="py-1 px-1.5 text-right font-mono">₹{Math.abs(openingSigned).toLocaleString('en-IN')} ({openingTag})</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
             {/* Opening Balance Banner (Full width below cards) */}
-            <div className="rounded-2xl bg-slate-100 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs font-black text-slate-800">
+            <div className="print:hidden rounded-2xl bg-slate-100 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs font-black text-slate-800">
               <span>Opening Balance</span>
               <span className="font-mono">₹ {Math.abs(openingSigned).toLocaleString('en-IN')} ({openingTag})</span>
             </div>
@@ -2374,12 +2429,14 @@ export default function KhataClient() {
 
               <div className="space-y-1">
                 <span className="font-bold text-slate-700">Expense Category *</span>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                   {[
                     { id: 'Fuel', label: '⛽ Fuel' },
                     { id: 'FASTag Recharge', label: '🛣 Toll' },
                     { id: 'Parking', label: '🅿 Parking' },
                     { id: 'Vehicle Maintenance', label: '🔧 Maint.' },
+                    { id: 'Food', label: '🍽 Food' },
+                    { id: 'Home Grocery', label: '🛒 Grocery' },
                   ].map((c) => (
                     <button
                       key={c.id}
@@ -2396,7 +2453,7 @@ export default function KhataClient() {
                   ))}
                 </div>
                 <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-slate-50 mt-1">
-                  {['Fuel', 'FASTag Recharge', 'Parking', 'Vehicle Maintenance', 'Tyres', 'Spare Parts', 'Insurance', 'Permit & Fitness', 'Driver Allowance', 'Office Rent', 'Room Rent', 'Monthly EMI (Bank / Loan)', 'Vehicle EMI', 'Electricity & Water', 'Internet & Phone', 'Travel', 'Stationery', 'Marketing', 'Miscellaneous'].map((c) => (
+                  {['Fuel', 'Food', 'Home Grocery', 'FASTag Recharge', 'Parking', 'Vehicle Maintenance', 'Tyres', 'Spare Parts', 'Insurance', 'Permit & Fitness', 'Driver Allowance', 'Office Rent', 'Room Rent', 'Monthly EMI (Bank / Loan)', 'Vehicle EMI', 'Electricity & Water', 'Internet & Phone', 'Travel', 'Stationery', 'Marketing', 'Miscellaneous'].map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>

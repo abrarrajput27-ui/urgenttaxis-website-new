@@ -141,6 +141,47 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Auto-sync expense into payer's Khata party ledger (Imran, Agam Chaudhary, Zubair Rajput, Mantsha, etc.)
+    const payerName = meta.paid_by;
+    const totalAmt = Math.round((baseAmount + gstAmount) * 100) / 100;
+    if (totalAmt > 0 && (payerName || data.party_id)) {
+      let targetPartyId: string | null = data.party_id ? String(data.party_id) : null;
+      if (!targetPartyId && payerName) {
+        const safePayer = payerName.replace(/[%_]/g, '').trim();
+        const { data: matched } = await supabase
+          .from('khata_parties')
+          .select('id')
+          .ilike('party_name', `%${safePayer}%`)
+          .limit(1)
+          .maybeSingle();
+        if (matched?.id) targetPartyId = String(matched.id);
+      }
+      if (targetPartyId) {
+        const expRef = `EXP-${String(data.id).slice(0, 8).toUpperCase()}`;
+        const expDesc = [
+          `Expense (${category}): ${description}`,
+          meta.paid_for ? `For: ${meta.paid_for}` : '',
+          data.booking_reference ? `Booking: ${data.booking_reference}` : '',
+          referenceNumber ? `Ref: ${referenceNumber}` : '',
+        ].filter(Boolean).join(' · ');
+        await supabase.from('khata_entries').insert({
+          party_id: targetPartyId,
+          entry_date: data.expense_date || new Date().toISOString().slice(0, 10),
+          entry_type: 'payment_made',
+          direction: 'credit',
+          amount: totalAmt,
+          payment_mode: data.payment_mode || 'cash',
+          account_id: data.account_id || null,
+          reference_number: expRef,
+          link_type: 'expense',
+          link_reference: String(data.id),
+          payment_status: 'paid',
+          description: expDesc,
+          created_by: auth.user?.id || null,
+        });
+      }
+    }
+
     return NextResponse.json({ success: true, expense: { ...data, ...meta } });
   } catch (err: unknown) {
     return NextResponse.json({ success: false, message: err instanceof Error ? err.message : 'Failed' }, { status: 500 });
