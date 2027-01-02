@@ -377,13 +377,13 @@ async function syncLinkPayoutToKhata(
     if (!partyId) return { synced: false, reason: 'party_not_found' };
 
     // PERMANENT LOCKED RULE: Booking Link Payout received into Party's bank/UPI account
-    // counts as "Maine Diya / You Gave" (direction: 'debit', entry_type: 'udhar') —
+    // counts as "Received (Usne Receive Kiya)" / "Maine Diya" (direction: 'debit', entry_type: 'payment_received') —
     // the party holds company money owed back to Admin.
-    // Expenses (EXP-*) & Driver payments made by the party count as 'credit' (Admin ko Mila).
+    // Expenses (EXP-*) & Driver payments made by the party count as 'credit', 'payment_made' (Admin ko Mila).
     const payload = {
       party_id: partyId,
       entry_date: opts.recvDate ? `${opts.recvDate}T12:00:00.000Z` : new Date().toISOString(),
-      entry_type: 'udhar',
+      entry_type: 'payment_received',
       direction: 'debit',
       amount: Math.round(opts.amount * 100) / 100,
       payment_mode: 'bank_transfer',
@@ -392,6 +392,7 @@ async function syncLinkPayoutToKhata(
       is_reversed: false,
     };
 
+    let ledgerEntryId: string | null = ex?.id || null;
     if (ex?.id) {
       const { error: uErr } = await supabase.from('khata_ledger_entries').update(payload).eq('id', ex.id);
       if (uErr) {
@@ -399,11 +400,30 @@ async function syncLinkPayoutToKhata(
         return { synced: false, reason: uErr.message };
       }
     } else {
-      const { error: iErr } = await supabase.from('khata_ledger_entries').insert({ ...payload, created_by: opts.actorId });
+      const { data: ins, error: iErr } = await supabase.from('khata_ledger_entries').insert({ ...payload, created_by: opts.actorId }).select('id').single();
       if (iErr) {
         console.warn('[KHATA_LINK_SYNC] insert failed:', iErr.message);
         return { synced: false, reason: iErr.message };
       }
+      ledgerEntryId = ins?.id || null;
+    }
+    if (ledgerEntryId) {
+      await supabase.from('crm_master_options').upsert(
+        {
+          category: 'khata_ledger_meta',
+          value: String(ledgerEntryId),
+          normalized_value: String(ledgerEntryId),
+          metadata: {
+            link_type: 'booking',
+            link_reference: cleanRef,
+            payment_status: 'paid',
+            reminder_date: '',
+            attachment_name: '',
+            attachment_url: '',
+          },
+        },
+        { onConflict: 'category,normalized_value' }
+      );
     }
     return { synced: true, party_id: partyId };
   } catch (err: unknown) {

@@ -559,7 +559,7 @@ export default function KhataClient() {
             onClick={async () => {
               setMsg('Syncing KhataBook — keeping only Paid / Received booking entries...');
               try {
-                const [res, expRes] = await Promise.all([
+                const [res, expRes, normRes] = await Promise.all([
                   fetch('/api/admin/bookings/partner-split', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -570,15 +570,18 @@ export default function KhataClient() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'sync_to_ledger' }),
                   }),
+                  fetch('/api/admin/khata/normalize', { method: 'POST' }),
                 ]);
                 const d = await res.json().catch(() => ({}));
                 const ed = await expRes.json().catch(() => ({}));
+                const nd = await normRes.json().catch(() => ({}));
                 if (!res.ok || !d.success) {
                   setMsg(d.message || 'Khata sync failed.');
                   return;
                 }
-                const expMsg = ed?.success ? ` · Expenses synced: ${ed.synced} new (${ed.exists} already in ledger)` : '';
-                setMsg(`Khata synced! Checked ${d.checked} booking entries · Kept ${d.kept_paid} Paid/Received · Reversed ${d.reversed_pending} Pending/Unpaid${expMsg}.`);
+                const expMsg = ed?.success ? ` · Expenses synced: ${ed.synced} new` : '';
+                const normMsg = nd?.success && nd?.applied ? ` · Normalized: ${nd.applied.fixedEntryCount} types, ${nd.applied.movedCount} merged, ${nd.applied.backfilledExpCount} paid_by` : '';
+                setMsg(`Khata synced! Checked ${d.checked} booking entries · Kept ${d.kept_paid} Paid/Received · Reversed ${d.reversed_pending} Pending/Unpaid${expMsg}${normMsg}.`);
                 await loadAll();
                 void loadAudit(true);
               } catch (e: any) {
@@ -971,7 +974,7 @@ export default function KhataClient() {
                           });
                           setEntryModal(true);
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold whitespace-nowrap cursor-pointer"
                         title="Add Received / Paid entry for this party"
                       >
                         + Entry
@@ -992,7 +995,7 @@ export default function KhataClient() {
                           }));
                           setExpenseModal(true);
                         }}
-                        className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold whitespace-nowrap cursor-pointer"
                         title="Add Expense paid by this party"
                       >
                         + Expense
