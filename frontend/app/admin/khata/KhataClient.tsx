@@ -159,46 +159,49 @@ function KhataProofUploader({
     <div className="space-y-1.5">
       <span className="font-bold text-slate-700 block">{label}</span>
       {fileUrl ? (
-        <div className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-emerald-50/70 border border-emerald-200">
+        <div className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-300 shadow-2xs">
           <div className="flex items-center gap-2.5 min-w-0">
             {isPdf ? (
-              <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 font-black text-[10px] flex items-center justify-center shrink-0">PDF</div>
+              <div className="w-11 h-11 rounded-lg bg-rose-100 border border-rose-200 text-rose-700 font-black text-[10px] flex items-center justify-center shrink-0">PDF</div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={fileUrl} alt={fileName || 'Proof'} className="w-10 h-10 rounded-lg object-cover border border-emerald-200 bg-white shrink-0" />
+              <img src={fileUrl} alt={fileName || 'Proof'} className="w-11 h-11 rounded-lg object-cover border border-emerald-300 bg-white shrink-0" />
             )}
             <div className="min-w-0">
-              <div className="text-[11px] font-bold text-slate-800 truncate">{fileName || 'Uploaded Proof'}</div>
-              <div className="flex items-center gap-2 mt-0.5">
+              <div className="flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-black uppercase shrink-0">Saved Permanently</span>
+                <span className="text-[11px] font-bold text-slate-800 truncate">{fileName || 'Uploaded Proof'}</span>
+              </div>
+              <div className="flex items-center gap-2.5 mt-1">
                 <a
                   href={fileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[10px] font-extrabold text-blue-700 hover:underline"
+                  className="text-[10.5px] font-extrabold text-blue-700 hover:underline"
                 >
                   View Proof ↗
                 </a>
-                <label className="text-[10px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
-                  Replace
+                <label className="text-[10.5px] font-extrabold text-slate-700 hover:text-slate-900 cursor-pointer underline-offset-2 hover:underline">
+                  Replace File
                   <input type="file" accept="image/*,.pdf" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0] || null)} />
                 </label>
-                <button type="button" onClick={onClear} className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">
-                  Remove
-                </button>
               </div>
             </div>
           </div>
           {uploading && <span className="text-[10px] font-bold text-blue-700 shrink-0">Uploading...</span>}
         </div>
       ) : (
-        <label className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 hover:bg-blue-50/60 hover:border-blue-400 cursor-pointer transition">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-base shrink-0">{uploading ? '⏳' : '📎'}</span>
-            <span className="text-[11px] font-bold text-slate-700 truncate">
-              {uploading ? 'Uploading securely...' : 'Upload Screenshot / PDF (max 5MB)'}
-            </span>
+        <label className="flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/80 hover:bg-blue-50/60 hover:border-blue-400 cursor-pointer transition">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-base shrink-0">{uploading ? '⏳' : '📎'}</span>
+            <div className="min-w-0">
+              <span className="block text-[11px] font-extrabold text-slate-800 truncate">
+                {uploading ? 'Uploading securely...' : 'Click to Upload Proof (Image / PDF)'}
+              </span>
+              <span className="block text-[9.5px] font-medium text-slate-500">Max 5MB · Saved permanently until replaced</span>
+            </div>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-[10px] font-extrabold shrink-0">
+          <span className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-[10px] font-extrabold shrink-0">
             {uploading ? 'Wait' : 'Choose File'}
           </span>
           <input
@@ -350,20 +353,21 @@ export default function KhataClient() {
     ifsc: '',
     upi_id: '',
   });
+  const [showAllPartiesInModal, setShowAllPartiesInModal] = useState(false);
   const [entryError, setEntryError] = useState<string | null>(null);
   const [entryForm, setEntryForm] = useState({
     party_id: '',
     entry_date: new Date().toISOString().slice(0, 10),
-    entry_type: 'udhar',
+    entry_type: 'payment_received',
     direction: 'debit',
     amount: '',
-    payment_mode: 'cash',
+    payment_mode: 'upi',
     account_id: '',
     reference_number: '',
     due_date: '',
-    link_type: 'none',
+    link_type: 'booking',
     link_reference: '',
-    payment_status: 'pending',
+    payment_status: 'paid',
     reminder_date: '',
     attachment_name: '',
     attachment_url: '',
@@ -521,11 +525,31 @@ export default function KhataClient() {
           <button onClick={() => { setEditingPartyId(null); setPartyModal(true); }} className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
             + Add Party
           </button>
-          <button onClick={() => { setEditingEntryId(null); setEntryModal(true); }} className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
-            + Add Udhar / Jama
-          </button>
-          <button onClick={() => setExpenseModal(true)} className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
-            + Add Expense
+          <button onClick={() => {
+            setEditingEntryId(null);
+            setEntryError(null);
+            setShowAllPartiesInModal(false);
+            setEntryForm({
+              party_id: '',
+              entry_date: new Date().toISOString().slice(0, 10),
+              entry_type: 'payment_received',
+              direction: 'debit',
+              amount: '',
+              payment_mode: 'upi',
+              account_id: '',
+              reference_number: '',
+              due_date: '',
+              link_type: 'booking',
+              link_reference: '',
+              payment_status: 'paid',
+              reminder_date: '',
+              attachment_name: '',
+              attachment_url: '',
+              description: '',
+            });
+            setEntryModal(true);
+          }} className="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
+            + Add Entry (Received / Paid)
           </button>
           <button onClick={() => setEmiModal(true)} className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer">
             + Add EMI / Monthly
@@ -919,6 +943,63 @@ export default function KhataClient() {
                       <button
                         type="button"
                         onClick={() => {
+                          const pLow = String(p.party_name || '').toLowerCase();
+                          const matchedAcc = accounts.find((a) => {
+                            const an = String(a.account_name || '').toLowerCase();
+                            return a.is_active !== false && an && (pLow.includes(an) || an.includes(pLow.split(' ')[0]));
+                          });
+                          setEditingEntryId(null);
+                          setEntryError(null);
+                          setShowAllPartiesInModal(!['owner', 'partner', 'admin', 'employee'].includes(String(p.party_type || '').toLowerCase()));
+                          setEntryForm({
+                            party_id: p.id,
+                            entry_date: new Date().toISOString().slice(0, 10),
+                            entry_type: 'payment_received',
+                            direction: 'debit',
+                            amount: '',
+                            payment_mode: 'upi',
+                            account_id: matchedAcc?.id || '',
+                            reference_number: '',
+                            due_date: '',
+                            link_type: 'booking',
+                            link_reference: '',
+                            payment_status: 'paid',
+                            reminder_date: '',
+                            attachment_name: '',
+                            attachment_url: '',
+                            description: '',
+                          });
+                          setEntryModal(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold cursor-pointer"
+                        title="Add Received / Paid entry for this party"
+                      >
+                        + Entry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pLow = String(p.party_name || '').toLowerCase();
+                          const matchedAcc = accounts.find((a) => {
+                            const an = String(a.account_name || '').toLowerCase();
+                            return a.is_active !== false && an && (pLow.includes(an) || an.includes(pLow.split(' ')[0]));
+                          });
+                          setExpError(null);
+                          setExpForm((prev) => ({
+                            ...prev,
+                            paid_by: `${p.party_name} (${p.party_type})`,
+                            account_id: matchedAcc?.id || prev.account_id || '',
+                          }));
+                          setExpenseModal(true);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold cursor-pointer"
+                        title="Add Expense paid by this party"
+                      >
+                        + Expense
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
                           setEditingPartyId(p.id);
                           setPartyError(null);
                           setPartyForm({
@@ -1021,12 +1102,12 @@ export default function KhataClient() {
           } else if (rawType === 'advance') {
             statusLabel = 'Advance';
             statusCls = 'bg-sky-50 text-sky-700 border-sky-200';
-          } else if (rawType === 'payment_received') {
-            statusLabel = 'Received';
-            statusCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-          } else if (rawType === 'payment_made') {
-            statusLabel = 'Paid';
-            statusCls = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+          } else if (rawType === 'payment_received' || rawType === 'payment_made') {
+            const isPaidStatus = String(e.payment_status || '').toLowerCase() === 'paid';
+            statusLabel = isPaidStatus ? 'Success' : 'Pending';
+            statusCls = isPaidStatus
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-amber-50 text-amber-800 border-amber-200';
           } else if (rawType === 'refund') {
             statusLabel = 'Refunded';
             statusCls = 'bg-purple-50 text-purple-700 border-purple-200';
@@ -1212,9 +1293,66 @@ export default function KhataClient() {
                       {selectedParty.mobile && <span className="font-mono text-slate-600">📞 {selectedParty.mobile}</span>}
                       {selectedParty.city && <span className="text-slate-500">• {selectedParty.city}</span>}
                     </div>
-                    <span className="text-[11px] font-bold text-slate-600">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pLow = String(selectedParty.party_name || '').toLowerCase();
+                          const matchedAcc = accounts.find((a) => {
+                            const an = String(a.account_name || '').toLowerCase();
+                            return a.is_active !== false && an && (pLow.includes(an) || an.includes(pLow.split(' ')[0]));
+                          });
+                          setEditingEntryId(null);
+                          setEntryError(null);
+                          setShowAllPartiesInModal(!['owner', 'partner', 'admin', 'employee'].includes(pt));
+                          setEntryForm({
+                            party_id: selectedParty.id,
+                            entry_date: new Date().toISOString().slice(0, 10),
+                            entry_type: 'payment_received',
+                            direction: 'debit',
+                            amount: '',
+                            payment_mode: 'upi',
+                            account_id: matchedAcc?.id || '',
+                            reference_number: '',
+                            due_date: '',
+                            link_type: 'booking',
+                            link_reference: '',
+                            payment_status: 'paid',
+                            reminder_date: '',
+                            attachment_name: '',
+                            attachment_url: '',
+                            description: '',
+                          });
+                          setEntryModal(true);
+                        }}
+                        className="print:hidden px-2.5 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-extrabold cursor-pointer"
+                      >
+                        + Add Entry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pLow = String(selectedParty.party_name || '').toLowerCase();
+                          const matchedAcc = accounts.find((a) => {
+                            const an = String(a.account_name || '').toLowerCase();
+                            return a.is_active !== false && an && (pLow.includes(an) || an.includes(pLow.split(' ')[0]));
+                          });
+                          setExpError(null);
+                          setExpForm((prev) => ({
+                            ...prev,
+                            paid_by: `${selectedParty.party_name} (${selectedParty.party_type})`,
+                            account_id: matchedAcc?.id || prev.account_id || '',
+                          }));
+                          setExpenseModal(true);
+                        }}
+                        className="print:hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-extrabold cursor-pointer"
+                      >
+                        + Add Expense
+                      </button>
+                      <span className="text-[11px] font-bold text-slate-600">
                       {ledgerRows.length} transactions in range
                     </span>
+                    </div>
                   </div>
                   {isStaffLike && (
                     matchedSalaries.length === 0 ? (
@@ -1396,9 +1534,14 @@ export default function KhataClient() {
                           {r.entryNo && (
                             <div className="font-mono text-[10.5px] font-bold text-blue-700 truncate">{r.entryNo}</div>
                           )}
-                          {r.raw?.description && (
+                          {(r.raw?.link_type && r.raw.link_type !== 'none') && (
+                            <span className="inline-block mt-1 mr-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[9.5px] font-extrabold uppercase text-indigo-700">
+                              {String(r.raw.link_type).replace(/_/g, ' ')}{r.raw.link_reference ? `: ${r.raw.link_reference}` : ''}
+                            </span>
+                          )}
+                          {(r.raw?.description || r.raw?.notes) && (
                             <div className="mt-1 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10.5px] font-semibold text-slate-700 leading-snug">
-                              {r.raw.description}
+                              {r.raw.description || r.raw.notes}
                             </div>
                           )}
                         </div>
@@ -1463,12 +1606,14 @@ export default function KhataClient() {
                                 due_date: e.due_date ? String(e.due_date).slice(0, 10) : '',
                                 link_type: e.link_type || 'none',
                                 link_reference: e.link_reference || '',
-                                payment_status: e.payment_status || 'pending',
+                                payment_status: e.payment_status === 'paid' ? 'paid' : 'pending',
                                 reminder_date: e.reminder_date || '',
                                 attachment_name: e.attachment_name || '',
                                 attachment_url: e.attachment_url || '',
                                 description: e.description || '',
                               });
+                              const pType = String(e.khata_parties?.party_type || '').toLowerCase();
+                              setShowAllPartiesInModal(!['owner', 'partner', 'admin', 'employee'].includes(pType));
                               setEntryModal(true);
                             }}
                             className="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
@@ -1819,12 +1964,14 @@ export default function KhataClient() {
                                 due_date: e.due_date ? String(e.due_date).slice(0, 10) : '',
                                 link_type: e.link_type || 'none',
                                 link_reference: e.link_reference || '',
-                                payment_status: e.payment_status || 'pending',
+                                payment_status: e.payment_status === 'paid' ? 'paid' : 'pending',
                                 reminder_date: e.reminder_date || '',
                                 attachment_name: e.attachment_name || '',
                                 attachment_url: e.attachment_url || '',
                                 description: e.description || '',
                               });
+                              const pType = String(e.khata_parties?.party_type || '').toLowerCase();
+                              setShowAllPartiesInModal(!['owner', 'partner', 'admin', 'employee'].includes(pType));
                               setEntryModal(true);
                             } else {
                               setTab('expenses');
@@ -2580,8 +2727,57 @@ export default function KhataClient() {
         </div>
       )}
 
-      {/* Phase 5 Upgraded: Add Udhar / Jama Entry Modal */}
-      {entryModal && (
+      {/* Phase 6 Upgraded: Add / Edit Party Transaction Modal (Modern UI/UX) */}
+      {entryModal && (() => {
+        const mainPartyTypes = new Set(['owner', 'partner', 'admin', 'employee']);
+        const selectableParties = showAllPartiesInModal
+          ? parties
+          : parties.filter((p) => {
+              const pt = String(p.party_type || '').toLowerCase();
+              const nm = String(p.party_name || '');
+              return mainPartyTypes.has(pt) || /agam|imran|zubair|mantsha|yunus|abrar/i.test(nm) || p.id === entryForm.party_id;
+            });
+        const findMatchingAccount = (partyId: string) => {
+          const partyObj = parties.find((p) => p.id === partyId);
+          if (!partyObj) return '';
+          const pLow = String(partyObj.party_name || '').trim().toLowerCase();
+          const firstWord = pLow.split(/\s+/)[0] || '';
+          const match = accounts.find((a) => {
+            if (a.is_active === false) return false;
+            const an = String(a.account_name || '').trim().toLowerCase();
+            return an && (an === pLow || pLow.includes(an) || (firstWord.length >= 3 && an.includes(firstWord)));
+          });
+          return match?.id || '';
+        };
+        const PAYMENT_MODES = [
+          { value: 'upi', label: 'UPI', icon: '📱' },
+          { value: 'cash', label: 'Cash', icon: '💵' },
+          { value: 'bank_transfer', label: 'Bank', icon: '🏦' },
+          { value: 'cheque', label: 'Cheque', icon: '🧾' },
+          { value: 'card', label: 'Card', icon: '💳' },
+          { value: 'other', label: 'Other', icon: '🔁' },
+        ];
+        const SOURCE_OPTIONS = [
+          { value: 'booking', label: '🚕 Booking' },
+          { value: 'invoice', label: '🧾 Invoice' },
+          { value: 'permit', label: '📄 Permit' },
+          { value: 'tax', label: '🏛 Tax' },
+          { value: 'insurance', label: '🛡 Insurance' },
+          { value: 'profit_share', label: '📈 Profit / Share' },
+          { value: 'driver_payment', label: '👨‍✈️ Driver Payment' },
+          { value: 'fuel_cng', label: '⛽ Fuel / CNG' },
+          { value: 'food_grocery', label: '🍽 Food / Grocery' },
+          { value: 'room_rent', label: '🏠 Room Rent' },
+          { value: 'toll_fastag', label: '🛣 Toll / Fastag' },
+          { value: 'maintenance', label: '🔧 Maintenance / Repair' },
+          { value: 'website_marketing', label: '🌐 Website / Marketing' },
+          { value: 'salary_advance', label: '💼 Salary / Advance' },
+          { value: 'other', label: '📦 Other' },
+          { value: 'none', label: '— None —' },
+        ];
+        const isReceived = entryForm.direction === 'debit';
+        const effectiveStatus = entryForm.payment_status === 'paid' ? 'paid' : 'pending';
+        return (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={async (e) => {
@@ -2597,9 +2793,12 @@ export default function KhataClient() {
               }
               setSaving(true);
               const isEdit = Boolean(editingEntryId);
+              const syncedEntryType = isReceived ? 'payment_received' : 'payment_made';
               const payload = {
                 ...(isEdit ? { id: editingEntryId } : {}),
                 ...entryForm,
+                entry_type: syncedEntryType,
+                payment_status: effectiveStatus,
                 entry_date: entryForm.entry_date ? `${entryForm.entry_date}T12:00:00.000Z` : undefined,
                 account_id: entryForm.account_id || null,
                 reference_number: entryForm.reference_number.trim() || null,
@@ -2616,23 +2815,24 @@ export default function KhataClient() {
                 setEntryError(json.message || 'Failed to save entry.');
                 return;
               }
-              setMsg(isEdit ? 'Ledger entry updated & audit logged.' : 'Ledger entry saved & audit logged.');
+              setMsg(isEdit ? 'Transaction updated & audit logged.' : 'Transaction saved & audit logged.');
               setEntryModal(false);
               setEditingEntryId(null);
               setEntryError(null);
+              setShowAllPartiesInModal(false);
               setEntryForm({
                 party_id: '',
                 entry_date: new Date().toISOString().slice(0, 10),
-                entry_type: 'udhar',
+                entry_type: 'payment_received',
                 direction: 'debit',
                 amount: '',
-                payment_mode: 'cash',
+                payment_mode: 'upi',
                 account_id: '',
                 reference_number: '',
                 due_date: '',
-                link_type: 'none',
+                link_type: 'booking',
                 link_reference: '',
-                payment_status: 'pending',
+                payment_status: 'paid',
                 reminder_date: '',
                 attachment_name: '',
                 attachment_url: '',
@@ -2646,144 +2846,212 @@ export default function KhataClient() {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-lg shrink-0">📒</div>
                 <div>
-                  <h3 className="text-base font-extrabold leading-tight">{editingEntryId ? 'Edit Udhar / Jama Entry' : 'Add Udhar / Jama Entry'}</h3>
-                  <p className="text-[11px] text-blue-100">Udhar = Debit / Receivable · Jama = Credit / Payable · Audit logged</p>
+                  <h3 className="text-base font-extrabold leading-tight">{editingEntryId ? 'Edit Party Transaction' : 'Add Party Transaction'}</h3>
+                  <p className="text-[11px] text-blue-100">Received (Usne Receive Kiya) · Paid (Usne Paid Kiya) · Audit Logged</p>
                 </div>
               </div>
               <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center cursor-pointer transition">✕</button>
             </div>
-            <div className="p-5 space-y-3.5">
+            <div className="p-5 space-y-4">
 
             {entryError && (
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{entryError}</div>
             )}
 
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Select Party *</span>
-              <select required value={entryForm.party_id} onChange={(e) => setEntryForm({ ...entryForm, party_id: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                <option value="">-- Choose Party --</option>
-                {parties.map((p) => <option key={p.id} value={p.id}>{p.party_name} ({p.party_type} · {p.mobile})</option>)}
-              </select>
-            </label>
+            {/* Section 1: Party & Received/Paid */}
+            <div className="p-3.5 rounded-2xl bg-blue-50/50 border border-blue-200/70 space-y-3">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-800">Select Party * <span className="font-semibold text-blue-700">(Admin / Owner / Partner)</span></span>
+                  <label className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showAllPartiesInModal}
+                      onChange={(e) => setShowAllPartiesInModal(e.target.checked)}
+                      className="rounded border-slate-300"
+                    />
+                    Show all parties
+                  </label>
+                </div>
+                <select
+                  required
+                  value={entryForm.party_id}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    const autoAcc = findMatchingAccount(pid);
+                    setEntryForm({ ...entryForm, party_id: pid, account_id: autoAcc || entryForm.account_id });
+                  }}
+                  className={MODAL_INPUT_CLS}
+                >
+                  <option value="">-- Select Main Party --</option>
+                  {selectableParties.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.party_name} ({String(p.party_type || '').replace(/_/g, ' ')} · {p.mobile})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="space-y-1">
-              <span className="font-bold text-slate-700">Entry Type *</span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEntryForm({ ...entryForm, direction: 'debit', entry_type: 'udhar' })}
-                  className={`py-2 px-2 rounded-xl font-extrabold border text-xs flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                    entryForm.direction === 'debit'
-                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50'
-                  }`}
-                >
-                  <span>●</span> Udhar (You Gave / Dr)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEntryForm({ ...entryForm, direction: 'credit', entry_type: 'jama' })}
-                  className={`py-2 px-2 rounded-xl font-extrabold border text-xs flex items-center justify-center gap-1.5 cursor-pointer transition ${
-                    entryForm.direction === 'credit'
-                      ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50'
-                  }`}
-                >
-                  <span>●</span> Jama (You Received / Cr)
-                </button>
+              <div className="space-y-1">
+                <span className="font-extrabold text-slate-800">Entry Type *</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEntryForm({ ...entryForm, direction: 'debit', entry_type: 'payment_received' })}
+                    className={`py-2.5 px-3 rounded-xl font-extrabold border-2 text-xs flex items-center justify-center gap-2 cursor-pointer transition ${
+                      isReceived
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                    }`}
+                  >
+                    <span>📥</span>
+                    <span>Received (Usne Receive Kiya)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryForm({ ...entryForm, direction: 'credit', entry_type: 'payment_made' })}
+                    className={`py-2.5 px-3 rounded-xl font-extrabold border-2 text-xs flex items-center justify-center gap-2 cursor-pointer transition ${
+                      !isReceived
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-rose-300 hover:bg-rose-50/50'
+                    }`}
+                  >
+                    <span>📤</span>
+                    <span>Paid (Usne Paid Kiya)</span>
+                  </button>
+                </div>
+                <p className="text-[10px] font-semibold text-slate-500">
+                  Sub-Type (auto): <strong className={isReceived ? 'text-emerald-700' : 'text-rose-700'}>{isReceived ? 'Received' : 'Paid'}</strong>
+                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Amount (₹) *</span>
-                <input required inputMode="decimal" placeholder="e.g. 2700" value={entryForm.amount} onChange={(e) => setEntryForm({ ...entryForm, amount: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-bold font-mono`} />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Payment Mode *</span>
-                <select value={entryForm.payment_mode} onChange={(e) => setEntryForm({ ...entryForm, payment_mode: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI</option>
-                  <option value="bank_transfer">Bank Transfer</option>
-                  <option value="cheque">Cheque</option>
-                  <option value="card">Card</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Account (Optional)</span>
-                <select value={entryForm.account_id} onChange={(e) => setEntryForm({ ...entryForm, account_id: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="">-- No Account / Non-Cash --</option>
-                  {accounts.filter((a) => a.is_active !== false).map((a) => <option key={a.id} value={a.id}>{a.account_name}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">UTR / Ref No.</span>
-                <input placeholder="XXXX XXXX XXXX" value={entryForm.reference_number} onChange={(e) => setEntryForm({ ...entryForm, reference_number: formatTxnRef(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono tracking-wider`} />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Entry Date *</span>
-                <ModernDatePicker required value={entryForm.entry_date} onChange={(val) => setEntryForm({ ...entryForm, entry_date: val })} placeholder="Entry Date *" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Due Date (Optional)</span>
-                <ModernDatePicker value={entryForm.due_date} onChange={(val) => setEntryForm({ ...entryForm, due_date: val })} placeholder="Due Date (Optional)" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Link To (Booking / Invoice)</span>
-                <select value={entryForm.link_type} onChange={(e) => setEntryForm({ ...entryForm, link_type: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="none">None</option>
-                  <option value="booking">Booking</option>
-                  <option value="invoice">Invoice</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Booking / Invoice Ref</span>
-                <input placeholder="e.g. UT-B9FE0941" value={entryForm.link_reference} onChange={(e) => setEntryForm({ ...entryForm, link_reference: e.target.value.toUpperCase() })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-mono" />
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Entry Sub-Type</span>
-                <select value={entryForm.entry_type} onChange={(e) => setEntryForm({ ...entryForm, entry_type: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="udhar">Udhar</option>
-                  <option value="jama">Jama</option>
-                  <option value="payment_received">Payment Received</option>
-                  <option value="payment_made">Payment Made</option>
-                  <option value="advance">Advance</option>
-                  <option value="refund">Refund</option>
-                  <option value="adjustment">Adjustment</option>
-                </select>
-              </label>
-              <label className="space-y-1">
-                <span className="font-bold text-slate-700">Payment Status</span>
-                <select value={entryForm.payment_status} onChange={(e) => setEntryForm({ ...entryForm, payment_status: e.target.value })} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-                  <option value="pending">Pending</option>
-                  <option value="partial">Partial</option>
-                  <option value="paid">Full / Paid</option>
-                </select>
-              </label>
+            {/* Section 2: Amount, Mode & Account */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="space-y-1">
+                  <span className="font-extrabold text-slate-800">Amount (₹) *</span>
+                  <input required inputMode="decimal" placeholder="e.g. 2700" value={entryForm.amount} onChange={(e) => setEntryForm({ ...entryForm, amount: onlyDecimal(e.target.value) })} className={`${MODAL_INPUT_CLS} font-black font-mono text-base`} />
+                </label>
+                <div className="space-y-1">
+                  <span className="font-extrabold text-slate-800">Payment Status *</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEntryForm({ ...entryForm, payment_status: 'pending' })}
+                      className={`py-2.5 rounded-xl font-extrabold border-2 text-xs cursor-pointer transition ${
+                        effectiveStatus === 'pending'
+                          ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-amber-300'
+                      }`}
+                    >
+                      ⏳ Pending
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEntryForm({ ...entryForm, payment_status: 'paid' })}
+                      className={`py-2.5 rounded-xl font-extrabold border-2 text-xs cursor-pointer transition ${
+                        effectiveStatus === 'paid'
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                      }`}
+                    >
+                      ✅ Success
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <span className="font-extrabold text-slate-800">Payment Mode *</span>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                  {PAYMENT_MODES.map((m) => (
+                    <button
+                      key={m.value}
+                      type="button"
+                      onClick={() => setEntryForm({ ...entryForm, payment_mode: m.value })}
+                      className={`py-2 px-1 rounded-xl border text-[11px] font-extrabold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
+                        entryForm.payment_mode === m.value
+                          ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-blue-50'
+                      }`}
+                    >
+                      <span className="text-sm leading-none">{m.icon}</span>
+                      <span>{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Account (Auto-selected)</span>
+                  <select value={entryForm.account_id} onChange={(e) => setEntryForm({ ...entryForm, account_id: e.target.value })} className={MODAL_INPUT_CLS}>
+                    <option value="">-- No Account / Non-Cash --</option>
+                    {accounts.filter((a) => a.is_active !== false).map((a) => <option key={a.id} value={a.id}>{a.account_name}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">UTR / Transaction Ref No.</span>
+                  <input placeholder="XXXX XXXX XXXX" value={entryForm.reference_number} onChange={(e) => setEntryForm({ ...entryForm, reference_number: formatTxnRef(e.target.value) })} className={`${MODAL_INPUT_CLS} font-mono tracking-wider`} />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Entry Date *</span>
+                  <ModernDatePicker required value={entryForm.entry_date} onChange={(val) => setEntryForm({ ...entryForm, entry_date: val })} placeholder="Entry Date *" />
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Due Date (Optional)</span>
+                  <ModernDatePicker value={entryForm.due_date} onChange={(val) => setEntryForm({ ...entryForm, due_date: val })} placeholder="Due Date (Optional)" />
+                </label>
+              </div>
             </div>
 
-            <label className="block space-y-1">
-              <span className="font-bold text-slate-700">Description / Notes</span>
-              <input placeholder="e.g. Vehicle Advance For Mussoorie – Nainital" value={entryForm.description} onChange={(e) => setEntryForm({ ...entryForm, description: toTitleCase(e.target.value) })} className={MODAL_INPUT_CLS} />
-            </label>
+            {/* Section 3: Payment Source & Notes */}
+            <div className="p-3.5 rounded-2xl bg-emerald-50/40 border border-emerald-200/70 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="space-y-1">
+                  <span className="font-extrabold text-slate-800">Payment Source / Category</span>
+                  <select value={entryForm.link_type} onChange={(e) => setEntryForm({ ...entryForm, link_type: e.target.value })} className={MODAL_INPUT_CLS}>
+                    {SOURCE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="font-bold text-slate-700">Ref / Booking / Invoice ID</span>
+                  <input placeholder="e.g. 14230054 or UT-..." value={entryForm.link_reference} onChange={(e) => setEntryForm({ ...entryForm, link_reference: e.target.value.toUpperCase() })} className={`${MODAL_INPUT_CLS} font-mono`} />
+                </label>
+              </div>
 
-            <KhataProofUploader
-              label="Payment Proof / Attachment (Optional)"
-              fileName={entryForm.attachment_name}
-              fileUrl={entryForm.attachment_url}
-              onUploaded={(name, url) => setEntryForm({ ...entryForm, attachment_name: name, attachment_url: url })}
-              onClear={() => setEntryForm({ ...entryForm, attachment_name: '', attachment_url: '' })}
-            />
+              <label className="block space-y-1">
+                <span className="font-extrabold text-slate-800">Description / Notes (Shown on Card &amp; Statement)</span>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Vehicle Advance For Mussoorie – Nainital Or Permit Payment Details"
+                  value={entryForm.description}
+                  onChange={(e) => setEntryForm({ ...entryForm, description: toTitleCase(e.target.value) })}
+                  className={MODAL_INPUT_CLS}
+                />
+              </label>
+
+              <KhataProofUploader
+                label="Payment Proof / Attachment (Optional — Always Visible)"
+                fileName={entryForm.attachment_name}
+                fileUrl={entryForm.attachment_url}
+                onUploaded={(name, url) => setEntryForm({ ...entryForm, attachment_name: name, attachment_url: url })}
+                onClear={() => setEntryForm({ ...entryForm, attachment_name: '', attachment_url: '' })}
+              />
+            </div>
 
             </div>
             <div className="sticky bottom-0 flex justify-end gap-2 px-5 py-3.5 bg-slate-50 border-t border-slate-200 rounded-b-3xl">
               <button type="button" onClick={() => { setEntryModal(false); setEditingEntryId(null); setEntryError(null); }} className="px-4 py-2.5 border border-slate-300 bg-white hover:bg-slate-100 rounded-xl text-xs font-bold cursor-pointer">Cancel</button>
-              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-blue-700 to-emerald-600 hover:from-blue-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : (editingEntryId ? 'Update Entry' : 'Save Entry')}</button>
+              <button type="submit" disabled={saving} className="px-6 py-2.5 bg-gradient-to-r from-blue-700 to-emerald-600 hover:from-blue-800 hover:to-emerald-700 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-sm disabled:opacity-50">{saving ? 'Saving...' : (editingEntryId ? 'Update Transaction' : 'Save Transaction')}</button>
             </div>
           </form>
         </div>
-      )}
+        );
+      })()}
 
       {/* Phase 3 Upgraded: Record Business Expense Modal */}
       {expenseModal && (() => {
